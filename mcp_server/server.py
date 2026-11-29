@@ -13,7 +13,16 @@ import logging
 import sys
 from pathlib import Path
 
-from mcp.server.fastmcp import FastMCP
+# Repo root on the path, so `mcp_server` imports whether this file runs as a
+# script (Claude Desktop) or as a module (tests).
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+# Must run before any `mcp` import: works around Windows blocking pywin32.
+from mcp_server import win32_shim  # noqa: E402
+
+win32_shim.install()
+
+from mcp.server.fastmcp import FastMCP  # noqa: E402
 
 from app.config import settings
 from app.ingest.tickets import TicketParseError, parse_tickets_csv
