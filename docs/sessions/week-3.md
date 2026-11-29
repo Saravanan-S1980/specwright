@@ -51,10 +51,21 @@ Also in Session 12:
 
 Tip: run Session 12 in a session that hasn't seen `synthesize_v3.md`, so the dataset isn't written to suit the prompt.
 
+## Session 13: Excel and Word inputs
+
+Real teams keep ticket exports and idea backlogs in Excel, and meeting minutes in Word or PDF.
+
+> Extend the parsers and the router:
+> - **Tickets from Excel** (`.xlsx`): same column aliases as the CSV parser, reusing its logic rather than copying it. Read the first sheet that has a recognisable ID and body column, and record the sheet name in metadata. Skip blank rows. Treat dates and numbers as text.
+> - **Ideas from a spreadsheet** (`.xlsx` and `.csv`): an idea backlog with one idea per row. Accept columns like `idea`, `title`, `description`, `summary`, plus optional `submitted_by`, `votes` and `date` kept as metadata. One Evidence per row with IDs like `I03-R012` (file 3, row 12). A single-cell sheet still works as one idea.
+> - **Meeting notes and interviews from Word and PDF** (`.docx`, `.pdf`): reuse the text extraction in `document.py`, then hand the text to the transcript parser so speaker turns still become separate evidence.
+>
+> Use `openpyxl`. Reject old `.xls` files with a clear message asking for `.xlsx`. Update `preview.py` so the classifier can read `.xlsx` too, and add one `.xlsx` ticket file, one `.xlsx` idea backlog and one `.docx` meeting to `doc_types_v1` and the hard set. Add test fixtures for every new format, built by `make_fixtures.py`, and update the formats table in the README.
+
 ## End of week checklist
 
 - [ ] v3 holds 8 of 8 on clinic_tickets_v2
-- [ ] Every input type parses into cited evidence
+- [ ] Every input type parses into cited evidence, including Excel tickets, Excel idea backlogs and Word or PDF meeting notes
 - [ ] Doc-type detection at 95%+ on Haiku
 - [ ] First score on clinic_mixed_v1, with the cross-source column
 - [ ] Try it in Claude Desktop: add an MCP tool for documents next week, or ask Claude Code to do it as a stretch
