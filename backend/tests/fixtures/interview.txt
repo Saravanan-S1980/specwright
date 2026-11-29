@@ -1,0 +1,6 @@
+Interviewer: How do you book a visit today?
+Priya: I open CareSlot, but the reminder SMS often arrives
+after my appointment already started.
+Interviewer: What do you do then?
+
+Priya: I call the clinic. It takes ten minutes.
