@@ -5,7 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "evals"))
 
-from run_evals import score, usage_and_cost  # noqa: E402
+from run_evals import render_summary, score, summarize, usage_and_cost  # noqa: E402
 
 from app.schemas import Problem, Severity  # noqa: E402
 
@@ -58,3 +58,29 @@ def test_empty_result_scores_zero():
 def test_cost_uses_price_table():
     calls = [{"model": "claude-sonnet-5-5", "input_tokens": 1_000_000, "output_tokens": 100_000}]
     assert usage_and_cost(calls)["cost_usd"] == 3.0  # $2 in + $1 out
+
+
+def test_cost_prefers_the_cost_in_the_trace():
+    calls = [{"model": "claude-sonnet-5-5", "input_tokens": 1, "output_tokens": 1, "cost_usd": 0.5}]
+    assert usage_and_cost(calls)["cost_usd"] == 0.5
+
+
+def fake_result(found, covered, noise, cost, latency):
+    return {
+        "dataset": "d", "prompt_version": "p", "model": "m", "noise_total": 88,
+        "score": {"found": found, "covered": covered, "total_planted": 8,
+                  "noise_tickets_cited": [f"N{i}" for i in range(noise)]},
+        "usage": {"cost_usd": cost}, "latency_s": latency,
+    }
+
+
+def test_summarize_gives_mean_and_range():
+    runs = [fake_result(7, 8, 0, 0.06, 30.0), fake_result(8, 8, 2, 0.08, 40.0),
+            fake_result(6, 7, 1, 0.07, 35.0)]
+    s = summarize(runs)
+    assert s["found"] == {"mean": 7.0, "min": 6, "max": 8}
+    assert s["covered"]["min"] == 7 and s["covered"]["max"] == 8
+    assert s["noise_cited"]["mean"] == 1.0
+    assert s["cost_usd"]["mean"] == 0.07
+    assert s["latency_s"]["max"] == 40.0
+    assert "| Found | 7.0 of 8 | 6 to 8 of 8 |" in render_summary(s, runs)

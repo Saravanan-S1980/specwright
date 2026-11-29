@@ -1,0 +1,507 @@
+{
+  "dataset": "clinic_tickets_v2",
+  "prompt_version": "synthesize_v2",
+  "model": "claude-haiku-5-5",
+  "timestamp": "2026-11-29T05-59-34Z",
+  "returned_problems": 12,
+  "noise_total": 88,
+  "latency_s": 22.5,
+  "usage": {
+    "api_calls": 1,
+    "input_tokens": 14724,
+    "output_tokens": 5828,
+    "cost_usd": 0.0044
+  },
+  "score": {
+    "found": 7,
+    "covered": 8,
+    "total_planted": 8,
+    "rank_order_matches": false,
+    "noise_tickets_cited": [],
+    "problems": [
+      {
+        "id": "P1",
+        "title": "Appointment reminders arrive late or at the wrong time",
+        "expected_rank": 1,
+        "expected_count": 30,
+        "found": false,
+        "best_share": 0.433,
+        "matched_rank": null,
+        "covered": true,
+        "covered_share": 1.0,
+        "split_into": [
+          3,
+          6,
+          8
+        ]
+      },
+      {
+        "id": "P2",
+        "title": "No way to reschedule; cancelling to rebook loses the slot",
+        "expected_rank": 2,
+        "expected_count": 22,
+        "found": true,
+        "best_share": 0.727,
+        "matched_rank": 1,
+        "covered": true,
+        "covered_share": 1.0,
+        "split_into": [
+          1,
+          11
+        ]
+      },
+      {
+        "id": "P3",
+        "title": "Payment charged twice when the app times out at checkout",
+        "expected_rank": 3,
+        "expected_count": 18,
+        "found": true,
+        "best_share": 0.556,
+        "matched_rank": 4,
+        "covered": true,
+        "covered_share": 1.0,
+        "split_into": [
+          4,
+          7
+        ]
+      },
+      {
+        "id": "P4",
+        "title": "Doctor search ignores the language-spoken filter",
+        "expected_rank": 4,
+        "expected_count": 14,
+        "found": true,
+        "best_share": 1.0,
+        "matched_rank": 2,
+        "covered": true,
+        "covered_share": 1.0,
+        "split_into": []
+      },
+      {
+        "id": "P5",
+        "title": "Can't book for family members from one account",
+        "expected_rank": 5,
+        "expected_count": 10,
+        "found": true,
+        "best_share": 1.0,
+        "matched_rank": 5,
+        "covered": true,
+        "covered_share": 1.0,
+        "split_into": []
+      },
+      {
+        "id": "P6",
+        "title": "Video consult link fails on Android in-app browser",
+        "expected_rank": 6,
+        "expected_count": 8,
+        "found": true,
+        "best_share": 1.0,
+        "matched_rank": 9,
+        "covered": true,
+        "covered_share": 1.0,
+        "split_into": []
+      },
+      {
+        "id": "P7",
+        "title": "Prescription PDF downloads blank or won't open",
+        "expected_rank": 7,
+        "expected_count": 6,
+        "found": true,
+        "best_share": 1.0,
+        "matched_rank": 10,
+        "covered": true,
+        "covered_share": 1.0,
+        "split_into": []
+      },
+      {
+        "id": "P8",
+        "title": "Clinic staff can't see notes patients add when booking",
+        "expected_rank": 8,
+        "expected_count": 4,
+        "found": true,
+        "best_share": 1.0,
+        "matched_rank": 12,
+        "covered": true,
+        "covered_share": 1.0,
+        "split_into": []
+      }
+    ]
+  },
+  "problems": [
+    {
+      "title": "Cannot reschedule an appointment without cancelling and risking the slot",
+      "description": "Users who need to move a visit by a day find no reschedule option. They must cancel and rebook, and when they cancel they may lose their place or find all slots gone.",
+      "persona": "Patients with a changed schedule who need to move an existing booking",
+      "severity": "high",
+      "evidence_ids": [
+        "T-0183",
+        "T-0090",
+        "T-0164",
+        "T-0077",
+        "T-0158",
+        "T-0083",
+        "T-0190",
+        "T-0033",
+        "T-0108",
+        "T-0086",
+        "T-0160",
+        "T-0013",
+        "T-0012",
+        "T-0157",
+        "T-0123",
+        "T-0145"
+      ],
+      "variants": [
+        {
+          "title": "No reschedule option; unsure if cancelling loses the spot",
+          "evidence_ids": [
+            "T-0183",
+            "T-0090",
+            "T-0164",
+            "T-0077",
+            "T-0158",
+            "T-0083",
+            "T-0190",
+            "T-0033",
+            "T-0108",
+            "T-0086",
+            "T-0160"
+          ]
+        },
+        {
+          "title": "Slots gone after cancelling to pick a new time",
+          "evidence_ids": [
+            "T-0013",
+            "T-0012",
+            "T-0157",
+            "T-0123",
+            "T-0145"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Language filter does not limit doctors to those who speak the language",
+      "description": "Filtering for a language returns doctors who do not speak it, or returns the same list with or without the filter. Patients who need an interpreter, such as for a parent, book a doctor who cannot explain their symptoms.",
+      "persona": "Patients who need a doctor who speaks a specific language",
+      "severity": "high",
+      "evidence_ids": [
+        "T-0045",
+        "T-0200",
+        "T-0115",
+        "T-0042",
+        "T-0155",
+        "T-0110",
+        "T-0065",
+        "T-0080",
+        "T-0188",
+        "T-0006",
+        "T-0107",
+        "T-0020",
+        "T-0052",
+        "T-0053"
+      ],
+      "variants": [
+        {
+          "title": "Filter shows all doctors regardless of language",
+          "evidence_ids": [
+            "T-0045",
+            "T-0200",
+            "T-0115",
+            "T-0042",
+            "T-0155",
+            "T-0110",
+            "T-0065",
+            "T-0080",
+            "T-0188",
+            "T-0006"
+          ]
+        },
+        {
+          "title": "Hindi-speaking filter returns English-only doctor",
+          "evidence_ids": [
+            "T-0107",
+            "T-0020",
+            "T-0052",
+            "T-0053"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "SMS reminders arrive after the appointment, causing no-show fees",
+      "description": "Reminder SMS messages arrive about an hour after the appointment time. Patients miss visits they were reminded about too late and are charged no-show fees.",
+      "persona": "Patients who rely on SMS reminders for appointments",
+      "severity": "high",
+      "evidence_ids": [
+        "T-0009",
+        "T-0066",
+        "T-0076",
+        "T-0181",
+        "T-0055",
+        "T-0103",
+        "T-0007",
+        "T-0150",
+        "T-0010",
+        "T-0092",
+        "T-0154",
+        "T-0054",
+        "T-0114"
+      ],
+      "variants": []
+    },
+    {
+      "title": "Card charged twice for one consultation",
+      "description": "Patients are charged two or more times for one appointment, either after a checkout error or a frozen payment screen, or with the fee shown twice on the same day. They need refunds for the extra charges.",
+      "persona": "Patients who pay for a consultation by card",
+      "severity": "critical",
+      "evidence_ids": [
+        "T-0163",
+        "T-0104",
+        "T-0094",
+        "T-0030",
+        "T-0138",
+        "T-0121",
+        "T-0159",
+        "T-0039",
+        "T-0134",
+        "T-0120"
+      ],
+      "variants": [
+        {
+          "title": "Charged again after checkout error or frozen payment screen",
+          "evidence_ids": [
+            "T-0138",
+            "T-0121",
+            "T-0159",
+            "T-0039",
+            "T-0134",
+            "T-0120"
+          ]
+        },
+        {
+          "title": "Consultation fee appears twice on the same day",
+          "evidence_ids": [
+            "T-0163",
+            "T-0104",
+            "T-0094",
+            "T-0030"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Cannot manage or book appointments for family members",
+      "description": "Carers and parents must switch between several accounts to handle relatives' appointments, cannot book on behalf of a spouse, and must create separate accounts for children. The app only supports one person's details per account.",
+      "persona": "Carers booking for parents, spouses or children",
+      "severity": "medium",
+      "evidence_ids": [
+        "T-0189",
+        "T-0067",
+        "T-0194",
+        "T-0176",
+        "T-0139",
+        "T-0078",
+        "T-0162",
+        "T-0168",
+        "T-0149",
+        "T-0105"
+      ],
+      "variants": [
+        {
+          "title": "No family profiles; multiple logins for parents",
+          "evidence_ids": [
+            "T-0189",
+            "T-0067",
+            "T-0194",
+            "T-0176",
+            "T-0139"
+          ]
+        },
+        {
+          "title": "Cannot book on behalf of a spouse",
+          "evidence_ids": [
+            "T-0078",
+            "T-0162"
+          ]
+        },
+        {
+          "title": "Child booking requires own account",
+          "evidence_ids": [
+            "T-0168",
+            "T-0149",
+            "T-0105"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Reminder shows a different time than the app",
+      "description": "The time in reminders does not match the appointment time shown in the app, so patients cannot tell which time is correct. Travellers report reminders arriving at the wrong time, which they link to time zone problems.",
+      "persona": "Patients who travel or have appointments at several clinics",
+      "severity": "medium",
+      "evidence_ids": [
+        "T-0043",
+        "T-0046",
+        "T-0089",
+        "T-0193",
+        "T-0172",
+        "T-0019",
+        "T-0167",
+        "T-0141",
+        "T-0025"
+      ],
+      "variants": [
+        {
+          "title": "Reminder text time differs from app time",
+          "evidence_ids": [
+            "T-0043",
+            "T-0046",
+            "T-0089",
+            "T-0193",
+            "T-0172"
+          ]
+        },
+        {
+          "title": "Reminders late due to wrong time zone when travelling",
+          "evidence_ids": [
+            "T-0019",
+            "T-0167",
+            "T-0141",
+            "T-0025"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Checkout spins then fails while money is still taken",
+      "description": "On mobile data, checkout hangs and then errors, yet the card is charged. Patients lose money and have no booking to show for it.",
+      "persona": "Patients paying for consultations on mobile data",
+      "severity": "critical",
+      "evidence_ids": [
+        "T-0027",
+        "T-0133",
+        "T-0199",
+        "T-0096",
+        "T-0021",
+        "T-0068",
+        "T-0022",
+        "T-0017"
+      ],
+      "variants": []
+    },
+    {
+      "title": "Push notifications for appointments arrive the next morning",
+      "description": "Push reminders for appointments arrive the morning after, so they are useless for the visit they were meant to prepare for.",
+      "persona": "Patients who use push notifications for appointment reminders",
+      "severity": "high",
+      "evidence_ids": [
+        "T-0106",
+        "T-0095",
+        "T-0037",
+        "T-0111",
+        "T-0064",
+        "T-0063",
+        "T-0101",
+        "T-0156"
+      ],
+      "variants": []
+    },
+    {
+      "title": "Video consult will not open on Android or Samsung phones",
+      "description": "When patients tap to join a video consult, they see a blank screen, a spinner, or an endless camera permission request. They cannot attend the appointment and have to call the clinic instead.",
+      "persona": "Patients on Android or Samsung phones joining video consults",
+      "severity": "high",
+      "evidence_ids": [
+        "T-0129",
+        "T-0031",
+        "T-0178",
+        "T-0100",
+        "T-0124",
+        "T-0071",
+        "T-0184",
+        "T-0126"
+      ],
+      "variants": [
+        {
+          "title": "Blank screen on Samsung phone",
+          "evidence_ids": [
+            "T-0129",
+            "T-0031",
+            "T-0178"
+          ]
+        },
+        {
+          "title": "Spinner or camera permission loop on Android",
+          "evidence_ids": [
+            "T-0100",
+            "T-0124",
+            "T-0071",
+            "T-0184",
+            "T-0126"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Prescriptions cannot be downloaded or come out blank",
+      "description": "The download button does nothing, or the PDF downloads with blank pages. Patients cannot give the prescription to a pharmacy.",
+      "persona": "Patients who need a prescription for a pharmacy",
+      "severity": "high",
+      "evidence_ids": [
+        "T-0116",
+        "T-0003",
+        "T-0140",
+        "T-0118",
+        "T-0084",
+        "T-0035"
+      ],
+      "variants": [
+        {
+          "title": "Download button does nothing",
+          "evidence_ids": [
+            "T-0116",
+            "T-0003",
+            "T-0140",
+            "T-0118"
+          ]
+        },
+        {
+          "title": "Downloaded PDF has blank pages",
+          "evidence_ids": [
+            "T-0084",
+            "T-0035"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Rebooking after schedule changes means refilling the whole form",
+      "description": "Patients whose shifts change must cancel and rebook repeatedly, and each time they fill the entire booking form again. This makes repeat rescheduling tedious.",
+      "persona": "Shift workers with frequently changing schedules",
+      "severity": "medium",
+      "evidence_ids": [
+        "T-0098",
+        "T-0040",
+        "T-0143",
+        "T-0195",
+        "T-0005",
+        "T-0175"
+      ],
+      "variants": []
+    },
+    {
+      "title": "Notes entered at booking are not seen by the clinic",
+      "description": "Patients add important information such as allergies or wheelchair access to the notes field, but clinic staff do not see it. Patients question why the field exists and risk unsafe or unprepared visits.",
+      "persona": "Patients with allergies or accessibility needs who add booking notes",
+      "severity": "medium",
+      "evidence_ids": [
+        "T-0016",
+        "T-0170",
+        "T-0087",
+        "T-0113"
+      ],
+      "variants": []
+    }
+  ]
+}
