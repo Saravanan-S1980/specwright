@@ -1,0 +1,45 @@
+Interviewer: Deepa, thanks for joining. You're booking for your family, is that right?
+Deepa: Yes. Me, my husband, my two boys, and my mother-in-law, who lives with us.
+Interviewer: How do you do that in the app?
+Deepa: Badly. There's one account per phone number and it's treated as one person.
+Interviewer: What happens when you book for one of the boys?
+Deepa: I have to put his name into a notes box. The booking itself says Deepa Nair, my date of birth.
+Interviewer: And at the clinic?
+Deepa: They call out Deepa. I stand up, then I say no, it's for Arjun. They've pulled up my records instead of his.
+Interviewer: How often does that happen?
+Deepa: Maybe every third visit. Once the doctor started to prescribe for me, not him.
+Interviewer: That sounds stressful.
+Deepa: It's the records that worry me. Wrong history in front of a doctor, that's not a small thing.
+Interviewer: Have you tried making separate accounts?
+Deepa: The kids don't have phone numbers. And my mother-in-law doesn't use a phone. I'm using mine for all of them.
+Interviewer: What would your ideal setup be?
+Deepa: One login, and a list of people under it. Pick who the visit is for. Like a streaming app with profiles.
+Interviewer: Okay. Tell me about reminders.
+Deepa: With five people the reminders are a mess. I get one for each, but they don't say who it's for.
+Interviewer: And do they arrive on time?
+Deepa: Not always. Arjun's vaccination reminder came the evening after. We had already missed the slot and the next one was in three weeks.
+Interviewer: Three weeks!
+Deepa: Pediatricians are always full. That's the other thing. There's never a gap and nobody tells you when one opens.
+Interviewer: What do you do?
+Deepa: I check the app during lunch, every day. If someone cancels I'm usually too late. I wish there was a list I could sit on.
+Interviewer: Did the booking process ever fail?
+Deepa: Yes. Last week I picked 5pm, pressed confirm, and it said sorry that slot isn't available. I'd chosen it two minutes before.
+Interviewer: And then?
+Deepa: Went back and it was still showing. Pressed again. It worked on the third go but I wasn't sure I'd not booked three times.
+Interviewer: Did you get three confirmations?
+Deepa: One. But I checked my list twice to be sure.
+Interviewer: How about the login?
+Deepa: I only log in rarely, it remembers me. When I changed phones, the code took forever.
+Interviewer: Do you use the clinic's phone line too?
+Deepa: When the app fails me, yes.
+Interviewer: Do you pay inside the app?
+Deepa: Yes, by card. No problems so far.
+Interviewer: And how do you find the doctors?
+Deepa: The pediatrician I've had since Arjun was born. I don't search.
+Interviewer: If you could change one thing?
+Deepa: Let me add my family. Everything else I can live with.
+Interviewer: Is there a feature you'd pay for?
+Deepa: Family profiles, easily. Even a small monthly fee.
+Interviewer: Good to know. Anything else?
+Deepa: Please tell the team the receptionists are lovely. It's the app that lets them down.
+Interviewer: I'll pass that on. Thanks, Deepa.

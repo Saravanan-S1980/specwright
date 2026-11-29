@@ -1,0 +1,88 @@
+{
+  "dataset": "doc_types_hard_v1",
+  "model": "claude-haiku-5-5",
+  "timestamp": "2026-11-29T13-57-40Z",
+  "latency_s": 18.8,
+  "usage": {
+    "api_calls": 12,
+    "input_tokens": 14875,
+    "output_tokens": 2150,
+    "cost_usd": 0.0026
+  },
+  "score": {
+    "total": 12,
+    "correct": 12,
+    "accuracy": 1.0,
+    "confusion": {
+      "ticket": {
+        "ticket": 2,
+        "interview": 0,
+        "sop": 0,
+        "idea": 0,
+        "transcript": 0,
+        "requirement": 0,
+        "none": 0
+      },
+      "interview": {
+        "ticket": 0,
+        "interview": 2,
+        "sop": 0,
+        "idea": 0,
+        "transcript": 0,
+        "requirement": 0,
+        "none": 0
+      },
+      "sop": {
+        "ticket": 0,
+        "interview": 0,
+        "sop": 2,
+        "idea": 0,
+        "transcript": 0,
+        "requirement": 0,
+        "none": 0
+      },
+      "idea": {
+        "ticket": 0,
+        "interview": 0,
+        "sop": 0,
+        "idea": 2,
+        "transcript": 0,
+        "requirement": 0,
+        "none": 0
+      },
+      "transcript": {
+        "ticket": 0,
+        "interview": 0,
+        "sop": 0,
+        "idea": 0,
+        "transcript": 2,
+        "requirement": 0,
+        "none": 0
+      },
+      "requirement": {
+        "ticket": 0,
+        "interview": 0,
+        "sop": 0,
+        "idea": 0,
+        "transcript": 0,
+        "requirement": 2,
+        "none": 0
+      }
+    },
+    "wrong": []
+  },
+  "reasons": {
+    "export_odd_columns.csv": "The file is a table of short customer complaints, each with a ref ID, reporter, message text, log date and handled flag.",
+    "family_profiles_stories.docx": "The content is a set of \"As a... I want... so that...\" user stories for a feature to build, matching a requirements document despite the .docx name being neutral.",
+    "front_desk_checklist.md": "The content is a checklist of imperative staff steps (log in, print, check, call back) for opening the front desk, which matches a standard operating procedure.",
+    "helpdesk_semicolons.csv": "Semicolon-delimited table with case IDs, open dates, and short customer complaint messages, which matches a help-desk ticket export.",
+    "idea_that_reads_like_a_spec.md": "It is an unstructured, first-person feature wish (\"a thought I had in the shower\", \"I'd love to see this in the next release\") with no acceptance criteria, user stories, or formal requirement sections.",
+    "interview_no_speakers.txt": "Question-and-answer format with a researcher asking a user about their own experience booking appointments, despite the file name lacking speaker labels.",
+    "one_line_vague.txt": "A single unstructured sentence expressing a vague wish for a fix, with no steps, criteria, or dialogue.",
+    "patient_call_recording.vtt": "A researcher asks a patient open questions about their past experience, and the patient answers about their own booking attempt, which matches a user interview rather than an internal team meeting.",
+    "product_sync_looks_like_reqs.md": "It is notes from an internal product sync, with named attendees, decisions with owners, a discussion section and action items. The \"must\" wording in the decisions reads like requirements, but the file name and the meeting structure make this a transcript.",
+    "reminder_policy_prose.txt": "The document tells front-desk staff step by step how to handle a reminder complaint (check the log, reschedule, write a note, escalate), which is a standard operating procedure even though it is written as prose rather than numbered steps.",
+    "reqs_pasted_from_email.txt": "The file lists what a clinic needs before go-live, phrased as testable \"must\" criteria (name on confirmation, move without cancelling, Excel export, reminder window), which is a requirements document rather than a meeting record, interview, or idea.",
+    "retro_bullets.txt": "It is a team retro in meeting-note form, with \"went well\" and \"went badly\" sections, named owners, and dated action items, which fits internal meeting notes."
+  }
+}

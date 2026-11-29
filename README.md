@@ -37,6 +37,17 @@ Quality is measured, not assumed. The first golden dataset is 200 synthetic supp
 | `synthesize_v2`, **Haiku 5.5**, dataset v2 (3 runs, mean, range) | 7.7 of 8 (7 to 8) | 8.0 of 8 (8 to 8) | 0.7 of 88 (0 to 2) | $0.0043 ($0.0040 to $0.0045), 21.7s | 2026-11-29 |
 | `synthesize_v3` (any source type, `<evidence>` tags), **Sonnet 5.5**, dataset v2 (3 runs, mean, range) | 8.0 of 8 (8 to 8) | 8.0 of 8 (8 to 8) | 0.0 of 88 (0 to 0) | $0.0707 ($0.0700 to $0.0721), 23.1s | 2026-11-29 |
 
+### Mixed, messy evidence
+
+`clinic_mixed_v1` is 350 evidence items for the CareSlot app: 60 hand-written tickets (typos, Hinglish, one-word complaints), 4 interviews, 2 meetings, 1 SOP, 1 requirements doc and 2 ideas. It plants 10 problems, 3 of them in a single source type, 7 in three or more, plus 2 red herrings (loud complaints in one meeting with no other support). The cross-source column shows how many source types a found problem cites, out of how many the answer key lists.
+
+| Version | Found | Covered | Cross-source on found problems | Red herrings raised | Untagged evidence cited | Cost | Date |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `synthesize_v3`, **Sonnet 5.5**, `clinic_mixed_v1`, first answer key (3 runs, mean, range) | 9.0 of 10 (9 to 9) | 9.0 of 10 (9 to 9) | full coverage on 9 of 9 found (one problem looked wrong because of a payment line I leaked into a meeting, see ADR 0012) | 0.0 of 2 | 16.3 of 222 (13 to 18) | $0.0906, 26.7s | 2026-11-29 |
+| same, **corrected answer key** (3 runs, mean, range) | 9.0 of 10 (9 to 9) | 9.0 of 10 (9 to 9) | full coverage on 9 of 9 found | 0.0 of 2 | 6.3 of 210 (4 to 10) | $0.0895 ($0.0868 to $0.0913), 26.1s | 2026-11-29 |
+
+Run it with `python evals/run_evals.py --dataset clinic_mixed_v1 --prompt synthesize_v3 --runs 3`. The one miss is the same every run: the SOP-only problem (front desk re-types intake and insurance by hand, 3 SOP steps). See ADR 0012.
+
 ### Document type detection
 
 The classify stage reads a file name and the first 2,000 characters and picks one of six source types. The eval has 30 small labelled CareSlot files (5 per type, mixed formats and messy layouts).
@@ -45,7 +56,9 @@ The classify stage reads a file name and the first 2,000 characters and picks on
 | --- | --- | --- | --- | --- |
 | `classify_v1` on `doc_types_v1` (target 95%) | Haiku 5.5 | 100.0% (100.0% to 100.0%), 30 of 30 every run | $0.0053 | 2026-11-29 |
 
-Run it with `python evals/run_classify_evals.py --runs 3`. The report has a confusion table. Treat 100% as "the dataset is easy", not "the problem is solved": see ADR 0006 and 0011.
+| `classify_v1` on `doc_types_hard_v1` (12 deliberately ambiguous files) | Haiku 5.5 | 100.0% (100.0% to 100.0%), 12 of 12 every run | $0.0026 | 2026-11-29 |
+
+Run it with `python evals/run_classify_evals.py --runs 3` (add `--dataset doc_types_hard_v1` for the hard set). The report has a confusion table. Treat 100% as "the dataset is easy", not "the problem is solved": the hard set was written to be ambiguous and Haiku still got every file, so the next step is real-world files, not more of mine. See ADR 0006, 0011 and 0012.
 
 Run it with `python evals/run_evals.py` (add `--dataset clinic_tickets_v1` for the old data, `--prompt synthesize_v1` to pick a prompt, `--model claude-haiku-5-5` to pick a model, `--runs 3` to repeat and get mean and range). Run one eval at a time. Reports land in `evals/results/`.
 

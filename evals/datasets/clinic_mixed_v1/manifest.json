@@ -1,0 +1,49 @@
+{
+  "dataset": "clinic_mixed_v1",
+  "files": [
+    {
+      "file": "01_interview_ananya.txt",
+      "source_type": "interview"
+    },
+    {
+      "file": "02_interview_walter.txt",
+      "source_type": "interview"
+    },
+    {
+      "file": "03_interview_deepa.txt",
+      "source_type": "interview"
+    },
+    {
+      "file": "04_interview_priya.txt",
+      "source_type": "interview"
+    },
+    {
+      "file": "05_idea_waitlist.txt",
+      "source_type": "idea"
+    },
+    {
+      "file": "06_idea_search_filters.txt",
+      "source_type": "idea"
+    },
+    {
+      "file": "07_meeting_product_sync.md",
+      "source_type": "transcript"
+    },
+    {
+      "file": "08_meeting_support_escalation.md",
+      "source_type": "transcript"
+    },
+    {
+      "file": "09_requirements_family_accounts.md",
+      "source_type": "requirement"
+    },
+    {
+      "file": "10_sop_front_desk.md",
+      "source_type": "sop"
+    },
+    {
+      "file": "11_tickets.csv",
+      "source_type": "ticket"
+    }
+  ]
+}

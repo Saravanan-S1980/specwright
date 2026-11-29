@@ -1,0 +1,88 @@
+{
+  "dataset": "doc_types_hard_v1",
+  "model": "claude-haiku-5-5",
+  "timestamp": "2026-11-29T13-58-00Z",
+  "latency_s": 19.8,
+  "usage": {
+    "api_calls": 12,
+    "input_tokens": 14875,
+    "output_tokens": 2115,
+    "cost_usd": 0.0025
+  },
+  "score": {
+    "total": 12,
+    "correct": 12,
+    "accuracy": 1.0,
+    "confusion": {
+      "ticket": {
+        "ticket": 2,
+        "interview": 0,
+        "sop": 0,
+        "idea": 0,
+        "transcript": 0,
+        "requirement": 0,
+        "none": 0
+      },
+      "interview": {
+        "ticket": 0,
+        "interview": 2,
+        "sop": 0,
+        "idea": 0,
+        "transcript": 0,
+        "requirement": 0,
+        "none": 0
+      },
+      "sop": {
+        "ticket": 0,
+        "interview": 0,
+        "sop": 2,
+        "idea": 0,
+        "transcript": 0,
+        "requirement": 0,
+        "none": 0
+      },
+      "idea": {
+        "ticket": 0,
+        "interview": 0,
+        "sop": 0,
+        "idea": 2,
+        "transcript": 0,
+        "requirement": 0,
+        "none": 0
+      },
+      "transcript": {
+        "ticket": 0,
+        "interview": 0,
+        "sop": 0,
+        "idea": 0,
+        "transcript": 2,
+        "requirement": 0,
+        "none": 0
+      },
+      "requirement": {
+        "ticket": 0,
+        "interview": 0,
+        "sop": 0,
+        "idea": 0,
+        "transcript": 0,
+        "requirement": 2,
+        "none": 0
+      }
+    },
+    "wrong": []
+  },
+  "reasons": {
+    "export_odd_columns.csv": "Rows of short customer complaints with IDs, reporter names, dates and a handled flag, which is a help-desk ticket export.",
+    "family_profiles_stories.docx": "The content is a list of \"As a... I want... so that...\" user stories for a feature to build, which matches a requirements document rather than a ticket, interview or idea; the file name also points to user stories.",
+    "front_desk_checklist.md": "The file is a checklist of imperative steps for front-desk staff (log in, print, check, make sure), which matches a standard operating procedure.",
+    "helpdesk_semicolons.csv": "Semicolon-delimited table with case IDs, open dates and short customer complaint messages, matching a help-desk export.",
+    "idea_that_reads_like_a_spec.md": "It is an unstructured personal thought (\"a thought I had in the shower\", \"I'd love to see this in the next release\") with no acceptance criteria, numbered requirements, or formal scope, despite describing feature behavior.",
+    "interview_no_speakers.txt": "Question-and-answer format with a researcher asking a user about their own experience booking appointments, with the respondent talking about their personal life and workarounds.",
+    "one_line_vague.txt": "A single short, unstructured question-style wish about last-minute cancellations, with no steps, criteria, or dialogue.",
+    "patient_call_recording.vtt": "A researcher asks open questions (\"Can you tell me about the last time...\", \"What did you do then?\") and a patient answers by describing their own booking experience, so it is a user interview despite the call-recording file name.",
+    "product_sync_looks_like_reqs.md": "It is notes from an internal product sync, with named attendees, decisions with owners, discussion and action items; the requirement-like wording is recorded decisions, not a spec, despite the file name.",
+    "reminder_policy_prose.txt": "The file is a staff-facing procedure that gives decision steps for handling a reminder complaint (check the log, then apply a fix, then record it), with a title describing how the front desk handles the case.",
+    "reqs_pasted_from_email.txt": "The file lists numbered things the clinic needs before go-live, phrased as \"must\" statements with testable criteria (e.g., reminders 2 to 24 hours before the visit), which matches a requirements document.",
+    "retro_bullets.txt": "It is a team retro with \"went well / went badly\" sections and named action owners (Dev, Maya), which matches internal meeting notes."
+  }
+}

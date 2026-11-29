@@ -1,0 +1,61 @@
+ticket_id,created_at,channel,subject,body
+T-001,2026-03-02T18:00,in-app chat,reminder,reminder msg aya appointment ke baad. appointment was at 10 and the sms came at 11:40. kya faayda??
+T-002,2026-03-02T23:00,email,Charged twice,charged twice for the same copay. please fix
+T-003,2026-03-03T09:00,in-app chat,help,help
+T-004,2026-03-03T14:00,email,Can't move my appointment,How do I move my appt? I only see a cancel button. If I cancel will I lose my spot with Dr. Rao? Last time the slot was gone in like 5 minutes.
+T-005,2026-03-03T19:00,play store,bad,bad
+T-006,2026-03-04T05:00,email,OTP,"OTP nahi aa raha, 10 min se wait kar rahi hu. kya karu"
+T-007,2026-03-04T10:00,in-app chat,Slot problem,"Slot showed 4pm available, I tapped it, got 'no longer available'. Did it three times in a row. Same slot every time."
+T-008,2026-03-04T20:00,email,Why can't I add my kids,"I book for my mother and my two kids from my own phone, but the app keeps asking for MY date of birth and I can't add them as separate people. I end up typing their names in the notes box and praying."
+T-009,2026-03-05T01:00,phone note,reminder time wrong,reminder says 3pm app says 2:30 which one is right??
+T-010,2026-03-05T06:00,in-app chat,app crashes,App crashes every time I rotate my phone to landscape. Pixel 7.
+T-011,2026-03-05T16:00,email,Everything is full,"Everything is booked out for the next month. Is there a waitlist or something? I'd happily take a cancellation, I keep refreshing the page every morning like a lunatic."
+T-012,2026-03-05T21:00,email,refund,"Cancelled my appointment on the 3rd, refund still not received after 3 weeks. Bank says nothing came. Ticket number? Nobody answers"
+T-013,2026-03-06T07:00,play store,uninstall,uninstalling
+T-014,2026-03-06T12:00,in-app chat,reschedule option kahan hai,reschedule option kahan hai?? sirf cancel dikh raha hai. doctor ne bola tha agle hafte aana but main busy hu
+T-015,2026-03-06T17:00,email,"No reminder at all, then NEXT DAY",Got my reminder the NEXT day. Appointment was yesterday. I missed it because I never got told. This is the third time this year and honestly I'm thinking of going to a different clinic.
+T-016,2026-03-07T03:00,email,Hindi speaking doctor,Search for a Hindi speaking doctor gives me everyone. No language filter?? My mother only speaks Hindi and Gujarati.
+T-017,2026-03-07T08:00,in-app chat,login code,login code never arrives. tried 5 times. now it says try again after 24 hours. locked out of my own appointments
+T-018,2026-03-07T18:00,play store,Great service,Great service thanks! Dr. Mehta was lovely.
+T-019,2026-03-07T23:00,email,double booked??,I have two appointments at the exact same time with two different doctors. 9:30 Tuesday. How did the app allow this
+T-020,2026-03-08T04:00,email,Prescription PDF,"The prescription PDF won't download on my iPad, just spins. Works on my phone."
+T-021,2026-03-08T14:00,in-app chat,bacche ka appointment,"bacche ka appointment book karna hai, par app mein sirf mera naam aata hai. beta ka naam kahan daalu"
+T-022,2026-03-08T19:00,email,Payment page,"Payment page was stuck on a spinner so I pressed Pay again. Now I've been billed twice, two pending charges on my statement. Do I have to call my bank or can you reverse one?"
+T-023,2026-03-09T05:00,phone note,remindr,remindr came at 2 am lol who sends reminders at 2am. woke up the whole house
+T-024,2026-03-09T10:00,email,Rescheduling,"Wanted to shift my appointment by one day. The only way was to cancel and the next opening with the same doctor was 3 weeks away. Please just add a reschedule button, it's 2026."
+T-025,2026-03-09T15:00,in-app chat,UPI?,Can I pay with UPI
+T-026,2026-03-10T01:00,email,Confirmation but no booking,"Confirmation screen said BOOKED and I even got the email, but my Appointments list is empty. I turned up on Friday and the receptionist had no record of me. I took half a day off work for this. Please tell me what the confirmation number actually means."
+T-027,2026-03-10T06:00,play store,notification delay,Push notification for my appointment came the next morning. Useless.
+T-028,2026-03-10T16:00,email,Wheres my refund,wheres my refund
+T-029,2026-03-10T21:00,in-app chat,dentist near me,Searched 'dentist near me' and got clinics 40 km away at the top. I'm in the city centre. Distance sorting doesn't seem to work.
+T-030,2026-03-11T02:00,email,Notify me if someone cancels,jab koi cancel kare toh mujhe notify karo please. I check the app 10 times a day for an earlier slot with Dr. Iyer.
+T-031,2026-03-11T12:00,play store,slow,"app is very slow on my old phone, takes a minute to open"
+T-032,2026-03-11T17:00,email,Family account,family account??
+T-033,2026-03-12T03:00,in-app chat,OTP not coming,"I am not getting the OTP when I am on wifi calling. Switch to mobile data and it comes after 8 minutes, by which time it has expired. This happens EVERY time I log in and I've given up on the app and call the clinic instead."
+T-034,2026-03-12T08:00,email,Female doctor,Can't filter by female doctor. I'm only comfortable with a woman gynaecologist and I had to open 14 profiles to find one.
+T-035,2026-03-12T13:00,in-app chat,slots show open then fail,slots show open then fail
+T-036,2026-03-12T23:00,email,Delete account,How do I delete my account and all my data?
+T-037,2026-03-13T04:00,email,paisa kat gaya,"paisa kat gaya do baar, ek hi appointment ke liye. refund kab milega? bank wale bol rahe hain merchant se baat karo"
+T-038,2026-03-13T14:00,phone note,Wrong time zone?,"I travel for work and since last month all my reminders arrive in some other time zone, like 5 hours off. I land, the reminder says 'your appointment is in 1 hour', and the appointment was this morning. I haven't changed any setting. Could you check?"
+T-039,2026-03-13T19:00,in-app chat,Clinic phone number,The clinic phone number on the details page isn't clickable. Had to copy it by hand.
+T-040,2026-03-14T00:00,email,"booked for daughter, called by my name","Booked for my daughter but when we reached the clinic they called out MY name and pulled up MY records. The receptionist was confused, I was confused, we lost 20 minutes. The booking has no field for who the patient is."
+T-041,2026-03-14T10:00,in-app chat,no reschedule,no reschedule
+T-042,2026-03-14T15:00,play store,Update broke login,Last update broke my fingerprint login on Pixel. Have to type password now.
+T-043,2026-03-15T01:00,email,Spelling,Terms page has a spelling mistake: 'recieve'. Just saying.
+T-044,2026-03-15T06:00,email,cancel and lost slot,"I called the clinic and they said to cancel and rebook. Cancelled, and by the time I tried to book again someone else had taken my slot. So I now have no appointment at all. What was the point of that??"
+T-045,2026-03-15T11:00,play store,waiting list please,waiting list option please. every doctor is full until next month
+T-046,2026-03-15T21:00,in-app chat,otp otp otp,otp otp otp!!!
+T-047,2026-03-16T02:00,email,Reminder for wrong day,"The reminder said Thursday, my appointment is on Wednesday. Luckily I double checked with the clinic. Not everyone would."
+T-048,2026-03-16T12:00,in-app chat,Location,Why do you need my location? I only want to book a checkup.
+T-049,2026-03-16T17:00,email,Billed twice again,Charged twice AGAIN. Second time in two months. I've attached both bank messages. I want one refunded and I want to know why this keeps happening.
+T-050,2026-03-16T22:00,phone note,sharing login with husband,"My husband and I share one login because there's no way to add a second person, so now I can see his records and he sees mine. Very awkward when it's a gynae visit. Is there a way to add family members?"
+T-051,2026-03-17T08:00,play store,asdfgh,asdfgh
+T-052,2026-03-17T13:00,email,can't change time,"cant change time of booking, only delete it"
+T-053,2026-03-17T23:00,in-app chat,No earlier slots,"No earlier slots ever. Let us join a queue for cancellations or something, I've been waiting for a physio slot since February."
+T-054,2026-03-18T04:00,email,Doctor photo,"The photo on Dr. Banerjee's profile is 10 years old. Please update, patients don't recognise her."
+T-055,2026-03-18T09:00,in-app chat,Kids section?,Do you have a pediatrics section? I couldn't find one.
+T-056,2026-03-18T19:00,email,Confirmed then vanished,"I booked, it said confirmed, I refreshed and the slot was shown as free again and somebody else booked it. Was I booked or not? Nobody could tell me at the desk either."
+T-057,2026-03-19T00:00,phone note,Close to useless,Sms reminder late again
+T-058,2026-03-19T10:00,email,Refund after cancellation,Refund after cancelling is taking forever. The app says 'processing' for 18 days. Mera paisa wapas karo
+T-059,2026-03-19T15:00,play store,OTP expired,OTP arrives after it has expired. Every. Single. Time.
+T-060,2026-03-19T20:00,in-app chat,Language,Please add Tamil

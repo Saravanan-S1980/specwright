@@ -1,0 +1,46 @@
+Interviewer: Good morning Mr. Okafor. Thanks for talking with us. How long have you been a patient at the clinic?
+Walter: Eleven years. Since before the app.
+Interviewer: And how did you start using the app?
+Walter: My granddaughter put it on my phone. She said it would save me the phone queue.
+Interviewer: Has it?
+Walter: When I can read it, yes.
+Interviewer: Can you say more about reading it?
+Walter: The writing is tiny. I've got a big phone already and I turn the text size up in the settings, and the app ignores it.
+Interviewer: So the text stays small?
+Walter: Small and grey. Light grey on white. I hold it up to the window to see the times.
+Interviewer: Which screens are hardest?
+Walter: The calendar. The little numbers for the days. I pressed the wrong day twice and booked myself for the 18th instead of the 13th.
+Interviewer: What happened?
+Walter: I didn't notice until the clinic called to ask where I was. I felt very foolish.
+Interviewer: Do you have anyone who helps you?
+Walter: My granddaughter, when she visits. Otherwise I ask the girl at the front desk to read the screen.
+Interviewer: Tell me about reminders.
+Walter: I get a message, sometimes. Once it came after the appointment. I only know because I'd already gone.
+Interviewer: What do you do now?
+Walter: I write the date in my diary. I don't wait for the phone.
+Interviewer: And logging in?
+Walter: They send a code. Sometimes it takes so long I forget what I was doing.
+Interviewer: Do you ever have to type it from memory?
+Walter: Yes, you have to switch to the messages and back, and then the app has logged me out again. I've done that five times in a row.
+Interviewer: What about changing an appointment?
+Walter: I had to move my blood pressure check. I looked everywhere for 'change'. There's only 'cancel'.
+Interviewer: So what did you do?
+Walter: I rang the clinic and the lady moved it herself. She said the app can't do it.
+Interviewer: Ok. Anything that works well?
+Walter: Being able to see my past visits. I like that.
+Interviewer: And the doctor information?
+Walter: Fine, but again, I can't read the small print.
+Interviewer: Would a bigger font help?
+Walter: A bigger font and darker writing. That's it. That's all I want.
+Interviewer: Do you use the app for anything besides booking?
+Walter: To look at the test results. They come as a PDF and that I can zoom.
+Interviewer: How often do you go to the clinic?
+Walter: Every two months, for my pressure. And whenever the knee acts up.
+Interviewer: What do you do when there's no free slot?
+Walter: I ring up. They usually squeeze me in. I don't use the app for that.
+Interviewer: Have you ever tried the chat?
+Walter: What chat?
+Interviewer: Never mind. Anything else before we finish?
+Walter: Tell them to make the writing bigger. Please.
+Interviewer: I will. Thank you, Mr. Okafor.
+Walter: You're welcome.

@@ -84,3 +84,32 @@ def test_summarize_gives_mean_and_range():
     assert s["cost_usd"]["mean"] == 0.07
     assert s["latency_s"]["max"] == 40.0
     assert "| Found | 7.0 of 8 | 6 to 8 of 8 |" in render_summary(s, runs)
+
+
+# --- clinic_mixed_v1: folder ingest, cross-source column, red herrings -----------------
+
+from run_evals import load_evidence  # noqa: E402
+
+MIXED = Path(__file__).resolve().parents[2] / "evals" / "datasets" / "clinic_mixed_v1"
+
+
+def test_load_evidence_ingests_the_folder_through_the_router():
+    ids = {e.id for e in load_evidence(MIXED)}
+    assert {"T-001", "M01-T001", "I05", "D10-P001"} <= ids
+
+
+def test_cross_source_counts_the_types_a_found_problem_cites():
+    planted = [{"id": "P", "title": "t", "evidence_ids": ["A", "B", "C", "D"],
+                "source_types": ["ticket", "interview", "sop"]}]
+    types = {"A": "ticket", "B": "ticket", "C": "interview", "D": "sop"}
+    s = score([prob(["A", "B", "C"])], planted, types=types)
+    assert s["problems"][0]["cited_types"] == ["interview", "ticket"]
+    s = score([prob(["A"])], planted, types=types)  # below 50%: not found, nothing to count
+    assert s["problems"][0]["cited_types"] is None
+
+
+def test_a_problem_built_on_a_red_herring_is_a_false_alarm():
+    planted = [{"id": "P", "title": "t", "evidence_ids": ["A", "B"]}]
+    herrings = [{"id": "RH1", "title": "loud", "evidence_ids": ["X", "Y"]}]
+    assert score([prob(["X", "Y", "A"])], planted, red_herrings=herrings)["red_herring_alarms"] == ["RH1"]
+    assert score([prob(["A", "B"])], planted, red_herrings=herrings)["red_herring_alarms"] == []

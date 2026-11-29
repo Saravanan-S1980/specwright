@@ -1,0 +1,45 @@
+Interviewer: Thanks for making time, Ananya. Tell me how you usually book at the clinic.
+Ananya: Mostly on the app, late at night after my shift. I'm a nurse, so my days are all over the place.
+Interviewer: What does a normal booking look like?
+Ananya: Open the app, pick the doctor, scroll for a slot. It's fine until the last step.
+Interviewer: What happens at the last step?
+Ananya: I pick a slot, tap confirm, and about half the time it says the slot is no longer available. It was right there on the screen a second ago.
+Interviewer: And then?
+Ananya: I go back, the same slot is still showing as free, I try again, same error. Once I did that four times and then gave up and called the clinic.
+Interviewer: Do you get a reminder before the visit?
+Ananya: Yes, an SMS. Well, sometimes. Last month it arrived two hours after my appointment had started.
+Interviewer: How did that feel?
+Ananya: Honestly, I stopped trusting them. Now I put everything in my own calendar and ignore the app's reminders.
+Interviewer: Have you ever needed to change an appointment?
+Ananya: All the time, because of my shifts. And that's the worst part, there's no way to reschedule.
+Interviewer: What do you do instead?
+Ananya: Cancel and book again. But the slot I wanted goes to somebody else in the meantime. Twice I ended up with nothing for three weeks.
+Interviewer: Did you think about calling the clinic?
+Ananya: I did, they said exactly that, cancel and rebook. I said that's a bad system, and the lady agreed with me.
+Interviewer: Okay. Is there anything you do like?
+Ananya: The doctor profiles are good. I like seeing qualifications and the photo.
+Interviewer: Anything about logging in?
+Ananya: The login is fine on mobile data. On wifi the OTP sometimes takes ten minutes.
+Interviewer: Ten minutes?
+Ananya: By the time it comes, it's expired. I've learned to turn wifi off before I log in.
+Interviewer: When you can't get a slot, what do you do?
+Ananya: Check back every morning. I wish it would just tell me when something opens up with Dr. Rao.
+Interviewer: Like a waitlist?
+Ananya: Yes. Exactly like a waitlist. I'd put my name down for any cancellation in the next two weeks.
+Interviewer: Do you book for other people?
+Ananya: Not really, only me.
+Interviewer: Do you share your phone with anyone?
+Ananya: No.
+Interviewer: How do you find new doctors?
+Ananya: Word of mouth, mostly. Then I look them up in the app.
+Interviewer: What would you change first if you could?
+Ananya: Reschedule button. Easy. Then fix the slots that disappear.
+Interviewer: If I gave you a magic wand for one more thing?
+Ananya: Make the reminder arrive when it says it will.
+Interviewer: Anything else you want to tell us?
+Ananya: Just that I want to keep using it. When it works it's quicker than calling.
+Interviewer: Thank you, that's really helpful.
+Ananya: Sure, happy to help.
+Interviewer: One last thing. Did you ever use the in-app chat?
+Ananya: Once. They replied the next day, which is fine for a billing question, not fine for a booking.
+Interviewer: Understood. We'll be in touch.

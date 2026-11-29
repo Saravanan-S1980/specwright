@@ -37,6 +37,13 @@ class EvidenceStore(dict):
         """
         return self._last_file.get(project_id, 0) + 1
 
+    def find_by_hash(self, project_id: str, sha256: str) -> int | None:
+        """File number of an earlier upload with exactly the same bytes, or None."""
+        for n, record in self._files.get(project_id, {}).items():
+            if record.get("sha256") == sha256:
+                return n
+        return None
+
     def ids(self, project_id: str) -> set[str]:
         # Computed from the list each time, so code that assigns the list
         # directly can't put the id set out of sync.
@@ -50,6 +57,7 @@ class EvidenceStore(dict):
         file_index: int,
         filename: str,
         source_type: SourceType,
+        sha256: str | None = None,
     ) -> None:
         """Store one parsed file, or raise DuplicateEvidenceError and store nothing."""
         seen = self.ids(project_id)
@@ -66,6 +74,7 @@ class EvidenceStore(dict):
         self._files.setdefault(project_id, {})[file_index] = {
             "filename": filename,
             "source_type": source_type,
+            "sha256": sha256,  # lets the route spot an exact re-upload
             "ids": [e.id for e in evidence],
         }
 
