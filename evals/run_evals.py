@@ -4,9 +4,9 @@ Also scores clinic_mixed_v1, a folder of every source type ingested through the
 router, with a cross-source column and red-herring check.
 
 Run from the repo root:
-  python evals/run_evals.py [--dataset clinic_tickets_v1 | clinic_mixed_v1] [--prompt synthesize_v2]
+  python evals/run_evals.py [--dataset clinic_tickets_v2 | clinic_mixed_v1 | clinic_mixed_v1.1] [--prompt synthesize_v2]
                             [--model claude-haiku-5-5] [--runs 3]
-The default dataset is v2 (honest noise, see docs/decisions/0005). It calls the real model, so it needs SPECWRIGHT_API_KEY and costs a few cents.
+The default dataset is clinic_mixed_v1.1 (v1 plus the P11 answer, see docs/decisions/0015). clinic_tickets_v2 has the honest noise (docs/decisions/0005). It calls the real model, so it needs SPECWRIGHT_API_KEY and costs a few cents.
 
 Two scores, because they answer different questions:
 - found:   one returned problem matches a planted problem on its own (strict).
@@ -35,13 +35,23 @@ from app.schemas import Evidence, Problem, SourceType  # noqa: E402
 from app.stages.synthesize import DEFAULT_PROMPT_VERSION, available_prompts, synthesize  # noqa: E402
 
 DATASETS_DIR = ROOT / "evals" / "datasets"
-DEFAULT_DATASET = "clinic_tickets_v2"
+DEFAULT_DATASET = "clinic_mixed_v1.1"
 RESULTS_DIR = ROOT / "evals" / "results"
 
 THRESHOLD = 0.5  # share of a planted problem's tickets that must be matched
 # A returned problem counts as "a piece" of a planted problem when it cites at
 # least this many of its tickets. Two keeps one stray ticket from looking like a split.
 MIN_PIECE_TICKETS = 2
+
+def with_ext(stem: Path, ext: str) -> Path:
+    """Add an extension without touching dots inside the name.
+
+    `Path.with_suffix` would treat the ".1_synthesize_v4_..." in
+    "clinic_mixed_v1.1_synthesize_v4_..." as an extension and cut the name short,
+    so runs would overwrite each other.
+    """
+    return stem.with_name(stem.name + ext)
+
 
 def planted_ids_of(p: dict) -> list[str]:
     """Old answer keys say ticket_ids, mixed ones say evidence_ids."""
@@ -352,9 +362,9 @@ def main() -> None:
         # Dataset, prompt and model in the filename so runs never overwrite each other.
         stem = RESULTS_DIR / (f"{result['timestamp']}_{truth['dataset']}_{args.prompt}"
                               f"_{args.model}_run{i}")
-        stem.with_suffix(".json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+        with_ext(stem, ".json").write_text(json.dumps(result, indent=2), encoding="utf-8")
         report = render(result, truth["problems"])
-        stem.with_suffix(".md").write_text(report, encoding="utf-8")
+        with_ext(stem, ".md").write_text(report, encoding="utf-8")
         print(report)
         print(f"Saved to {stem}.json and .md")
 
@@ -363,8 +373,8 @@ def main() -> None:
         text = render_summary(summary, results)
         stem = RESULTS_DIR / (f"{results[0]['timestamp']}_{truth['dataset']}_{args.prompt}"
                               f"_{args.model}_summary")
-        stem.with_suffix(".json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
-        stem.with_suffix(".md").write_text(text, encoding="utf-8")
+        with_ext(stem, ".json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+        with_ext(stem, ".md").write_text(text, encoding="utf-8")
         print(text)
 
 

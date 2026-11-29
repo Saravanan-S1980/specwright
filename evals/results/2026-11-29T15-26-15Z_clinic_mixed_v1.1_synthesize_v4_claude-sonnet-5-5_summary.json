@@ -1,0 +1,32 @@
+{
+  "found": {
+    "mean": 11,
+    "min": 11,
+    "max": 11
+  },
+  "covered": {
+    "mean": 11,
+    "min": 11,
+    "max": 11
+  },
+  "noise_cited": {
+    "mean": 9.3333,
+    "min": 8,
+    "max": 11
+  },
+  "cost_usd": {
+    "mean": 0.0984,
+    "min": 0.0981,
+    "max": 0.0985
+  },
+  "latency_s": {
+    "mean": 30.4333,
+    "min": 29.8,
+    "max": 30.9
+  },
+  "red_herring_alarms": {
+    "mean": 0,
+    "min": 0,
+    "max": 0
+  }
+}
