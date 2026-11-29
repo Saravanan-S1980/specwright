@@ -15,3 +15,8 @@ SOPs and requirements docs don't complain. Their problems hide in the process: s
 ## Sessions 15 onwards: retrieval
 
 Next comes embeddings and hybrid search, so Specwright can handle more evidence than fits in one prompt. That needs one decision first: which embeddings model to use. Plan it after Session 14 lands.
+
+## Backlog (small fixes to slot in)
+
+- **Read tables in Word files.** Meeting minutes often keep decisions and action items in a table, and `extract_text` skips Word tables today. Read each table row as a line of text (cells joined with " | "), in document order, for meetings, SOPs and requirements docs. Add a fixture with an action-item table.
+- **Let the user correct a detected type.** The classifier misses ambiguous files (an idea backlog that looks like a helpdesk log). The upload response should show the detected type and reason, and a `PATCH /projects/{id}/files/{n}` should let the user re-type a file and re-parse it. This is the first human-in-the-loop gate.
