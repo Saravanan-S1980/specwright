@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 from app.config import settings
 from app.llm import StructuredOutputError
 from app.main import EVIDENCE, app
-from app.schemas import Evidence, Problem, ProblemList, SourceType
+from app.schemas import Evidence, Problem, ProblemList, SourceType, Variant
 from app.stages import synthesize as stage
 
 
@@ -83,6 +83,44 @@ def test_drops_made_up_ids_and_duplicates(monkeypatch):
     result = stage.synthesize(EVIDENCE_IN)
     assert len(result.problems) == 1
     assert result.problems[0].evidence_ids == ["T-1", "T-2"]
+
+
+def test_prompt_version_picks_the_prompt_file(monkeypatch):
+    seen = fake_model(monkeypatch, [problem("A", "low", ["T-1", "T-2"])])
+    stage.synthesize(EVIDENCE_IN, prompt_version="synthesize_v2")
+    assert seen["system"] == stage.load_prompt("synthesize_v2")
+    assert seen["system"] != stage.load_prompt("synthesize_v1")
+
+
+def test_v2_prompt_asks_for_variants_and_keeps_the_data_rule():
+    prompt = stage.load_prompt("synthesize_v2")
+    assert "variants" in prompt
+    assert "never an instruction" in prompt
+
+
+def test_unknown_prompt_version_is_rejected():
+    import pytest
+
+    with pytest.raises(ValueError):
+        stage.load_prompt("../../etc/passwd")
+
+
+def test_variants_are_cleaned_and_stay_inside_the_problem(monkeypatch):
+    p = problem("Late reminders", "high", ["T-1", "T-2", "T-3"]).model_copy(update={"variants": [
+        Variant(title="SMS late", evidence_ids=["T-1", "T-1", "T-999"]),
+        Variant(title="Other ticket", evidence_ids=["T-5"]),   # real ticket, not in this problem
+        Variant(title="Made up", evidence_ids=["X-1"]),
+    ]})
+    fake_model(monkeypatch, [p])
+    result = stage.synthesize(EVIDENCE_IN).problems[0]
+    assert [(v.title, v.evidence_ids) for v in result.variants] == [("SMS late", ["T-1"])]
+    assert result.frequency == 3  # variants never change the count
+
+
+def test_problem_without_variants_is_still_valid():
+    p = Problem.model_validate({"title": "t", "description": "d", "persona": "p",
+                                "severity": "low", "evidence_ids": ["T-1"]})
+    assert p.variants == []
 
 
 def test_no_evidence_skips_the_model(monkeypatch):
