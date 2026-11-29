@@ -143,3 +143,39 @@ def test_hard_set_has_15_labelled_supported_files():
         assert SourceType(label)
         assert _ext(name) in SUPPORTED_EXTENSIONS or _ext(name) == ".csv"
     assert set(data["labels"].values()) == {t.value for t in SourceType}
+
+
+# --- clinic_mixed_v1.1: v1 plus the human-reviewed P11 ---------------------------------
+
+MIXED_11 = DATASETS / "clinic_mixed_v1.1"
+
+
+def test_v1_1_is_v1_plus_p11_and_v1_is_untouched():
+    v1 = mixed_key()
+    v11 = json.loads((MIXED_11 / "planted_problems.json").read_text(encoding="utf-8"))
+    assert len(v1["problems"]) == 10  # v1 never changes
+    assert v11["problems"][:10] == v1["problems"]
+    assert v11["red_herrings"] == v1["red_herrings"]
+    p11 = v11["problems"][10]
+    assert (p11["id"], p11["severity"], p11["kind"]) == ("P11", "low", "latent")
+    assert p11["evidence_ids"] == ["D10-P003", "D10-P015"]
+    assert p11["expected_count"] == 2 and p11["source_types"] == ["sop"]
+
+
+def test_v1_1_has_the_same_files_and_its_ids_exist():
+    for name in ("files", "manifest.json"):
+        a, b = MIXED / name, MIXED_11 / name
+        if a.is_dir():
+            assert sorted(x.name for x in a.iterdir()) == sorted(x.name for x in b.iterdir())
+            assert all((a / x.name).read_bytes() == x.read_bytes() for x in b.iterdir())
+        else:
+            assert json.loads(a.read_text())["files"] == json.loads(b.read_text())["files"]
+    from run_evals import load_evidence
+    ids = {e.id for e in load_evidence(MIXED_11)}
+    key = json.loads((MIXED_11 / "planted_problems.json").read_text(encoding="utf-8"))
+    assert {i for p in key["problems"] for i in p["evidence_ids"]} <= ids
+
+
+def test_the_default_eval_dataset_is_v1_1():
+    import run_evals
+    assert run_evals.DEFAULT_DATASET == "clinic_mixed_v1.1"

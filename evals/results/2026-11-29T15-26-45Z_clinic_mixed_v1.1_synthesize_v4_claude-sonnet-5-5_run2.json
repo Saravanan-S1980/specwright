@@ -1,0 +1,680 @@
+{
+  "dataset": "clinic_mixed_v1.1",
+  "prompt_version": "synthesize_v4",
+  "model": "claude-sonnet-5-5",
+  "timestamp": "2026-11-29T15-26-45Z",
+  "returned_problems": 13,
+  "noise_total": 208,
+  "latency_s": 30.6,
+  "usage": {
+    "api_calls": 1,
+    "input_tokens": 25323,
+    "output_tokens": 4790,
+    "cost_usd": 0.0985
+  },
+  "score": {
+    "not_in_answer_key": [
+      {
+        "rank": 13,
+        "title": "Insurance details photocopied and retyped at every visit",
+        "kind": "latent",
+        "evidence_ids": [
+          "D10-P009"
+        ]
+      }
+    ],
+    "red_herring_alarms": [],
+    "red_herrings_total": 2,
+    "found": 11,
+    "covered": 11,
+    "total_planted": 11,
+    "rank_order_matches": false,
+    "noise_tickets_cited": [
+      "D10-P014",
+      "M02-T016",
+      "M03-T030",
+      "M04-T002",
+      "M04-T032",
+      "M07-T013",
+      "M07-T018",
+      "M08-T011"
+    ],
+    "problems": [
+      {
+        "cited_types": [
+          "interview",
+          "ticket",
+          "transcript"
+        ],
+        "planted_types": [
+          "interview",
+          "ticket",
+          "transcript"
+        ],
+        "id": "P1",
+        "title": "Appointment reminders arrive late or at the wrong time",
+        "expected_rank": 3,
+        "expected_count": 22,
+        "found": true,
+        "best_share": 0.909,
+        "matched_rank": 4,
+        "covered": true,
+        "covered_share": 0.955,
+        "split_into": []
+      },
+      {
+        "cited_types": [
+          "interview",
+          "sop",
+          "ticket",
+          "transcript"
+        ],
+        "planted_types": [
+          "interview",
+          "sop",
+          "ticket",
+          "transcript"
+        ],
+        "id": "P2",
+        "title": "No way to reschedule: patients cancel and risk losing the slot",
+        "expected_rank": 1,
+        "expected_count": 24,
+        "found": true,
+        "best_share": 0.958,
+        "matched_rank": 2,
+        "covered": true,
+        "covered_share": 0.958,
+        "split_into": []
+      },
+      {
+        "cited_types": [
+          "interview",
+          "requirement",
+          "sop",
+          "ticket",
+          "transcript"
+        ],
+        "planted_types": [
+          "interview",
+          "requirement",
+          "sop",
+          "ticket",
+          "transcript"
+        ],
+        "id": "P3",
+        "title": "Can't book for a family member: bookings and records tied to the account holder",
+        "expected_rank": 2,
+        "expected_count": 24,
+        "found": true,
+        "best_share": 0.958,
+        "matched_rank": 1,
+        "covered": true,
+        "covered_share": 0.958,
+        "split_into": []
+      },
+      {
+        "cited_types": [
+          "interview",
+          "sop",
+          "ticket",
+          "transcript"
+        ],
+        "planted_types": [
+          "interview",
+          "sop",
+          "ticket",
+          "transcript"
+        ],
+        "id": "P4",
+        "title": "Booking confirm fails or double-books: slots vanish and confirmed bookings go missing",
+        "expected_rank": 4,
+        "expected_count": 21,
+        "found": true,
+        "best_share": 0.905,
+        "matched_rank": 3,
+        "covered": true,
+        "covered_share": 0.952,
+        "split_into": []
+      },
+      {
+        "cited_types": [
+          "interview",
+          "ticket",
+          "transcript"
+        ],
+        "planted_types": [
+          "interview",
+          "ticket",
+          "transcript"
+        ],
+        "id": "P5",
+        "title": "Login codes (OTP) arrive late or expire before they arrive",
+        "expected_rank": 6,
+        "expected_count": 14,
+        "found": true,
+        "best_share": 1.0,
+        "matched_rank": 5,
+        "covered": true,
+        "covered_share": 1.0,
+        "split_into": []
+      },
+      {
+        "cited_types": [
+          "interview"
+        ],
+        "planted_types": [
+          "interview"
+        ],
+        "id": "P6",
+        "title": "App text is too small and too pale for older patients",
+        "expected_rank": 7,
+        "expected_count": 9,
+        "found": true,
+        "best_share": 0.889,
+        "matched_rank": 7,
+        "covered": true,
+        "covered_share": 0.889,
+        "split_into": []
+      },
+      {
+        "cited_types": [
+          "sop"
+        ],
+        "planted_types": [
+          "sop"
+        ],
+        "id": "P7",
+        "title": "Front desk re-enters intake and insurance details by hand",
+        "expected_rank": 10,
+        "expected_count": 3,
+        "found": true,
+        "best_share": 0.667,
+        "matched_rank": 11,
+        "covered": true,
+        "covered_share": 1.0,
+        "split_into": []
+      },
+      {
+        "cited_types": [
+          "ticket"
+        ],
+        "planted_types": [
+          "ticket"
+        ],
+        "id": "P8",
+        "title": "Patients are charged twice and refunds take weeks",
+        "expected_rank": 8,
+        "expected_count": 7,
+        "found": true,
+        "best_share": 0.571,
+        "matched_rank": 8,
+        "covered": true,
+        "covered_share": 1.0,
+        "split_into": [
+          8,
+          9
+        ]
+      },
+      {
+        "cited_types": [
+          "idea",
+          "ticket"
+        ],
+        "planted_types": [
+          "idea",
+          "ticket"
+        ],
+        "id": "P9",
+        "title": "Doctor search can't filter by language, gender or distance",
+        "expected_rank": 9,
+        "expected_count": 4,
+        "found": true,
+        "best_share": 1.0,
+        "matched_rank": 10,
+        "covered": true,
+        "covered_share": 1.0,
+        "split_into": []
+      },
+      {
+        "cited_types": [
+          "idea",
+          "interview",
+          "ticket",
+          "transcript"
+        ],
+        "planted_types": [
+          "idea",
+          "interview",
+          "ticket",
+          "transcript"
+        ],
+        "id": "P10",
+        "title": "No waitlist for fully booked doctors",
+        "expected_rank": 5,
+        "expected_count": 15,
+        "found": true,
+        "best_share": 0.933,
+        "matched_rank": 6,
+        "covered": true,
+        "covered_share": 0.933,
+        "split_into": []
+      },
+      {
+        "cited_types": [
+          "sop"
+        ],
+        "planted_types": [
+          "sop"
+        ],
+        "id": "P11",
+        "title": "Front desk works from a printed day sheet because the admin tool has no live view",
+        "expected_rank": 11,
+        "expected_count": 2,
+        "found": true,
+        "best_share": 1.0,
+        "matched_rank": 12,
+        "covered": true,
+        "covered_share": 1.0,
+        "split_into": []
+      }
+    ]
+  },
+  "problems": [
+    {
+      "title": "One account per phone: bookings for family record the wrong patient",
+      "description": "One phone number is one person, so parents and carers type the real patient's name in a notes box and the booking records the account holder. Reception opens the wrong chart, including two allergy near-misses, and a doctor nearly prescribed for the wrong person. Reminders don't say who they are for, and couples who share a login can see each other's records. Staff must check by hand that the child's name matches.",
+      "persona": "parent or carer booking for family; front-desk staff",
+      "severity": "critical",
+      "evidence_ids": [
+        "M03-T004",
+        "M03-T006",
+        "M03-T008",
+        "M03-T010",
+        "M03-T012",
+        "M03-T014",
+        "M03-T016",
+        "M03-T018",
+        "M03-T040",
+        "M04-T020",
+        "M04-T022",
+        "M07-T012",
+        "M07-T013",
+        "M07-T014",
+        "M08-T030",
+        "M08-T031",
+        "D09-P002",
+        "D09-P003",
+        "D09-P004",
+        "D10-P010",
+        "T-008",
+        "T-021",
+        "T-032",
+        "T-040",
+        "T-050"
+      ],
+      "kind": "voiced",
+      "variants": [
+        {
+          "title": "Booking for a child or relative records the account holder; wrong chart opened",
+          "evidence_ids": [
+            "M03-T006",
+            "M03-T008",
+            "M03-T010",
+            "M04-T020",
+            "M04-T022",
+            "M07-T014",
+            "M08-T030",
+            "M08-T031",
+            "D09-P003",
+            "D10-P010",
+            "T-008",
+            "T-021",
+            "T-040"
+          ]
+        },
+        {
+          "title": "Couples sharing one login see each other's records",
+          "evidence_ids": [
+            "D09-P004",
+            "T-050"
+          ]
+        },
+        {
+          "title": "Reminders don't say who the visit is for",
+          "evidence_ids": [
+            "M03-T018"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "No reschedule: cancel-and-rebook loses the slot and floods the phones",
+      "description": "The app only offers cancel, so patients who need a different time cancel and the slot is freed to others. They can wait weeks for another opening, and some threaten to leave. Front desk staff move bookings by hand in the admin tool, about forty a week by one estimate, and must order the cancel and rebook carefully.",
+      "persona": "patient needing to change an appointment; front-desk staff",
+      "severity": "high",
+      "evidence_ids": [
+        "M01-T014",
+        "M01-T016",
+        "M01-T018",
+        "M01-T036",
+        "M02-T026",
+        "M02-T028",
+        "M04-T010",
+        "M04-T012",
+        "M04-T014",
+        "M07-T034",
+        "M07-T035",
+        "M07-T036",
+        "M08-T013",
+        "M08-T014",
+        "M08-T016",
+        "D10-P012",
+        "D10-P013",
+        "D10-P014",
+        "T-004",
+        "T-014",
+        "T-024",
+        "T-041",
+        "T-044",
+        "T-052"
+      ],
+      "kind": "voiced",
+      "variants": [
+        {
+          "title": "Patients cancel and lose the slot",
+          "evidence_ids": [
+            "M01-T016",
+            "M04-T010",
+            "M07-T035",
+            "M07-T036",
+            "M08-T013",
+            "T-004",
+            "T-024",
+            "T-044"
+          ]
+        },
+        {
+          "title": "Front desk manually cancels and recreates bookings by phone",
+          "evidence_ids": [
+            "M02-T028",
+            "M04-T012",
+            "M04-T014",
+            "M08-T016",
+            "D10-P012",
+            "D10-P013",
+            "D10-P014"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Booking confirm fails or lies: errors, phantom and double bookings",
+      "description": "Patients pick a free slot and get 'no longer available' while the slot still shows free. Retries sometimes save twice or not at all, so patients hold a confirmation the clinic can't see, or have two appointments at the same time. Reception searches emails and creates bookings by hand. The cause is no slot lock during booking.",
+      "persona": "patient booking in the app; front-desk staff",
+      "severity": "critical",
+      "evidence_ids": [
+        "M01-T006",
+        "M01-T008",
+        "M03-T026",
+        "M03-T028",
+        "M03-T030",
+        "M04-T002",
+        "M04-T004",
+        "M04-T006",
+        "M04-T008",
+        "M07-T038",
+        "M07-T039",
+        "M08-T002",
+        "M08-T003",
+        "M08-T005",
+        "M08-T007",
+        "D10-P006",
+        "T-007",
+        "T-019",
+        "T-026",
+        "T-035",
+        "T-056"
+      ],
+      "kind": "voiced",
+      "variants": [
+        {
+          "title": "False 'slot no longer available' error on confirm",
+          "evidence_ids": [
+            "M01-T006",
+            "M01-T008",
+            "M03-T026",
+            "M03-T028",
+            "T-007",
+            "T-035"
+          ]
+        },
+        {
+          "title": "Confirmation shown but booking missing at the front desk",
+          "evidence_ids": [
+            "M04-T002",
+            "M04-T004",
+            "M04-T006",
+            "M08-T002",
+            "M08-T003",
+            "D10-P006",
+            "T-026",
+            "T-056"
+          ]
+        },
+        {
+          "title": "Double bookings at the same time with different doctors",
+          "evidence_ids": [
+            "M04-T008",
+            "M07-T038",
+            "M07-T039",
+            "M08-T005",
+            "T-019"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Appointment reminders arrive late, at wrong time or on the wrong day",
+      "description": "Reminders often arrive an hour or more late, sometimes after the appointment. Others show the wrong time, day or time zone, or come at 2am. Patients miss visits, stop trusting the reminders and keep their own calendars. The clinic sees no-shows. About a fifth are late because of batch sending, and others come from server time zone formatting.",
+      "persona": "patient with appointments; front-desk staff dealing with no-shows",
+      "severity": "high",
+      "evidence_ids": [
+        "M01-T010",
+        "M01-T012",
+        "M01-T038",
+        "M02-T018",
+        "M02-T020",
+        "M03-T020",
+        "M04-T030",
+        "M04-T032",
+        "M07-T002",
+        "M07-T004",
+        "M07-T005",
+        "M07-T006",
+        "M08-T018",
+        "T-001",
+        "T-009",
+        "T-015",
+        "T-023",
+        "T-027",
+        "T-038",
+        "T-047",
+        "T-057"
+      ],
+      "kind": "voiced",
+      "variants": [
+        {
+          "title": "Reminder sent late, after the batch queue or the visit",
+          "evidence_ids": [
+            "M01-T010",
+            "M02-T018",
+            "M03-T020",
+            "M07-T002",
+            "M07-T004",
+            "M07-T005",
+            "T-001",
+            "T-015",
+            "T-027",
+            "T-057"
+          ]
+        },
+        {
+          "title": "Reminder shows wrong time, day or time zone, or odd hour",
+          "evidence_ids": [
+            "M07-T006",
+            "T-009",
+            "T-023",
+            "T-038",
+            "T-047"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Login OTP codes arrive late or expire before arrival",
+      "description": "Login codes take many minutes, especially on wifi calling and some carriers, and expire after five minutes. Patients retry, get locked out, switch off wifi or give up and phone the clinic. Support gets many chats about it, and the front desk gives patients the same advice.",
+      "persona": "patient logging in to the app; support and front-desk staff",
+      "severity": "high",
+      "evidence_ids": [
+        "M01-T022",
+        "M01-T024",
+        "M02-T022",
+        "M02-T024",
+        "M03-T032",
+        "M04-T026",
+        "M04-T028",
+        "M08-T008",
+        "M08-T009",
+        "M08-T011",
+        "T-006",
+        "T-017",
+        "T-033",
+        "T-046",
+        "T-059"
+      ],
+      "kind": "voiced",
+      "variants": []
+    },
+    {
+      "title": "No waitlist or cancellation alert for fully booked doctors",
+      "description": "When doctors are full, patients check the app daily or many times a day and are usually too late for cancellations. The front desk keeps a paper notebook and phones the next name, which depends on one person. Support gets about 35 chats a month asking for a list.",
+      "persona": "patient seeking an earlier or scarce slot; front-desk staff",
+      "severity": "medium",
+      "evidence_ids": [
+        "M01-T026",
+        "M01-T028",
+        "M03-T022",
+        "M03-T024",
+        "M04-T034",
+        "M04-T036",
+        "I05",
+        "M07-T018",
+        "M07-T019",
+        "M08-T033",
+        "M08-T034",
+        "T-011",
+        "T-030",
+        "T-045",
+        "T-053"
+      ],
+      "kind": "voiced",
+      "variants": []
+    },
+    {
+      "title": "App text is small and low contrast, causing booking mistakes",
+      "description": "The app ignores the phone's text size setting and uses small, pale grey text. Older patients can't read times or calendar dates, pick wrong dates and turn up on the wrong day. They ask the front desk to read the screen.",
+      "persona": "older patient with poor eyesight; front-desk staff",
+      "severity": "high",
+      "evidence_ids": [
+        "M02-T008",
+        "M02-T010",
+        "M02-T012",
+        "M02-T014",
+        "M02-T016",
+        "M02-T032",
+        "M02-T034",
+        "M04-T016",
+        "M04-T018"
+      ],
+      "kind": "voiced",
+      "variants": []
+    },
+    {
+      "title": "Patients charged twice for the same payment or copay",
+      "description": "Patients are billed twice for one appointment or copay, sometimes after a stuck payment page makes them press Pay again. They have to chase a refund and the problem recurs.",
+      "persona": "patient paying in the app",
+      "severity": "critical",
+      "evidence_ids": [
+        "T-002",
+        "T-022",
+        "T-037",
+        "T-049"
+      ],
+      "kind": "voiced",
+      "variants": []
+    },
+    {
+      "title": "Refunds after cancellation take weeks with no status or contact",
+      "description": "Patients who cancel wait weeks for a refund. The app shows 'processing' and nobody answers.",
+      "persona": "patient who cancelled a paid appointment",
+      "severity": "high",
+      "evidence_ids": [
+        "T-012",
+        "T-028",
+        "T-058",
+        "T-037"
+      ],
+      "kind": "voiced",
+      "variants": []
+    },
+    {
+      "title": "Doctor search lacks language, gender and working distance filters",
+      "description": "Patients can't filter doctors by language or gender, and distance sorting doesn't work. They open many profiles by hand or get clinics far away.",
+      "persona": "patient searching for a suitable doctor",
+      "severity": "medium",
+      "evidence_ids": [
+        "I06",
+        "T-016",
+        "T-029",
+        "T-034"
+      ],
+      "kind": "voiced",
+      "variants": []
+    },
+    {
+      "title": "Front desk retypes paper intake form into patient record",
+      "description": "The app collects no medical history, allergies or consent. Every patient fills a paper form, and staff retype it by hand into the record, about four minutes per new patient.",
+      "persona": "front-desk staff",
+      "severity": "medium",
+      "evidence_ids": [
+        "D10-P007",
+        "D10-P008"
+      ],
+      "kind": "latent",
+      "variants": []
+    },
+    {
+      "title": "Day schedule printed on paper because tool has no live view",
+      "description": "The admin tool has no live view on the waiting-room tablet. Staff print the day sheet and work from paper, then reconcile it against the schedule afterwards.",
+      "persona": "front-desk staff",
+      "severity": "low",
+      "evidence_ids": [
+        "D10-P003",
+        "D10-P015"
+      ],
+      "kind": "latent",
+      "variants": []
+    },
+    {
+      "title": "Insurance details photocopied and retyped at every visit",
+      "description": "The app can't save or send insurance details. Staff photocopy the card and type the policy number and group into billing at every visit, which costs time and risks typing errors.",
+      "persona": "front-desk staff",
+      "severity": "medium",
+      "evidence_ids": [
+        "D10-P009"
+      ],
+      "kind": "latent",
+      "variants": []
+    }
+  ]
+}

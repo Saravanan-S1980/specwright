@@ -62,10 +62,13 @@ Quality is measured, not assumed. The first golden dataset is 200 synthetic supp
 | same, **corrected answer key** (3 runs, mean, range) | 9.0 of 10 (9 to 9) | 9.0 of 10 (9 to 9) | full coverage on 9 of 9 found | 0.0 of 2 | 6.3 of 210 (4 to 10) | $0.0895 ($0.0868 to $0.0913), 26.1s | 2026-11-29 |
 | `synthesize_v3`, **Sonnet 5.5**, re-run in Session 14 (3 runs, mean, range) | 9.3 of 10 (9 to 10). P7 found in 1 of 3 runs | 9.3 of 10 (9 to 10) | - | 0.0 of 2 | 7.7 of 210 (7 to 8) | $0.0946 ($0.0909 to $0.0964), 29.5s | 2026-11-29 |
 | `synthesize_v4` (latent process problems), **Sonnet 5.5** (3 runs, mean, range) | 10.0 of 10 (10 to 10). P7 found every run | 10.0 of 10 (10 to 10) | - | 0.0 of 2 | 12.3 of 210 (10 to 15) | $0.0966 ($0.0948 to $0.0983), 30.2s | 2026-11-29 |
+| `synthesize_v4`, **Sonnet 5.5**, **`clinic_mixed_v1.1`** (v1 plus P11, 3 runs, mean, range) | 11.0 of 11 (11 to 11). P7 and P11 found every run | 11.0 of 11 (11 to 11) | - | 0.0 of 2 | 9.3 of 208 (8 to 11) | $0.0984 ($0.0981 to $0.0985), 30.4s | 2026-11-29 |
 
 Run it with `python evals/run_evals.py --dataset clinic_mixed_v1 --prompt synthesize_v3 --runs 3`. The one miss is the same every run: the SOP-only problem (front desk re-types intake and insurance by hand, 3 SOP steps). See ADR 0012.
 
 Session 14 adds `synthesize_v4`, which treats manual re-entry, workarounds and compensating checks as problems even when nobody complains, and tags each problem `voiced` or `latent`. It finds P7 in every run and still raises 0 of 2 red herrings. It also raises 1 to 2 extra problems per run that the answer key doesn't list, and I read them: they are real latent problems, not noise. See ADR 0014.
+
+`clinic_mixed_v1.1` is the eval default. It has the same 350 items as v1 and one more answer, P11 (the printed day sheet), added by hand after I read the evidence (ADR 0015). v1 is unchanged, so its rows stay comparable. Don't compare v1 and v1.1 scores directly: v1.1 has 11 answers, not 10. The only extra problem v4 still raises is the insurance half of P7, split off.
 
 ### Document type detection
 

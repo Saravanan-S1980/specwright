@@ -113,3 +113,9 @@ def test_a_problem_built_on_a_red_herring_is_a_false_alarm():
     herrings = [{"id": "RH1", "title": "loud", "evidence_ids": ["X", "Y"]}]
     assert score([prob(["X", "Y", "A"])], planted, red_herrings=herrings)["red_herring_alarms"] == ["RH1"]
     assert score([prob(["A", "B"])], planted, red_herrings=herrings)["red_herring_alarms"] == []
+
+
+def test_result_filenames_keep_dots_in_the_dataset_name():
+    from run_evals import with_ext
+    stem = Path("results/2026_clinic_mixed_v1.1_synthesize_v4_model_run1")
+    assert with_ext(stem, ".json").name == "2026_clinic_mixed_v1.1_synthesize_v4_model_run1.json"
