@@ -131,7 +131,7 @@ def test_calls_main_model_with_prompt_and_tickets(monkeypatch):
 
     assert seen["model"] == settings.model_main
     assert seen["system"] == stage.load_prompt()
-    assert '<ticket id="T-6">' in seen["user"]  # default is still v1, which says "ticket"
+    assert '<evidence id="T-6"' in seen["user"]  # default is v4, which says "evidence"
     assert seen["output_model"] is ProblemList
 
 

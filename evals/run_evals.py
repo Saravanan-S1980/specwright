@@ -32,7 +32,7 @@ from app.config import PRICES, cost_usd, settings  # noqa: E402
 from app.ingest.router import parse_file  # noqa: E402
 from app.ingest.tickets import parse_tickets_csv  # noqa: E402
 from app.schemas import Evidence, Problem, SourceType  # noqa: E402
-from app.stages.synthesize import DEFAULT_PROMPT_VERSION, available_prompts, synthesize  # noqa: E402
+from app.stages.synthesize import available_prompts, synthesize  # noqa: E402
 
 DATASETS_DIR = ROOT / "evals" / "datasets"
 DEFAULT_DATASET = "clinic_mixed_v1.1"
@@ -330,17 +330,21 @@ def render_summary(summary: dict, results: list[dict]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def main() -> None:
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Score the synthesize stage on a golden dataset.")
     parser.add_argument("--dataset", default=DEFAULT_DATASET,
                         help=f"folder name under evals/datasets (default: {DEFAULT_DATASET})")
-    parser.add_argument("--prompt", default=DEFAULT_PROMPT_VERSION, choices=available_prompts(),
-                        help=f"prompt file under backend/app/prompts (default: {DEFAULT_PROMPT_VERSION})")
+    parser.add_argument("--prompt", default=settings.synthesize_prompt, choices=available_prompts(),
+                        help=f"prompt file under backend/app/prompts (default: {settings.synthesize_prompt})")
     parser.add_argument("--model", default=settings.model_main, choices=sorted(PRICES),
                         help=f"model for the synthesize stage (default: {settings.model_main})")
     parser.add_argument("--runs", type=int, default=1,
                         help="repeat the eval N times and report mean and min-max (default: 1)")
-    args = parser.parse_args()
+    return parser
+
+
+def main() -> None:
+    args = build_parser().parse_args()
     if args.runs < 1:
         sys.exit("--runs must be at least 1")
     dataset_dir = DATASETS_DIR / args.dataset

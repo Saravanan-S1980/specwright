@@ -1,5 +1,6 @@
 """Settings and model IDs. The only place model names live.
 
+Model and prompt choices live here and nowhere else.
 Model routing: cheap fast model for parsing and tagging, main model for
 synthesis and specs, deep model for critique. Override any of them with
 environment variables without touching code.
@@ -14,6 +15,9 @@ class Settings:
     model_fast: str = os.getenv("SPECWRIGHT_MODEL_FAST", "claude-haiku-5-5")
     model_main: str = os.getenv("SPECWRIGHT_MODEL_MAIN", "claude-sonnet-5-5")
     model_deep: str = os.getenv("SPECWRIGHT_MODEL_DEEP", "claude-opus-5-5")
+    # Which synthesize prompt every entry point uses (API, MCP server, evals).
+    # Prompt files are named synthesize_vN.md in app/prompts/.
+    synthesize_prompt: str = os.getenv("SPECWRIGHT_SYNTHESIZE_PROMPT", "synthesize_v4")
     max_upload_bytes: int = 5 * 1024 * 1024  # 5 MB is plenty for a demo CSV
     # Why a custom name first? Claude Code cloud sessions don't pass
     # ANTHROPIC_API_KEY through (it's reserved for Claude Code's own auth),

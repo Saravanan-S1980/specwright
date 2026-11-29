@@ -46,3 +46,12 @@ The first mechanical stage arrived: `stages/classify.py` labels an uploaded file
 That clears the 95% target, so by the rule above classify stays on Haiku. We didn't run it on Sonnet: there is nothing to gain from a model that costs about 20 times more when the cheap one makes no mistakes.
 
 Caveat: 30 files is a small sample, and I wrote the prompt and the files in the same session, so the files may be easier than real uploads. The `interview` vs `transcript` pair is the one to watch, because a real interview-style team call sits close to the line. Grow the dataset with real misses before trusting 100%. A wrong label is also cheap to fix, because the caller can pass `source_type` to override it.
+
+## Update: the synthesize prompt is routed from config too (Session 15)
+The API route and the MCP server still called `synthesize()` with its built-in default, `synthesize_v1`, long after v4 won the evals. A default buried in `stages/synthesize.py` is easy to forget, so prompt choice now follows the same rule as model choice: it lives only in `config.py`.
+
+- `settings.synthesize_prompt` defaults to `synthesize_v4`. Set `SPECWRIGHT_SYNTHESIZE_PROMPT` to override it without touching code.
+- `synthesize()` and `load_prompt()` take `None` by default and read the setting at call time. The API route and MCP server pass nothing. `run_evals.py` uses the setting as its `--prompt` default.
+- `backend/tests/test_prompt_config.py` points the config at a non-default prompt and checks that the API route, the MCP server and the eval runner all send that prompt to the model. A hard-coded prompt name in any entry point fails it.
+
+Trade-off: changing the default changes what every caller gets, so old eval numbers stay reproducible only because the prompt files are frozen and `--prompt` still picks any of them.

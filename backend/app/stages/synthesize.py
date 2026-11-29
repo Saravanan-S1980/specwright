@@ -16,8 +16,8 @@ from app.schemas import Evidence, Problem, ProblemList, Severity
 # can say which prompt produced them. Old versions stay in place so an eval
 # can compare them side by side (`run_evals.py --prompt`).
 PROMPT_DIR = Path(__file__).parent.parent / "prompts"
-DEFAULT_PROMPT_VERSION = "synthesize_v1"
-PROMPT_VERSION = DEFAULT_PROMPT_VERSION  # kept for older imports
+# The default prompt is `settings.synthesize_prompt`, read at call time so
+# callers never name a prompt unless they mean to override it.
 
 # Higher number ranks first when two problems have the same frequency.
 SEVERITY_RANK = {
@@ -32,7 +32,8 @@ def available_prompts() -> list[str]:
     return sorted(p.stem for p in PROMPT_DIR.glob("synthesize_v*.md"))
 
 
-def load_prompt(version: str = DEFAULT_PROMPT_VERSION) -> str:
+def load_prompt(version: str | None = None) -> str:
+    version = version or settings.synthesize_prompt
     # Only names that match a file we ship are allowed, so a caller can't
     # sneak a path like "../../secret" into the file lookup.
     if version not in available_prompts():
@@ -107,13 +108,15 @@ def rank(problems: list[Problem]) -> list[Problem]:
 
 def synthesize(
     evidence: list[Evidence],
-    prompt_version: str = DEFAULT_PROMPT_VERSION,
+    prompt_version: str | None = None,
     model: str | None = None,
 ) -> ProblemList:
     """Find the user problems in `evidence` and return them ranked.
 
-    `model` defaults to the main model. Evals pass another one to compare them.
+    `prompt_version` defaults to `settings.synthesize_prompt` and `model` to the
+    main model. Evals pass others to compare them.
     """
+    prompt_version = prompt_version or settings.synthesize_prompt
     if not evidence:
         return ProblemList(problems=[])
 
