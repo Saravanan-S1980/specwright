@@ -12,9 +12,24 @@ SOPs and requirements docs don't complain. Their problems hide in the process: s
 >
 > Add an optional `kind` field to `Problem` with values `voiced` (users or staff complain about it) and `latent` (found in the process). Run v3 and v4 on clinic_mixed_v1 with `--runs 3`, and v4 on clinic_tickets_v2 with `--runs 3` to check nothing regressed. Report found, red herrings, and any new problems v4 raises that aren't in the answer key. Read each of those before calling it noise: some may be real latent problems the answer key missed. Add README rows and an ADR.
 
-## Sessions 15 onwards: retrieval
+## Session 15: embeddings and hybrid search, measured
 
-Next comes embeddings and hybrid search, so Specwright can handle more evidence than fits in one prompt. That needs one decision first: which embeddings model to use. Plan it after Session 14 lands.
+Goal: given a question, return the most relevant evidence items. Voyage turns text into vectors (embeddings); keyword search catches exact terms like `T-0042` or "WELCOME10"; a reranker re-scores the shortlist. Build it as a standalone module with its own eval before wiring it into the product.
+
+> Check first that `VOYAGE_API_KEY` is visible in this session (without printing it) and that one tiny embedding call works. Then add `backend/app/retrieval/`:
+> - `embed.py`: the only module that calls Voyage. Use the official `voyageai` Python package with `api_key` passed explicitly from config. Put the embedding model and reranker names in `config.py`; pick Voyage's current lite embedding model and current reranker from their docs and say which in the ADR. Batch requests, and cache embeddings on disk keyed by a hash of (model, text) under a gitignored folder, so evals don't re-embed the same text.
+> - `keyword.py`: BM25 keyword search (use `rank-bm25`).
+> - `index.py`: an in-memory index over a project's evidence holding vectors and the BM25 index. Vector search is cosine similarity with numpy. Hybrid search merges the two ranked lists with reciprocal rank fusion. An optional rerank step sends the top 30 to the Voyage reranker.
+>
+> Build `evals/datasets/retrieval_v1/` on top of `clinic_mixed_v1.1`: for each of the 11 planted problems write 3 natural questions a PM might ask (for example "why do patients miss appointments?", "what do receptionists complain about?"), each with the relevant evidence IDs taken from the answer key. Add 5 questions with no answer in the data, where the right result is low scores. Write the questions without reading the retrieval code.
+>
+> Add `evals/run_retrieval_evals.py` comparing four modes: keyword only, vector only, hybrid, hybrid + rerank. Metrics per mode: hit@5 (any relevant item in the top 5), precision@5, recall@20, MRR, latency and cost. For the no-answer questions, report the top score so we can pick a cut-off. Retrieval is deterministic, so one run is enough. Gate: hybrid + rerank reaches precision@5 of 0.85 or better. Add README rows and an ADR with the results and the mode we keep. Tests must mock Voyage.
+
+## Session 16: put retrieval in the product
+
+> Wire retrieval into the app. When files are uploaded, embed their evidence (using the cache) and keep the project's index up to date, including on delete. Add `GET /projects/{id}/search?q=...&k=10` returning ranked evidence with scores, using the mode Session 15 chose. Add an MCP tool `search_evidence(query, k)` that searches the evidence loaded through the server, so in Claude Desktop you can ask "what did the receptionist say about insurance?" and get cited items back. Add near-duplicate detection at upload: flag (don't reject) items whose embedding is above a similarity threshold to an existing item, and report them in the upload response; pick the threshold from the clinic datasets and record it in an ADR. Tests mock Voyage.
+
+Next after this, in week 5: synthesis at scale. When a project's evidence is too big for one prompt, cluster it with the embeddings, synthesise per cluster, then merge. Then the first agent loop: a critic that checks each problem by searching the evidence.
 
 ## Backlog (small fixes to slot in)
 
