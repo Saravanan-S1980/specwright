@@ -1,0 +1,58 @@
+# Eval report: synthesize_v3 on clinic_tickets_v2
+
+- Model: claude-sonnet-5-5
+- Run at: 2026-11-29T13-15-25Z
+- **Found: 8 of 8** (one problem matches 50%+ of the tickets)
+- **Covered: 8 of 8** (all problems together cite 50%+ of the tickets)
+- Returned problems: 8
+- Noise tickets wrongly cited: 0 of 88 (none)
+- Found problems in expected rank order: yes
+- Tokens: 16,129 in, 3,988 out over 1 call(s)
+- Cost: $0.0721
+- Latency: 25.2s
+
+| Planted | Tickets | Expected rank | Returned rank | Found | Best match | Covered | Union |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| P1 Appointment reminders arrive late or at the wrong time | 30 | 1 | 1 | yes | 100% | yes | 100% |
+| P2 No way to reschedule; cancelling to rebook loses the slot | 22 | 2 | 2 | yes | 100% | yes | 100% |
+| P3 Payment charged twice when the app times out at checkout | 18 | 3 | 3 | yes | 100% | yes | 100% |
+| P4 Doctor search ignores the language-spoken filter | 14 | 4 | 4 | yes | 100% | yes | 100% |
+| P5 Can't book for family members from one account | 10 | 5 | 5 | yes | 100% | yes | 100% |
+| P6 Video consult link fails on Android in-app browser | 8 | 6 | 6 | yes | 100% | yes | 100% |
+| P7 Prescription PDF downloads blank or won't open | 6 | 7 | 7 | yes | 100% | yes | 100% |
+| P8 Clinic staff can't see notes patients add when booking | 4 | 8 | 8 | yes | 100% | yes | 100% |
+
+## Split across several returned problems
+
+None.
+
+## Returned problems
+
+1. Reminders and notifications arrive late or with wrong time, causing no-show fees (30 tickets, high)
+   - variant: SMS reminder arrives after appointment; no-show fee charged (13 tickets)
+   - variant: Push notification delivered next morning (8 tickets)
+   - variant: Reminder time differs from app time (5 tickets)
+   - variant: Late reminders when travelling (time zone) (4 tickets)
+2. Can't reschedule; cancelling and rebooking loses slots and wastes time (22 tickets, high)
+   - variant: Cancelled to rebook and lost the slot (5 tickets)
+   - variant: Only cancel offered; fear of losing spot / asking why no reschedule (11 tickets)
+   - variant: Repeated rebooking requires refilling whole form (6 tickets)
+3. Charged twice or charged without booking confirmation at checkout (18 tickets, critical)
+   - variant: Checkout times out on mobile data but money is taken (8 tickets)
+   - variant: Error or frozen screen, retry causes second charge (6 tickets)
+   - variant: Duplicate charge seen on bank statement for one booking (4 tickets)
+4. Language filter ignored, so patients get doctors who don't speak their language (14 tickets, high)
+   - variant: Filter shows everyone, including non-matching doctors (10 tickets)
+   - variant: Booked via filter but doctor didn't speak the language (4 tickets)
+5. Can't manage or book appointments for family members (10 tickets, high)
+   - variant: Managing parents requires multiple accounts (5 tickets)
+   - variant: Booking for a young child; form takes only own details (3 tickets)
+   - variant: Booking for spouse; confirmation and clinic record in wrong name (2 tickets)
+6. Video consultation won't open on Android phones (8 tickets, high)
+   - variant: Blank screen on Samsung phone (3 tickets)
+   - variant: Endless spinner on Android (3 tickets)
+   - variant: Camera permission loop on Android 14 (2 tickets)
+7. Prescription can't be downloaded or opens blank (6 tickets, high)
+   - variant: Download button does nothing (4 tickets)
+   - variant: PDF downloads but pages are blank (2 tickets)
+8. Booking notes (allergies, wheelchair access) never reach clinic staff (4 tickets, high)

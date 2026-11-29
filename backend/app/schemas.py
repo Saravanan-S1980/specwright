@@ -16,6 +16,7 @@ class SourceType(str, Enum):
     sop = "sop"
     idea = "idea"
     transcript = "transcript"
+    requirement = "requirement"
 
 
 class Evidence(BaseModel):
