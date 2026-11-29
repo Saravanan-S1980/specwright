@@ -1,7 +1,7 @@
 """Eval v0: can the synthesize stage find the 8 problems planted in 200 tickets?
 
-Run from the repo root:  python evals/run_evals.py
-It calls the real model, so it needs SPECWRIGHT_API_KEY and costs a few cents.
+Run from the repo root:  python evals/run_evals.py [--dataset clinic_tickets_v1]
+The default dataset is v2 (honest noise, see docs/decisions/0005). It calls the real model, so it needs SPECWRIGHT_API_KEY and costs a few cents.
 
 Two scores, because they answer different questions:
 - found:   one returned problem matches a planted problem on its own (strict).
@@ -11,6 +11,7 @@ A big gap between the two means Claude finds the right problems but slices
 them too thin.
 """
 
+import argparse
 import json
 import sys
 import time
@@ -26,7 +27,8 @@ from app.ingest.tickets import parse_tickets_csv  # noqa: E402
 from app.schemas import Problem  # noqa: E402
 from app.stages.synthesize import PROMPT_VERSION, synthesize  # noqa: E402
 
-DATASET = ROOT / "evals" / "datasets" / "clinic_tickets_v1"
+DATASETS_DIR = ROOT / "evals" / "datasets"
+DEFAULT_DATASET = "clinic_tickets_v2"
 RESULTS_DIR = ROOT / "evals" / "results"
 
 THRESHOLD = 0.5  # share of a planted problem's tickets that must be matched
@@ -163,11 +165,19 @@ def render(result: dict, planted: list[dict]) -> str:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Score the synthesize stage on a golden dataset.")
+    parser.add_argument("--dataset", default=DEFAULT_DATASET,
+                        help=f"folder name under evals/datasets (default: {DEFAULT_DATASET})")
+    args = parser.parse_args()
+    dataset_dir = DATASETS_DIR / args.dataset
+    if not dataset_dir.is_dir():
+        sys.exit(f"No dataset at {dataset_dir}")
+
     if not settings.api_key:
         sys.exit("Set SPECWRIGHT_API_KEY first. This eval calls the real model.")
 
-    truth = json.loads((DATASET / "planted_problems.json").read_text(encoding="utf-8"))
-    evidence = parse_tickets_csv((DATASET / "tickets.csv").read_text(encoding="utf-8-sig"))
+    truth = json.loads((dataset_dir / "planted_problems.json").read_text(encoding="utf-8"))
+    evidence = parse_tickets_csv((dataset_dir / "tickets.csv").read_text(encoding="utf-8-sig"))
     print(f"Loaded {len(evidence)} tickets. Calling {settings.model_main}...")
 
     offset = llm.TRACE_PATH.stat().st_size if llm.TRACE_PATH.exists() else 0
@@ -189,7 +199,8 @@ def main() -> None:
     }
 
     RESULTS_DIR.mkdir(exist_ok=True)
-    stem = RESULTS_DIR / f"{result['timestamp']}_{PROMPT_VERSION}"
+    # Dataset in the filename: the same prompt on v1 and v2 data must not overwrite.
+    stem = RESULTS_DIR / f"{result['timestamp']}_{truth['dataset']}_{PROMPT_VERSION}"
     stem.with_suffix(".json").write_text(json.dumps(result, indent=2), encoding="utf-8")
     report = render(result, truth["problems"])
     stem.with_suffix(".md").write_text(report, encoding="utf-8")
