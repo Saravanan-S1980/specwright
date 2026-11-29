@@ -29,9 +29,10 @@ Quality is measured, not assumed. The first golden dataset is 200 synthetic supp
 
 | Version | Found (one problem matches 50%+) | Covered (all problems together cite 50%+) | Noise tickets cited | Cost | Date |
 | --- | --- | --- | --- | --- | --- |
-| v0 baseline (`synthesize_v1`, Sonnet 5.5) | 7 of 8 | 8 of 8 | 50 of 88 | $0.07 | 2026-11-22 |
+| v0 baseline (`synthesize_v1`, Sonnet 5.5, dataset v1) | 7 of 8 | 8 of 8 | 50 of 88 (dataset bug, see ADR 0005) | $0.07 | 2026-11-22 |
+| `synthesize_v1`, Sonnet 5.5, dataset v2 (one-off noise) | 7 of 8 | 8 of 8 | 0 of 88 | $0.06 | 2026-11-29 |
 
-Run it with `python evals/run_evals.py`. Reports land in `evals/results/`.
+Run it with `python evals/run_evals.py` (add `--dataset clinic_tickets_v1` for the old data). Reports land in `evals/results/`.
 
 ## Run it
 
