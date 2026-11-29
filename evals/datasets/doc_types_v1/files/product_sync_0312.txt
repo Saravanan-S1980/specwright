@@ -1,0 +1,12 @@
+Product sync, 12 March
+Attendees: Dana (PM), Omar (eng), Li (support lead), Sam (design)
+
+Dana: First item, the reminder complaints. Li, how many last week?
+Li: Forty-one. Most say late or wrong time.
+Omar: We batch SMS every 15 minutes, and the time zone is stored per clinic, not per patient.
+Dana: So that's a real bug, not a feeling. Who owns it?
+Omar: I'll take it. Estimate by Friday.
+
+Action items:
+- Omar: reminder time zone estimate (Fri)
+- Li: tag reminder tickets going forward

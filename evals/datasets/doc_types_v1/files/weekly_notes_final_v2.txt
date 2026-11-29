@@ -1,0 +1,7 @@
+Weekly team call, notes by Li
+
+people: Dana, Omar, Li
+- clinics keep asking about walk-in handling. Dana to talk to 2 clinics before next week
+- Omar: the load time on the slot list is 4s on slow phones. agreed it needs a fix before the launch
+- decided: no new features until the double charge fix ships
+next call: thursday 10am

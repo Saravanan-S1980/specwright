@@ -1,0 +1,6 @@
+walk in patients
+
+step 1 - ask if they have a booking. if yes follow check in sop.
+step 2 - if no booking, check the calendar for the next free slot under 30 min.
+step 3 - book it in careslot under their name and phone number.
+step 4 - never promise a doctor, say "the next available".

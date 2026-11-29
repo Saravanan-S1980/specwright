@@ -1,7 +1,7 @@
 """Pick the right parser from the file extension and an explicit source_type.
 
-No guessing here. Session 11 adds a Haiku classifier that fills in
-source_type when the user doesn't; this module just obeys it.
+No guessing here. stages/classify.py fills in source_type when the user
+doesn't; this module just obeys it.
 """
 
 from app.ingest.document import parse_document
@@ -24,6 +24,11 @@ ALLOWED: dict[SourceType, tuple[str, ...]] = {
     SourceType.requirement: (".md", ".txt", ".docx", ".pdf"),
     SourceType.idea: (".txt", ".md"),
 }
+
+
+# Every extension at least one source type accepts. The classifier runs before we
+# know the type, so it uses this to reject files nobody can parse.
+SUPPORTED_EXTENSIONS = tuple(sorted({e for exts in ALLOWED.values() for e in exts}))
 
 
 def _ext(filename: str) -> str:

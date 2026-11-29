@@ -37,6 +37,16 @@ Quality is measured, not assumed. The first golden dataset is 200 synthetic supp
 | `synthesize_v2`, **Haiku 5.5**, dataset v2 (3 runs, mean, range) | 7.7 of 8 (7 to 8) | 8.0 of 8 (8 to 8) | 0.7 of 88 (0 to 2) | $0.0043 ($0.0040 to $0.0045), 21.7s | 2026-11-29 |
 | `synthesize_v3` (any source type, `<evidence>` tags), **Sonnet 5.5**, dataset v2 (3 runs, mean, range) | 8.0 of 8 (8 to 8) | 8.0 of 8 (8 to 8) | 0.0 of 88 (0 to 0) | $0.0707 ($0.0700 to $0.0721), 23.1s | 2026-11-29 |
 
+### Document type detection
+
+The classify stage reads a file name and the first 2,000 characters and picks one of six source types. The eval has 30 small labelled CareSlot files (5 per type, mixed formats and messy layouts).
+
+| Stage | Model | Accuracy (3 runs, mean, range) | Cost per 30 files | Date |
+| --- | --- | --- | --- | --- |
+| `classify_v1` on `doc_types_v1` (target 95%) | Haiku 5.5 | 100.0% (100.0% to 100.0%), 30 of 30 every run | $0.0053 | 2026-11-29 |
+
+Run it with `python evals/run_classify_evals.py --runs 3`. The report has a confusion table. Treat 100% as "the dataset is easy", not "the problem is solved": see ADR 0006 and 0011.
+
 Run it with `python evals/run_evals.py` (add `--dataset clinic_tickets_v1` for the old data, `--prompt synthesize_v1` to pick a prompt, `--model claude-haiku-5-5` to pick a model, `--runs 3` to repeat and get mean and range). Run one eval at a time. Reports land in `evals/results/`.
 
 ## Use Specwright from Claude (MCP server)
