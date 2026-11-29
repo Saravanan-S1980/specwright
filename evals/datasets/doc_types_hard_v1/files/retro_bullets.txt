@@ -1,0 +1,13 @@
+Retro, week 11
+
+went well
+- reminder fix shipped, support chats about late SMS down
+- Sana's profile picker mock got a thumbs up from the clinics
+
+went badly
+- two double bookings slipped through before the slot lock
+- nobody owned the OTP email fallback
+
+actions
+- Dev to own OTP fallback
+- Maya to ask Karthik for the chat counts by Friday

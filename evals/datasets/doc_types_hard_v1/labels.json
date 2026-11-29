@@ -1,0 +1,31 @@
+{
+  "dataset": "doc_types_hard_v1",
+  "labels": {
+    "export_odd_columns.csv": "ticket",
+    "family_profiles_stories.docx": "requirement",
+    "front_desk_checklist.md": "sop",
+    "helpdesk_semicolons.csv": "ticket",
+    "idea_that_reads_like_a_spec.md": "idea",
+    "interview_no_speakers.txt": "interview",
+    "one_line_vague.txt": "idea",
+    "patient_call_recording.vtt": "interview",
+    "product_sync_looks_like_reqs.md": "transcript",
+    "reminder_policy_prose.txt": "sop",
+    "reqs_pasted_from_email.txt": "requirement",
+    "retro_bullets.txt": "transcript"
+  },
+  "confusable_with": {
+    "export_odd_columns.csv": "idea",
+    "family_profiles_stories.docx": "idea",
+    "front_desk_checklist.md": "requirement",
+    "helpdesk_semicolons.csv": "transcript",
+    "idea_that_reads_like_a_spec.md": "requirement",
+    "interview_no_speakers.txt": "transcript",
+    "one_line_vague.txt": "ticket",
+    "patient_call_recording.vtt": "transcript",
+    "product_sync_looks_like_reqs.md": "requirement",
+    "reminder_policy_prose.txt": "requirement",
+    "reqs_pasted_from_email.txt": "idea",
+    "retro_bullets.txt": "idea"
+  }
+}

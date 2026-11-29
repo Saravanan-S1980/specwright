@@ -1,0 +1,43 @@
+Interviewer: Priya, you run the front desk. Walk me through a normal morning.
+Priya: Doors open at eight. First hour is check-ins, phones, and the walk-ins who say they booked on the app but don't appear on my screen.
+Interviewer: How often is that?
+Priya: Two or three a day. They show me a confirmation on their phone and I have nothing in the system.
+Interviewer: What do you do?
+Priya: Ask for the confirmation code, search around, and if I can't find it I just squeeze them in. It's embarrassing for everyone.
+Interviewer: Any pattern?
+Priya: It's the same thing. They tapped confirm, got an error, tried again, and one of the tries went through twice, or not at all. And I have two bookings for one patient at the same time.
+Interviewer: Tell me about cancellations.
+Priya: That's my other pain. People can't reschedule in the app. They cancel and try to rebook, and then call me crying because the slot has gone.
+Interviewer: How do you handle that?
+Priya: I move it for them in the admin screen. It takes me two minutes, but it's the fifth time today.
+Interviewer: How many a week?
+Priya: Maybe forty. We should not be doing forty phone calls for something a button could do.
+Interviewer: What about older patients?
+Priya: Oh, they're the ones who can't read the screen. They come to the desk holding their phone out to me. Can I read this for you, they ask.
+Interviewer: What can't they read?
+Priya: Everything is small and pale. One gentleman picked the wrong date on the calendar and showed up on a Thursday for a Tuesday booking. It's the font size.
+Interviewer: What about the people who book for family?
+Priya: A lot of mums. They book a child and the record says mum. I catch it about half the time.
+Interviewer: And when you don't catch it?
+Priya: Wrong chart gets opened. We've had two near-misses with allergies.
+Interviewer: That's serious.
+Priya: It is. I've told the manager more than once.
+Interviewer: Do patients bring up login problems?
+Priya: Constantly. 'The code didn't come.' I tell them to wait, turn off wifi, try again.
+Interviewer: Do you track how often?
+Priya: I made a tally on a sticky note last week. Twenty-three in five days.
+Interviewer: What about reminders?
+Priya: Patients say they didn't get them, or got them after. That's a no-show for us, which is money.
+Interviewer: Any clue why?
+Priya: No idea. I just see the empty chair.
+Interviewer: Do patients ask about waiting for a cancellation?
+Priya: All the time. We keep a paper list at the desk, honestly, because there's nothing in the app.
+Interviewer: A paper list?
+Priya: A notebook. If someone cancels I ring the next name. It works but it's me, not the system.
+Interviewer: What do patients like?
+Priya: They like that they can see their doctor's profile and get a confirmation.
+Interviewer: And what do you wish the app did for you?
+Priya: Fewer phone calls. That's it.
+Interviewer: If you could pick the top three fixes?
+Priya: Reschedule, family members, and the confirmation that doesn't confirm.
+Interviewer: Thanks, Priya.

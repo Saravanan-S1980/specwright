@@ -1,0 +1,15 @@
+Subject: what Lakeview needs from us
+
+Hi team,
+
+Pulling together what the clinic told me on the call. They need the following before they'll go live:
+
+1. The booking confirmation must show the patient's name, not the account holder's.
+2. Staff must be able to move an appointment without cancelling it.
+3. The schedule export has to open in Excel.
+4. Reminders must go out no later than 24 hours and no earlier than 2 hours before the visit.
+
+Anything you can't commit to, tell me by Thursday so I can set expectations.
+
+Thanks,
+Rohan

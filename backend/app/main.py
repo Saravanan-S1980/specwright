@@ -5,6 +5,8 @@ ideas), get Evidence back, then synthesize it into a ranked problem list. Storag
 is an in-memory store until Postgres arrives.
 """
 
+import hashlib
+
 from fastapi import FastAPI, Form, HTTPException, UploadFile
 
 from app.config import settings
@@ -29,8 +31,25 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+def _reject_repeat(project_id: str, raw: bytes) -> str:
+    """Return the file's SHA-256, or raise 409 if these exact bytes are already stored.
+
+    A hash of the bytes catches the same file uploaded twice, whatever it is
+    called. Edited files hash differently, so they still go through.
+    """
+    digest = hashlib.sha256(raw).hexdigest()
+    earlier = EVIDENCE.find_by_hash(project_id, digest)
+    if earlier is not None:
+        raise HTTPException(
+            409, f"This exact file is already in project {project_id!r} as file {earlier}. "
+                 "Uploading it again would double-count its evidence."
+        )
+    return digest
+
+
 def _ingest(project_id: str, filename: str, raw: bytes, source_type: SourceType) -> dict:
     """Parse one file and store its evidence. Shared by /tickets and /documents."""
+    digest = _reject_repeat(project_id, raw)
     # Peek at the file number, parse with it, and only commit if everything worked.
     # A file that fails to parse doesn't use a number up.
     file_index = EVIDENCE.next_file_index(project_id)
@@ -51,7 +70,7 @@ def _ingest(project_id: str, filename: str, raw: bytes, source_type: SourceType)
     ]
     try:
         EVIDENCE.add_file(project_id, evidence, file_index=file_index, filename=filename,
-                          source_type=source_type)
+                          source_type=source_type, sha256=digest)
     except DuplicateEvidenceError as exc:
         raise HTTPException(409, str(exc)) from exc  # 409: clashes with what's already stored
 
@@ -85,6 +104,7 @@ async def upload_document(
     """Upload any supported file. If the caller doesn't say what it is, Haiku decides."""
     raw = await _read_upload(file)
     filename = file.filename or "upload"
+    _reject_repeat(project_id, raw)  # before classifying, so a repeat costs no model call
 
     reason = None
     classified_by = "caller"

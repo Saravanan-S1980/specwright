@@ -1,0 +1,88 @@
+{
+  "dataset": "doc_types_hard_v1",
+  "model": "claude-haiku-5-5",
+  "timestamp": "2026-11-29T13-57-21Z",
+  "latency_s": 19.7,
+  "usage": {
+    "api_calls": 12,
+    "input_tokens": 14875,
+    "output_tokens": 2170,
+    "cost_usd": 0.0026
+  },
+  "score": {
+    "total": 12,
+    "correct": 12,
+    "accuracy": 1.0,
+    "confusion": {
+      "ticket": {
+        "ticket": 2,
+        "interview": 0,
+        "sop": 0,
+        "idea": 0,
+        "transcript": 0,
+        "requirement": 0,
+        "none": 0
+      },
+      "interview": {
+        "ticket": 0,
+        "interview": 2,
+        "sop": 0,
+        "idea": 0,
+        "transcript": 0,
+        "requirement": 0,
+        "none": 0
+      },
+      "sop": {
+        "ticket": 0,
+        "interview": 0,
+        "sop": 2,
+        "idea": 0,
+        "transcript": 0,
+        "requirement": 0,
+        "none": 0
+      },
+      "idea": {
+        "ticket": 0,
+        "interview": 0,
+        "sop": 0,
+        "idea": 2,
+        "transcript": 0,
+        "requirement": 0,
+        "none": 0
+      },
+      "transcript": {
+        "ticket": 0,
+        "interview": 0,
+        "sop": 0,
+        "idea": 0,
+        "transcript": 2,
+        "requirement": 0,
+        "none": 0
+      },
+      "requirement": {
+        "ticket": 0,
+        "interview": 0,
+        "sop": 0,
+        "idea": 0,
+        "transcript": 0,
+        "requirement": 2,
+        "none": 0
+      }
+    },
+    "wrong": []
+  },
+  "reasons": {
+    "export_odd_columns.csv": "The content is a table of short customer complaints, each with a reference ID, reporter, message, date and handled flag.",
+    "family_profiles_stories.docx": "The content is a set of \"As a... I want... so that...\" user stories for a feature to build, matching a requirements document rather than a ticket, interview, or SOP.",
+    "front_desk_checklist.md": "The content is a checklist of imperative steps for front-desk staff (\"Log in\", \"Print\", \"Check\", \"Never leave\"), which matches a standard operating procedure.",
+    "helpdesk_semicolons.csv": "Semicolon-delimited table with case IDs, open dates, and short customer messages describing complaints (double charge, logout issue, reminder lateness).",
+    "idea_that_reads_like_a_spec.md": "It is an unstructured personal wish (\"a thought I had in the shower\", \"I'd love to see this in the next release\") with no acceptance criteria, scope, or \"the system must\" language, even though it describes the feature in some detail.",
+    "interview_no_speakers.txt": "Question-and-answer format where a researcher asks a user about their own experience booking appointments, with the respondent talking about their personal life, despite the file name lacking speaker labels.",
+    "one_line_vague.txt": "A single unstructured sentence expressing a vague wish for a fix, with no steps, criteria, or dialogue.",
+    "patient_call_recording.vtt": "A researcher asks open questions (\"Can you tell me about the last time...\", \"What did you do then?\") and a patient answers by describing their own experience, which matches an interview rather than an internal meeting.",
+    "product_sync_looks_like_reqs.md": "It records an internal product sync with named attendees, a discussion, decisions with owners, and action items, which matches a meeting transcript despite the filename's \"reqs\" hint.",
+    "reminder_policy_prose.txt": "The file gives staff step-by-step instructions in the imperative for handling reminder complaints (check the log, move the patient, write a note, escalate), which is a standard operating procedure written as prose rather than a numbered list.",
+    "reqs_pasted_from_email.txt": "It lists what the clinic needs before go-live as testable constraints (name on confirmation, move without cancelling, Excel export, reminder window), so it reads as a requirements list rather than a conversation or procedure.",
+    "retro_bullets.txt": "It is team retro notes, with \"went well\" and \"went badly\" sections, discussion of problems, and named owners on action items, which matches internal meeting notes."
+  }
+}

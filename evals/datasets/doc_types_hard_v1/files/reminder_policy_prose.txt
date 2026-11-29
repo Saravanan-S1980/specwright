@@ -1,0 +1,5 @@
+How we handle reminder complaints at the front desk
+
+When a patient tells you they never got their reminder, the first thing to do is look at the notification log in the admin tool, because the app sometimes sends it and the phone drops it. If the log shows it was sent, apologise, tell the patient it was sent at the time shown, and offer to read out their next appointments. If the log shows nothing, treat it as our fault: move them to the next free slot with the same doctor without charging a missed-visit fee, and write "no reminder" in the notes field so the weekly report picks it up.
+
+Never promise a patient that it won't happen again. Tell them we've logged it. If the same patient complains twice in a month, pass the case to the front desk lead, who will phone them personally.

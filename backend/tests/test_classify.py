@@ -146,9 +146,9 @@ def test_file_numbers_are_never_reused_after_a_delete():
 
 
 def test_two_ticket_csvs_with_the_same_ids_get_prefixed():
-    csv = b"ticket_id,body\nT-0001,first\nT-0002,second\n"
-    a = upload("a.csv", csv, source_type="ticket")
-    b = upload("b.csv", csv, source_type="ticket")
+    # Same IDs, different text: two help desks. (Identical bytes would be a 409 repeat.)
+    a = upload("a.csv", b"ticket_id,body\nT-0001,first\nT-0002,second\n", source_type="ticket")
+    b = upload("b.csv", b"ticket_id,body\nT-0001,third\nT-0002,fourth\n", source_type="ticket")
     assert a.status_code == b.status_code == 200
     assert [e.id for e in EVIDENCE["p"]] == ["T-0001", "T-0002", "F02:T-0001", "F02:T-0002"]
 
