@@ -36,6 +36,13 @@ class Severity(str, Enum):
     critical = "critical"
 
 
+class Kind(str, Enum):
+    """How a problem was found. `latent` ones live in the process, not in complaints."""
+
+    voiced = "voiced"  # users or staff complain about it
+    latent = "latent"  # found in how the work is done (an SOP step, a workaround)
+
+
 class Variant(BaseModel):
     """One flavour of a problem: a different cause or channel, same user pain.
 
@@ -59,6 +66,12 @@ class Problem(BaseModel):
     severity: Severity
     evidence_ids: list[str] = Field(
         min_length=1, description="IDs of the Evidence items that show this problem"
+    )
+    # Optional so output from older prompts (no kind) stays valid. Only v4 and
+    # later prompts ask for it.
+    kind: Kind | None = Field(
+        default=None,
+        description="voiced if users or staff complain about it, latent if found in the process",
     )
     # Optional so v1 output (no variants) stays valid. A variant's IDs are a
     # subset of evidence_ids, so frequency still counts every ticket once.
