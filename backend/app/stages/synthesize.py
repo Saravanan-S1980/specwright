@@ -40,19 +40,36 @@ def load_prompt(version: str = DEFAULT_PROMPT_VERSION) -> str:
     return (PROMPT_DIR / f"{version}.md").read_text(encoding="utf-8")
 
 
-def format_evidence(evidence: list[Evidence]) -> str:
-    """Wrap each ticket in <ticket id="..."> tags.
+# v1 and v2 talk about `<ticket>` tags. They stay frozen so old eval numbers
+# stay reproducible, so they get the old tag. Everything newer gets `<evidence>`.
+LEGACY_TICKET_PROMPTS = {"synthesize_v1", "synthesize_v2"}
 
-    Why escape? A ticket could contain the text "</ticket>" and then write
-    things that look like they sit outside the ticket. Escaping turns < and >
-    into &lt; and &gt;, so customer text can never close our tag.
+
+def format_evidence(evidence: list[Evidence], legacy_tickets: bool = False) -> str:
+    """Wrap each item in <evidence id="..." type="..." source="..."> tags.
+
+    Why escape? An item could contain the text "</evidence>" and then write
+    things that look like they sit outside it. Escaping turns < and > into
+    &lt; and &gt;, so uploaded text can never close our tag. The id, type and
+    source attributes are escaped too, because file names come from users.
+
+    `legacy_tickets=True` writes the old `<ticket id="...">` form that the v1
+    and v2 prompts describe.
     """
     blocks = []
     for item in evidence:
         text = escape(item.text)
         if item.title:
             text = f"Subject: {escape(item.title)}\n{text}"
-        blocks.append(f'<ticket id="{escape(item.id, quote=True)}">\n{text}\n</ticket>')
+        item_id = escape(item.id, quote=True)
+        if legacy_tickets:
+            blocks.append(f'<ticket id="{item_id}">\n{text}\n</ticket>')
+            continue
+        attrs = f'id="{item_id}" type="{item.source_type.value}"'
+        source = item.metadata.get("source")
+        if source:  # parsers put the file name here; tickets from a CSV have none
+            attrs += f' source="{escape(source, quote=True)}"'
+        blocks.append(f"<evidence {attrs}>\n{text}\n</evidence>")
     return "\n\n".join(blocks)
 
 
@@ -103,7 +120,7 @@ def synthesize(
     result = call_structured(
         model=model or settings.model_main,
         system=load_prompt(prompt_version),
-        user=format_evidence(evidence),
+        user=format_evidence(evidence, legacy_tickets=prompt_version in LEGACY_TICKET_PROMPTS),
         output_model=ProblemList,
     )
     known_ids = {item.id for item in evidence}
