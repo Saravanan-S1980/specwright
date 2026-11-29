@@ -1,4 +1,4 @@
-"""Build doc_types_hard_v1: 12 deliberately ambiguous CareSlot files.
+"""Build doc_types_hard_v1: 15 deliberately ambiguous CareSlot files.
 
 Each one is built to sit near the edge between two types. The label says what
 the file really is, and `confusable_with` records which type it could be mistaken
@@ -10,7 +10,10 @@ Run from the repo root:  python evals/datasets/doc_types_hard_v1/generate.py
 import json
 from pathlib import Path
 
+from datetime import datetime
+
 from docx import Document
+from openpyxl import Workbook
 
 HERE = Path(__file__).resolve().parent
 FILES = HERE / "files"
@@ -163,6 +166,54 @@ def build_docx() -> None:
     doc.save(FILES / "family_profiles_stories.docx")
 
 
+def build_office() -> dict[str, tuple[str, str]]:
+    """Excel and Word files that sit near the edge of two types (session 13)."""
+    # An idea backlog that looks like a helpdesk export: ids, a status, a "requested by".
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Requests"
+    ws.append(["Ref", "Requested by", "Status", "Request", "Votes"])
+    for r in [
+        ("R-17", "Lakeview Clinic", "Open", "Please let us show our own logo in the app header", 8),
+        ("R-18", "Priya S.", "Open", "Add a way to book for my mother without sharing my login", 15),
+        ("R-19", "Front desk", "Planned", "Print a day sheet of arrivals", 5),
+        ("R-20", "Dev", "Open", "Offer a text-only mode for slow connections", 3),
+    ]:
+        ws.append(list(r))
+    wb.save(FILES / "request_tracker.xlsx")
+
+    # A ticket export that reads like feature requests, with odd column names.
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Log"
+    ws.append(["Case Ref", "Reporter", "What happened", "Logged"])
+    for r in [
+        (9001, "patient", "I wish I could see the doctor's photo before booking, I booked the wrong one", datetime(2026, 3, 9)),
+        (9002, "patient", "Reminder said 9am but my slot was 9:30, I left home early for nothing", datetime(2026, 3, 9)),
+        (9003, "parent", "Cannot add my son, only me. Please fix", datetime(2026, 3, 10)),
+        (9004, "clinic", "Schedule shows my name instead of the patient name, we pulled the wrong chart", datetime(2026, 3, 11)),
+    ]:
+        ws.append(list(r))
+    wb.save(FILES / "case_log_wide.xlsx")
+
+    # Internal minutes whose speakers talk like customers: close to an interview.
+    doc = Document()
+    doc.add_heading("Front desk huddle", level=1)
+    for who, said in [
+        ("Asha", "Patients keep telling me the app never warned them about the new slot rules."),
+        ("Priya", "My mother can't use it at all. I book everything for her over the phone."),
+        ("Asha", "So we're doing the booking by hand. Honestly it takes twice as long."),
+        ("Dev", "Noted. I'll raise it in the product sync."),
+    ]:
+        doc.add_paragraph(f"{who}: {said}")
+    doc.save(FILES / "front_desk_huddle.docx")
+    return {
+        "request_tracker.xlsx": ("idea", "ticket"),
+        "case_log_wide.xlsx": ("ticket", "idea"),
+        "front_desk_huddle.docx": ("transcript", "interview"),
+    }
+
+
 def main() -> None:
     FILES.mkdir(exist_ok=True)
     labels, confusable = {}, {}
@@ -172,7 +223,9 @@ def main() -> None:
     build_docx()
     labels["family_profiles_stories.docx"] = "requirement"
     confusable["family_profiles_stories.docx"] = "idea"
-    assert len(labels) == 12, len(labels)
+    for name, (label, other) in build_office().items():
+        labels[name], confusable[name] = label, other
+    assert len(labels) == 15, len(labels)
     out = {"dataset": "doc_types_hard_v1", "labels": dict(sorted(labels.items())),
            "confusable_with": dict(sorted(confusable.items()))}
     (HERE / "labels.json").write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")

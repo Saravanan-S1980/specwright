@@ -4,12 +4,14 @@ The classifier only needs a taste of the file. Reading all of a big PDF just to
 look at 2,000 characters would be slow, so we stop early.
 """
 
+import csv
 import io
 
 from docx import Document
 from pypdf import PdfReader
 
 from app.ingest.document import DocumentParseError
+from app.ingest.spreadsheet import read_sheets
 
 HEAD_CHARS = 2000
 
@@ -34,10 +36,20 @@ def text_head(filename: str, data: bytes, limit: int = HEAD_CHARS) -> str:
                 if size >= limit:
                     break
             text = "\n".join(parts)
+        elif ext == "xlsx":
+            # Show the sheet as CSV text, which is what a ticket or idea CSV looks like.
+            # The classifier then sees the same shape whichever format the table came in.
+            out = io.StringIO()
+            writer = csv.writer(out)
+            for _, rows in read_sheets(data):
+                writer.writerows(rows)
+                if out.tell() >= limit:
+                    break
+            text = out.getvalue()
         else:
             text = data.decode("utf-8-sig")
     except UnicodeDecodeError as exc:
         raise DocumentParseError("File isn't valid UTF-8 text") from exc
-    except Exception as exc:  # python-docx and pypdf raise many error types on bad files
+    except Exception as exc:  # python-docx, pypdf and openpyxl raise many error types on bad files
         raise DocumentParseError(f"Could not read .{ext} file: {exc}") from exc
     return text[:limit]

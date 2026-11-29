@@ -1,9 +1,11 @@
 {
   "dataset": "doc_types_hard_v1",
   "labels": {
+    "case_log_wide.xlsx": "ticket",
     "export_odd_columns.csv": "ticket",
     "family_profiles_stories.docx": "requirement",
     "front_desk_checklist.md": "sop",
+    "front_desk_huddle.docx": "transcript",
     "helpdesk_semicolons.csv": "ticket",
     "idea_that_reads_like_a_spec.md": "idea",
     "interview_no_speakers.txt": "interview",
@@ -12,12 +14,15 @@
     "product_sync_looks_like_reqs.md": "transcript",
     "reminder_policy_prose.txt": "sop",
     "reqs_pasted_from_email.txt": "requirement",
+    "request_tracker.xlsx": "idea",
     "retro_bullets.txt": "transcript"
   },
   "confusable_with": {
+    "case_log_wide.xlsx": "idea",
     "export_odd_columns.csv": "idea",
     "family_profiles_stories.docx": "idea",
     "front_desk_checklist.md": "requirement",
+    "front_desk_huddle.docx": "interview",
     "helpdesk_semicolons.csv": "transcript",
     "idea_that_reads_like_a_spec.md": "requirement",
     "interview_no_speakers.txt": "transcript",
@@ -26,6 +31,7 @@
     "product_sync_looks_like_reqs.md": "requirement",
     "reminder_policy_prose.txt": "requirement",
     "reqs_pasted_from_email.txt": "idea",
+    "request_tracker.xlsx": "ticket",
     "retro_bullets.txt": "idea"
   }
 }

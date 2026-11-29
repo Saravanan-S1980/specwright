@@ -86,16 +86,44 @@ def _docx_items(data: bytes) -> list[tuple[str | None, str]]:
     return items
 
 
-def _pdf_items(data: bytes) -> list[tuple[str | None, str]]:
+def _pdf_text(data: bytes, page_sep: str = "\n\n") -> str:
     try:
         reader = PdfReader(io.BytesIO(data))
-        text = "\n\n".join((page.extract_text() or "") for page in reader.pages)
+        text = page_sep.join((page.extract_text() or "") for page in reader.pages)
     except Exception as exc:  # pypdf raises several error types for bad files
         raise DocumentParseError(f"Could not read PDF: {exc}") from exc
     if not text.strip():
         # scanned PDFs have no text layer; OCR is out of scope for now
         raise DocumentParseError("PDF has no extractable text (is it a scan?)")
-    return _split_text(text, markdown=False)
+    return text
+
+
+def _pdf_items(data: bytes) -> list[tuple[str | None, str]]:
+    return _split_text(_pdf_text(data), markdown=False)
+
+
+def extract_text(filename: str, data: bytes) -> str:
+    """Get the plain text out of any text-like file: .txt, .md, .vtt, .docx or .pdf.
+
+    The transcript parser uses this so a meeting saved from Word or as a PDF
+    becomes speaker turns exactly like a .txt file does.
+    """
+    ext = filename.lower().rsplit(".", 1)[-1] if "." in filename else ""
+    if ext == "docx":
+        try:
+            # A blank line between paragraphs keeps each Word paragraph its own turn.
+            # Headings ("Product sync, 12 March") are labels, not things anyone said.
+            paragraphs = Document(io.BytesIO(data)).paragraphs
+            return "\n\n".join(
+                p.text for p in paragraphs
+                if p.text.strip() and not (p.style is not None and (p.style.name or "").startswith(("Heading", "Title")))
+            )
+        except Exception as exc:
+            raise DocumentParseError(f"Could not read .docx: {exc}") from exc
+    if ext == "pdf":
+        # pages join with a single newline: a speaker's turn can run across a page break
+        return _pdf_text(data, page_sep="\n")
+    return data.decode("utf-8-sig")
 
 
 def parse_document(

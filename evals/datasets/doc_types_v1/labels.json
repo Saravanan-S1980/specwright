@@ -8,8 +8,10 @@
     "escalation_procedure.txt": "sop",
     "export_march.csv": "ticket",
     "family_accounts_prd.md": "requirement",
+    "feature_backlog.xlsx": "idea",
     "front_desk_checkin_sop.md": "sop",
     "helpdesk_dump.csv": "ticket",
+    "helpdesk_export_q1.xlsx": "ticket",
     "idea2.md": "idea",
     "idea_5.txt": "idea",
     "idea_voice_booking.txt": "idea",
@@ -30,6 +32,7 @@
     "tickets_weird_headers.csv": "ticket",
     "waitlist_requirements.docx": "requirement",
     "walkin_procedure.txt": "sop",
-    "weekly_notes_final_v2.txt": "transcript"
+    "weekly_notes_final_v2.txt": "transcript",
+    "weekly_sync_minutes.docx": "transcript"
   }
 }
