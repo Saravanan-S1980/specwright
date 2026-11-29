@@ -1,0 +1,27 @@
+{
+  "found": {
+    "mean": 8,
+    "min": 8,
+    "max": 8
+  },
+  "covered": {
+    "mean": 8,
+    "min": 8,
+    "max": 8
+  },
+  "noise_cited": {
+    "mean": 0,
+    "min": 0,
+    "max": 0
+  },
+  "cost_usd": {
+    "mean": 0.0695,
+    "min": 0.0687,
+    "max": 0.0703
+  },
+  "latency_s": {
+    "mean": 24.2667,
+    "min": 24.0,
+    "max": 24.8
+  }
+}

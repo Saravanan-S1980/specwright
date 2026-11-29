@@ -144,6 +144,16 @@ def test_logs_every_call(fake, tmp_path):
     assert first["input_tokens"] == 100
     assert first["output_tokens"] == 50
     assert first["latency_ms"] >= 0
+    # "my-model" isn't in the price table, so it costs 0.0 rather than crashing.
+    assert first["cost_usd"] == 0.0
+
+
+def test_trace_records_cost_for_known_model(fake, tmp_path):
+    fake(tool_response(GOOD_INPUT))
+    llm.call_structured("claude-sonnet-5-5", "sys", "user text", ProblemList)
+
+    # 100 in at $2/M plus 50 out at $10/M
+    assert read_traces(tmp_path)[0]["cost_usd"] == pytest.approx(0.0007)
 
 
 def test_client_gets_key_from_settings(monkeypatch):

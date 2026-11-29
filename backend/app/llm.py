@@ -26,7 +26,7 @@ from typing import Any, TypeVar
 from anthropic import Anthropic
 from pydantic import BaseModel, ValidationError
 
-from app.config import settings
+from app.config import cost_usd, settings
 
 logger = logging.getLogger(__name__)
 
@@ -133,6 +133,9 @@ def call_structured(model: str, system: str, user: str, output_model: type[T]) -
             "attempt": attempt,
             "input_tokens": response.usage.input_tokens,
             "output_tokens": response.usage.output_tokens,
+            "cost_usd": round(
+                cost_usd(model, response.usage.input_tokens, response.usage.output_tokens), 6
+            ),
             "latency_ms": latency_ms,
             "stop_reason": response.stop_reason,
         })

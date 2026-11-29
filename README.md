@@ -33,8 +33,10 @@ Quality is measured, not assumed. The first golden dataset is 200 synthetic supp
 | `synthesize_v1`, Sonnet 5.5, dataset v2 (one-off noise) | 7 of 8 | 8 of 8 | 0 of 88 | $0.06 | 2026-11-29 |
 | `synthesize_v1`, Sonnet 5.5, dataset v2, with the `variants` field in the schema (2 runs) | 8 of 8, then 7 of 8 | 8 of 8 both | 0 of 88 both | $0.07 | 2026-11-29 |
 | `synthesize_v2` (groups by user problem, lists variants), Sonnet 5.5, dataset v2 (2 runs) | 8 of 8 both | 8 of 8 both | 0 of 88 both | $0.07 | 2026-11-29 |
+| `synthesize_v2`, **Sonnet 5.5**, dataset v2 (3 runs, mean, range) | 8.0 of 8 (8 to 8) | 8.0 of 8 (8 to 8) | 0.0 of 88 (0 to 0) | $0.0695 ($0.0687 to $0.0703), 24.3s | 2026-11-29 |
+| `synthesize_v2`, **Haiku 5.5**, dataset v2 (3 runs, mean, range) | 7.7 of 8 (7 to 8) | 8.0 of 8 (8 to 8) | 0.7 of 88 (0 to 2) | $0.0043 ($0.0040 to $0.0045), 21.7s | 2026-11-29 |
 
-Run it with `python evals/run_evals.py` (add `--dataset clinic_tickets_v1` for the old data, `--prompt synthesize_v1` to pick a prompt). Reports land in `evals/results/`.
+Run it with `python evals/run_evals.py` (add `--dataset clinic_tickets_v1` for the old data, `--prompt synthesize_v1` to pick a prompt, `--model claude-haiku-5-5` to pick a model, `--runs 3` to repeat and get mean and range). Run one eval at a time. Reports land in `evals/results/`.
 
 ## Run it
 

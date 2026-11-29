@@ -89,14 +89,19 @@ def rank(problems: list[Problem]) -> list[Problem]:
 
 
 def synthesize(
-    evidence: list[Evidence], prompt_version: str = DEFAULT_PROMPT_VERSION
+    evidence: list[Evidence],
+    prompt_version: str = DEFAULT_PROMPT_VERSION,
+    model: str | None = None,
 ) -> ProblemList:
-    """Find the user problems in `evidence` and return them ranked."""
+    """Find the user problems in `evidence` and return them ranked.
+
+    `model` defaults to the main model. Evals pass another one to compare them.
+    """
     if not evidence:
         return ProblemList(problems=[])
 
     result = call_structured(
-        model=settings.model_main,
+        model=model or settings.model_main,
         system=load_prompt(prompt_version),
         user=format_evidence(evidence),
         output_model=ProblemList,
