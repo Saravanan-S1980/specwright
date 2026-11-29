@@ -43,6 +43,12 @@ ADR 0001 promised a messier dataset to check that template phrasing wasn't makin
 >
 > Plant 10 problems with an answer key in `planted_problems.json` listing the evidence IDs for each. At least 3 problems must appear in only one source type (one only in interviews, one only in the SOP), and at least 3 must appear across three or more types. Include 2 red herrings: things people complain about loudly in one meeting that no other evidence supports. Extend `run_evals.py` to ingest a whole folder through the router and to report found and covered per problem, plus a "cross-source" column showing how many source types each found problem cites. Run v3 with `--runs 3`, add the README row, and write an ADR on what the scores show.
 
+Also in Session 12:
+
+> Uploading the same file twice must not double-count evidence. Store a SHA-256 of each uploaded file and reject an exact repeat with a 409 that names the file number it duplicates. Test it.
+>
+> Add `evals/datasets/doc_types_hard_v1/` with 12 deliberately ambiguous files: an interview pasted without speaker labels, meeting notes that read like a requirements doc, an SOP written as prose, a ticket export with unusual column names, an idea long enough to look like a spec. Label each, run the classifier with `--runs 3` on both sets, and add the row to the README. Don't read `classify_v1.md` before writing these files.
+
 Tip: run Session 12 in a session that hasn't seen `synthesize_v3.md`, so the dataset isn't written to suit the prompt.
 
 ## End of week checklist
