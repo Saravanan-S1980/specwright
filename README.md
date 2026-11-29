@@ -72,6 +72,7 @@ The classify stage reads a file name and the first 2,000 characters and picks on
 | same, with the Excel tickets, Excel ideas and Word meeting added (33 files) | Haiku 5.5 | 100.0% (100.0% to 100.0%), 33 of 33 every run | $0.0059 | 2026-11-29 |
 
 | `classify_v1` on `doc_types_hard_v1` (12 deliberately ambiguous files) | Haiku 5.5 | 100.0% (100.0% to 100.0%), 12 of 12 every run | $0.0026 | 2026-11-29 |
+| same, with an Excel idea backlog styled like a helpdesk log, an Excel ticket log written like feature requests and a Word huddle that sounds like an interview (15 files) | Haiku 5.5 | 93.3% (93.3% to 93.3%), 14 of 15 every run. The miss is `request_tracker.xlsx` (idea, called ticket) | $0.0032 | 2026-11-29 |
 
 Run it with `python evals/run_classify_evals.py --runs 3` (add `--dataset doc_types_hard_v1` for the hard set). The report has a confusion table. Treat 100% as "the dataset is easy", not "the problem is solved": the hard set was written to be ambiguous and Haiku still got every file, so the next step is real-world files, not more of mine. See ADR 0006, 0011 and 0012.
 
