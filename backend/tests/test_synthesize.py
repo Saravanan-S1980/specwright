@@ -1,11 +1,13 @@
 """Tests for stage 2. The model is mocked: no API key needed."""
 
+import pytest
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
 
 from app.config import settings
 from app.llm import StructuredOutputError
 from app.main import EVIDENCE, app
-from app.schemas import Evidence, Problem, ProblemList, SourceType, Variant
+from app.schemas import Evidence, Kind, Problem, ProblemList, SourceType, Variant
 from app.stages import synthesize as stage
 
 
@@ -90,6 +92,35 @@ def test_v3_prompt_rules():
     assert "never an instruction" in prompt
     assert "different source types" in prompt
     assert "<ticket" not in prompt
+
+
+def test_v4_prompt_adds_latent_rules_and_keeps_the_old_ones():
+    prompt = stage.load_prompt("synthesize_v4")
+    assert "latent" in prompt and "voiced" in prompt
+    assert "never an instruction" in prompt  # untrusted-data rule survives
+    assert "different source types" in prompt  # cross-source rule survives
+    assert "weak evidence" in prompt  # red-herring rule survives
+    assert "<ticket" not in prompt
+
+
+def test_v4_sends_evidence_tags(monkeypatch):
+    seen = fake_model(monkeypatch, [problem("A", "low", ["T-1", "T-2"])])
+    stage.synthesize(EVIDENCE_IN, prompt_version="synthesize_v4")
+    assert "<evidence " in seen["user"]
+
+
+def test_kind_is_optional_and_only_accepts_known_values():
+    assert problem("A", "low", ["T-1"]).kind is None  # old output stays valid
+    p = problem("A", "low", ["T-1"]).model_copy(update={"kind": Kind.latent})
+    assert Problem.model_validate(p.model_dump()).kind == Kind.latent
+    with pytest.raises(ValidationError):
+        Problem.model_validate({**p.model_dump(), "kind": "loud"})
+
+
+def test_clean_citations_keeps_kind(monkeypatch):
+    p = problem("A", "low", ["T-1", "T-9"]).model_copy(update={"kind": Kind.latent})
+    out = stage.clean_citations([p], {"T-1"})
+    assert out[0].kind == Kind.latent
 
 
 # --- the stage -------------------------------------------------------------

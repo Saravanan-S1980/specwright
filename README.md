@@ -50,6 +50,7 @@ Quality is measured, not assumed. The first golden dataset is 200 synthetic supp
 | `synthesize_v2`, **Sonnet 5.5**, dataset v2 (3 runs, mean, range) | 8.0 of 8 (8 to 8) | 8.0 of 8 (8 to 8) | 0.0 of 88 (0 to 0) | $0.0695 ($0.0687 to $0.0703), 24.3s | 2026-11-29 |
 | `synthesize_v2`, **Haiku 5.5**, dataset v2 (3 runs, mean, range) | 7.7 of 8 (7 to 8) | 8.0 of 8 (8 to 8) | 0.7 of 88 (0 to 2) | $0.0043 ($0.0040 to $0.0045), 21.7s | 2026-11-29 |
 | `synthesize_v3` (any source type, `<evidence>` tags), **Sonnet 5.5**, dataset v2 (3 runs, mean, range) | 8.0 of 8 (8 to 8) | 8.0 of 8 (8 to 8) | 0.0 of 88 (0 to 0) | $0.0707 ($0.0700 to $0.0721), 23.1s | 2026-11-29 |
+| `synthesize_v4` (latent process problems), **Sonnet 5.5**, dataset v2 (3 runs, mean, range) | 8.0 of 8 (8 to 8) | 8.0 of 8 (8 to 8) | 0.0 of 88 (0 to 0) | $0.0719 ($0.0710 to $0.0731), 22.9s | 2026-11-29 |
 
 ### Mixed, messy evidence
 
@@ -59,8 +60,12 @@ Quality is measured, not assumed. The first golden dataset is 200 synthetic supp
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `synthesize_v3`, **Sonnet 5.5**, `clinic_mixed_v1`, first answer key (3 runs, mean, range) | 9.0 of 10 (9 to 9) | 9.0 of 10 (9 to 9) | full coverage on 9 of 9 found (one problem looked wrong because of a payment line I leaked into a meeting, see ADR 0012) | 0.0 of 2 | 16.3 of 222 (13 to 18) | $0.0906, 26.7s | 2026-11-29 |
 | same, **corrected answer key** (3 runs, mean, range) | 9.0 of 10 (9 to 9) | 9.0 of 10 (9 to 9) | full coverage on 9 of 9 found | 0.0 of 2 | 6.3 of 210 (4 to 10) | $0.0895 ($0.0868 to $0.0913), 26.1s | 2026-11-29 |
+| `synthesize_v3`, **Sonnet 5.5**, re-run in Session 14 (3 runs, mean, range) | 9.3 of 10 (9 to 10). P7 found in 1 of 3 runs | 9.3 of 10 (9 to 10) | - | 0.0 of 2 | 7.7 of 210 (7 to 8) | $0.0946 ($0.0909 to $0.0964), 29.5s | 2026-11-29 |
+| `synthesize_v4` (latent process problems), **Sonnet 5.5** (3 runs, mean, range) | 10.0 of 10 (10 to 10). P7 found every run | 10.0 of 10 (10 to 10) | - | 0.0 of 2 | 12.3 of 210 (10 to 15) | $0.0966 ($0.0948 to $0.0983), 30.2s | 2026-11-29 |
 
 Run it with `python evals/run_evals.py --dataset clinic_mixed_v1 --prompt synthesize_v3 --runs 3`. The one miss is the same every run: the SOP-only problem (front desk re-types intake and insurance by hand, 3 SOP steps). See ADR 0012.
+
+Session 14 adds `synthesize_v4`, which treats manual re-entry, workarounds and compensating checks as problems even when nobody complains, and tags each problem `voiced` or `latent`. It finds P7 in every run and still raises 0 of 2 red herrings. It also raises 1 to 2 extra problems per run that the answer key doesn't list, and I read them: they are real latent problems, not noise. See ADR 0014.
 
 ### Document type detection
 

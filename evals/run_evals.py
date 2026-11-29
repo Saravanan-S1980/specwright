@@ -128,7 +128,21 @@ def score(problems: list[Problem], planted: list[dict], types: dict[str, str] | 
         if any(len(rh_ids & set(r.evidence_ids)) / len(rh_ids) >= THRESHOLD for r in problems):
             alarms.append(rh["id"])
 
+    # Returned problems that match no planted problem (and no red herring). These
+    # are either noise or real problems the answer key missed, so a human reads them.
+    def matches(r: Problem, group: list[dict]) -> bool:
+        return any(len(set(g_ids) & set(r.evidence_ids)) / len(g_ids) >= THRESHOLD
+                   for g_ids in (planted_ids_of(g) for g in group))
+
+    not_in_key = [
+        {"rank": i + 1, "title": r.title, "kind": r.kind.value if r.kind else None,
+         "evidence_ids": r.evidence_ids}
+        for i, r in enumerate(problems)
+        if not matches(r, planted) and not matches(r, red_herrings or [])
+    ]
+
     return {
+        "not_in_answer_key": not_in_key,
         "red_herring_alarms": alarms,
         "red_herrings_total": len(red_herrings or []),
         "found": sum(r["found"] for r in rows),
@@ -216,9 +230,18 @@ def render(result: dict, planted: list[dict]) -> str:
                          f"{', '.join('#' + str(i) for i in r['split_into'])}")
     else:
         lines.append("None.")
+    lines += ["", "## Returned problems that match nothing in the answer key", ""]
+    extra = s.get("not_in_answer_key", [])
+    if extra:
+        for e in extra:
+            lines.append(f"- #{e['rank']} {e['title']} ({e['kind'] or 'no kind'}): "
+                         f"{', '.join(e['evidence_ids'][:6])}{'...' if len(e['evidence_ids']) > 6 else ''}")
+    else:
+        lines.append("None.")
     lines += ["", "## Returned problems", ""]
     for i, p in enumerate(result["problems"], start=1):
-        lines.append(f"{i}. {p['title']} ({len(p['evidence_ids'])} tickets, {p['severity']})")
+        kind = f", {p['kind']}" if p.get("kind") else ""
+        lines.append(f"{i}. {p['title']} ({len(p['evidence_ids'])} tickets, {p['severity']}{kind})")
         for v in p.get("variants", []):
             lines.append(f"   - variant: {v['title']} ({len(v['evidence_ids'])} tickets)")
     return "\n".join(lines) + "\n"
