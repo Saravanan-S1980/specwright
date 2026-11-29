@@ -35,6 +35,20 @@ class Severity(str, Enum):
     critical = "critical"
 
 
+class Variant(BaseModel):
+    """One flavour of a problem: a different cause or channel, same user pain.
+
+    Example: the problem is "late reminders"; the variants are "SMS arrives
+    after the visit" and "wrong time zone". An engineer sees separate causes,
+    a PM sees one problem.
+    """
+
+    title: str = Field(description="Short name of this variant, under 12 words")
+    evidence_ids: list[str] = Field(
+        min_length=1, description="IDs of the Evidence items that show this variant"
+    )
+
+
 class Problem(BaseModel):
     """A user problem found in the evidence. Stage 2 output."""
 
@@ -44,6 +58,12 @@ class Problem(BaseModel):
     severity: Severity
     evidence_ids: list[str] = Field(
         min_length=1, description="IDs of the Evidence items that show this problem"
+    )
+    # Optional so v1 output (no variants) stays valid. A variant's IDs are a
+    # subset of evidence_ids, so frequency still counts every ticket once.
+    variants: list[Variant] = Field(
+        default_factory=list,
+        description="Different causes or channels of this one problem, if the tickets show several",
     )
 
     @property

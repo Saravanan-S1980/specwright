@@ -13,9 +13,11 @@ from app.llm import call_structured
 from app.schemas import Evidence, Problem, ProblemList, Severity
 
 # Bump the version in the filename when the prompt changes, so eval results
-# can say which prompt produced them.
-PROMPT_VERSION = "synthesize_v1"
-PROMPT_PATH = Path(__file__).parent.parent / "prompts" / f"{PROMPT_VERSION}.md"
+# can say which prompt produced them. Old versions stay in place so an eval
+# can compare them side by side (`run_evals.py --prompt`).
+PROMPT_DIR = Path(__file__).parent.parent / "prompts"
+DEFAULT_PROMPT_VERSION = "synthesize_v1"
+PROMPT_VERSION = DEFAULT_PROMPT_VERSION  # kept for older imports
 
 # Higher number ranks first when two problems have the same frequency.
 SEVERITY_RANK = {
@@ -26,8 +28,16 @@ SEVERITY_RANK = {
 }
 
 
-def load_prompt() -> str:
-    return PROMPT_PATH.read_text(encoding="utf-8")
+def available_prompts() -> list[str]:
+    return sorted(p.stem for p in PROMPT_DIR.glob("synthesize_v*.md"))
+
+
+def load_prompt(version: str = DEFAULT_PROMPT_VERSION) -> str:
+    # Only names that match a file we ship are allowed, so a caller can't
+    # sneak a path like "../../secret" into the file lookup.
+    if version not in available_prompts():
+        raise ValueError(f"Unknown prompt {version!r}. Choose from {available_prompts()}")
+    return (PROMPT_DIR / f"{version}.md").read_text(encoding="utf-8")
 
 
 def format_evidence(evidence: list[Evidence]) -> str:
@@ -56,8 +66,16 @@ def clean_citations(problems: list[Problem], known_ids: set[str]) -> list[Proble
     for problem in problems:
         # dict.fromkeys removes duplicates and keeps the original order
         ids = [i for i in dict.fromkeys(problem.evidence_ids) if i in known_ids]
-        if ids:
-            cleaned.append(problem.model_copy(update={"evidence_ids": ids}))
+        if not ids:
+            continue
+        # Variants get the same treatment, and must stay inside the problem's
+        # own IDs. A variant left with no evidence is dropped.
+        variants = []
+        for v in problem.variants:
+            v_ids = [i for i in dict.fromkeys(v.evidence_ids) if i in ids]
+            if v_ids:
+                variants.append(v.model_copy(update={"evidence_ids": v_ids}))
+        cleaned.append(problem.model_copy(update={"evidence_ids": ids, "variants": variants}))
     return cleaned
 
 
@@ -70,14 +88,16 @@ def rank(problems: list[Problem]) -> list[Problem]:
     )
 
 
-def synthesize(evidence: list[Evidence]) -> ProblemList:
+def synthesize(
+    evidence: list[Evidence], prompt_version: str = DEFAULT_PROMPT_VERSION
+) -> ProblemList:
     """Find the user problems in `evidence` and return them ranked."""
     if not evidence:
         return ProblemList(problems=[])
 
     result = call_structured(
         model=settings.model_main,
-        system=load_prompt(),
+        system=load_prompt(prompt_version),
         user=format_evidence(evidence),
         output_model=ProblemList,
     )

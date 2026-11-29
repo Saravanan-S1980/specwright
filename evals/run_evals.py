@@ -1,6 +1,6 @@
 """Eval v0: can the synthesize stage find the 8 problems planted in 200 tickets?
 
-Run from the repo root:  python evals/run_evals.py [--dataset clinic_tickets_v1]
+Run from the repo root:  python evals/run_evals.py [--dataset clinic_tickets_v1] [--prompt synthesize_v2]
 The default dataset is v2 (honest noise, see docs/decisions/0005). It calls the real model, so it needs SPECWRIGHT_API_KEY and costs a few cents.
 
 Two scores, because they answer different questions:
@@ -25,7 +25,7 @@ from app import llm  # noqa: E402
 from app.config import settings  # noqa: E402
 from app.ingest.tickets import parse_tickets_csv  # noqa: E402
 from app.schemas import Problem  # noqa: E402
-from app.stages.synthesize import PROMPT_VERSION, synthesize  # noqa: E402
+from app.stages.synthesize import DEFAULT_PROMPT_VERSION, available_prompts, synthesize  # noqa: E402
 
 DATASETS_DIR = ROOT / "evals" / "datasets"
 DEFAULT_DATASET = "clinic_tickets_v2"
@@ -161,6 +161,8 @@ def render(result: dict, planted: list[dict]) -> str:
     lines += ["", "## Returned problems", ""]
     for i, p in enumerate(result["problems"], start=1):
         lines.append(f"{i}. {p['title']} ({len(p['evidence_ids'])} tickets, {p['severity']})")
+        for v in p.get("variants", []):
+            lines.append(f"   - variant: {v['title']} ({len(v['evidence_ids'])} tickets)")
     return "\n".join(lines) + "\n"
 
 
@@ -168,6 +170,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Score the synthesize stage on a golden dataset.")
     parser.add_argument("--dataset", default=DEFAULT_DATASET,
                         help=f"folder name under evals/datasets (default: {DEFAULT_DATASET})")
+    parser.add_argument("--prompt", default=DEFAULT_PROMPT_VERSION, choices=available_prompts(),
+                        help=f"prompt file under backend/app/prompts (default: {DEFAULT_PROMPT_VERSION})")
     args = parser.parse_args()
     dataset_dir = DATASETS_DIR / args.dataset
     if not dataset_dir.is_dir():
@@ -182,12 +186,12 @@ def main() -> None:
 
     offset = llm.TRACE_PATH.stat().st_size if llm.TRACE_PATH.exists() else 0
     start = time.perf_counter()
-    problems = synthesize(evidence).problems
+    problems = synthesize(evidence, args.prompt).problems
     latency = time.perf_counter() - start
 
     result = {
         "dataset": truth["dataset"],
-        "prompt_version": PROMPT_VERSION,
+        "prompt_version": args.prompt,
         "model": settings.model_main,
         "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H-%M-%SZ"),
         "returned_problems": len(problems),
@@ -200,7 +204,7 @@ def main() -> None:
 
     RESULTS_DIR.mkdir(exist_ok=True)
     # Dataset in the filename: the same prompt on v1 and v2 data must not overwrite.
-    stem = RESULTS_DIR / f"{result['timestamp']}_{truth['dataset']}_{PROMPT_VERSION}"
+    stem = RESULTS_DIR / f"{result['timestamp']}_{truth['dataset']}_{args.prompt}"
     stem.with_suffix(".json").write_text(json.dumps(result, indent=2), encoding="utf-8")
     report = render(result, truth["problems"])
     stem.with_suffix(".md").write_text(report, encoding="utf-8")
