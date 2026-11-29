@@ -1,0 +1,8 @@
+telehealth v1 - MUST HAVES
+
+MUST: patient can pick "video visit" when booking
+MUST: link sent 10 min before start
+SHOULD: doctor can switch a visit to video if the patient asks
+WON'T (this release): recording, group calls
+
+open q: do we need consent text? ask legal

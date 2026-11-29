@@ -1,0 +1,6 @@
+Interviewer: Thanks for making time, Priya. Walk me through the last time you booked a visit.
+Priya: Ugh, okay. I opened CareSlot, picked Dr. Rao, and every slot I wanted was greyed out. I called the clinic and they said Thursday was wide open.
+Interviewer: How did that feel?
+Priya: Honestly like the app was lying to me. I almost switched to another clinic.
+Interviewer: What do you do now?
+Priya: I just phone. The app is for the reminder and that's it.

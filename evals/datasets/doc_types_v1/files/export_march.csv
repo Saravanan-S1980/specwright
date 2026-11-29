@@ -1,0 +1,5 @@
+ticket_id,subject,body,channel
+T-1001,Reminder late,"got the sms reminder AFTER my appointment. useless",email
+T-1002,cant book,"app says no slots but the clinic told me there are slots???",chat
+T-1003,double charged,"charged twice for one visit pls fix",email
+T-1004,,"how do i add my daughter",chat

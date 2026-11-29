@@ -33,3 +33,16 @@ The rule: a stage moves to a cheaper model only after an eval on that stage show
 
 ## Consequences
 Prices live in `config.py` and every trace line now has `cost_usd`, so cost per stage is visible. `--model` and `--runs` make the next comparison one command. The price table is hand-maintained, so a stale price silently skews cost numbers. An unknown model costs 0.0, which is easy to spot.
+
+## Update: classify runs on Haiku (Session 11)
+The first mechanical stage arrived: `stages/classify.py` labels an uploaded file as one of six source types from its name and first 2,000 characters. We ran it on `doc_types_v1` (30 labelled files, 5 per type), three runs:
+
+| | Haiku 5.5 |
+| --- | --- |
+| Accuracy | 100.0% (30 of 30, every run) |
+| Cost per run (30 files) | $0.0053, about $0.00018 per file |
+| Latency | 43.7s per 30 files (40.8s to 46.5s) |
+
+That clears the 95% target, so by the rule above classify stays on Haiku. We didn't run it on Sonnet: there is nothing to gain from a model that costs about 20 times more when the cheap one makes no mistakes.
+
+Caveat: 30 files is a small sample, and I wrote the prompt and the files in the same session, so the files may be easier than real uploads. The `interview` vs `transcript` pair is the one to watch, because a real interview-style team call sits close to the line. Grow the dataset with real misses before trusting 100%. A wrong label is also cheap to fix, because the caller can pass `source_type` to override it.

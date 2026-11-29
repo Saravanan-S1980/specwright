@@ -1,0 +1,98 @@
+"""In-memory evidence store with two promises: IDs are unique, file numbers are never reused.
+
+Why a class and not a plain dict? Citations point at evidence IDs. If two items
+shared an ID, a PRD line could cite the wrong one and nobody would notice. So the
+store refuses duplicates loudly. See docs/decisions/0011-unique-evidence-ids.md.
+
+It subclasses dict (project_id -> list of Evidence) so code that reads
+`EVIDENCE[project_id]` keeps working. Postgres replaces this later.
+"""
+
+from app.schemas import Evidence, SourceType
+
+
+class DuplicateEvidenceError(ValueError):
+    """An evidence ID is already in the project, or appears twice in one file."""
+
+
+class EvidenceStore(dict):
+    def __init__(self) -> None:
+        super().__init__()
+        # Highest file number ever handed out per project. It only goes up, so a
+        # number is never reused, even after the file that had it is deleted.
+        self._last_file: dict[str, int] = {}
+        # project -> file number -> what we need to delete the file later
+        self._files: dict[str, dict[int, dict]] = {}
+
+    def clear(self) -> None:
+        super().clear()
+        self._last_file.clear()
+        self._files.clear()
+
+    def next_file_index(self, project_id: str) -> int:
+        """The number the next file will get. A peek: it doesn't use the number up.
+
+        The route peeks, parses, and only commits in add_file. A file that fails to
+        parse therefore doesn't burn a number.
+        """
+        return self._last_file.get(project_id, 0) + 1
+
+    def ids(self, project_id: str) -> set[str]:
+        # Computed from the list each time, so code that assigns the list
+        # directly can't put the id set out of sync.
+        return {e.id for e in self.get(project_id, [])}
+
+    def add_file(
+        self,
+        project_id: str,
+        evidence: list[Evidence],
+        *,
+        file_index: int,
+        filename: str,
+        source_type: SourceType,
+    ) -> None:
+        """Store one parsed file, or raise DuplicateEvidenceError and store nothing."""
+        seen = self.ids(project_id)
+        for item in evidence:
+            if item.id in seen:
+                raise DuplicateEvidenceError(
+                    f"Evidence ID {item.id!r} is already used in project {project_id!r} "
+                    f"(while adding {filename!r}). IDs must be unique so citations point to one item."
+                )
+            seen.add(item.id)  # catches a repeat inside this one file too
+
+        self.setdefault(project_id, []).extend(evidence)
+        self._last_file[project_id] = max(self._last_file.get(project_id, 0), file_index)
+        self._files.setdefault(project_id, {})[file_index] = {
+            "filename": filename,
+            "source_type": source_type,
+            "ids": [e.id for e in evidence],
+        }
+
+    def files(self, project_id: str) -> list[dict]:
+        return [
+            {"file_index": n, "filename": f["filename"], "source_type": f["source_type"].value,
+             "evidence": len(f["ids"])}
+            for n, f in sorted(self._files.get(project_id, {}).items())
+        ]
+
+    def delete_file(self, project_id: str, file_index: int) -> int:
+        """Remove a file's evidence. The file number stays used. Raises KeyError if unknown."""
+        record = self._files.get(project_id, {}).pop(file_index)
+        gone = set(record["ids"])
+        self[project_id] = [e for e in self[project_id] if e.id not in gone]
+        return len(gone)
+
+
+def disambiguate_tickets(
+    evidence: list[Evidence], existing_ids: set[str], file_index: int
+) -> list[Evidence]:
+    """Prefix ticket IDs with the file number when any of them would collide.
+
+    Two exports from different help desks can both contain T-0001. We prefix the
+    whole file (F03:T-0001) and not just the clashing rows, so one file never
+    mixes two ID styles. Files that don't collide keep their original IDs.
+    """
+    if not any(e.id in existing_ids for e in evidence):
+        return evidence
+    return [e.model_copy(update={"id": f"F{file_index:02d}:{e.id}"}) for e in evidence]
