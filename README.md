@@ -79,6 +79,12 @@ claude mcp add specwright --env SPECWRIGHT_API_KEY=sk-ant-... -- backend/.venv/b
 
 Quit Claude Desktop from the system tray and reopen it. Then ask: "Use specwright to find the problems in this CSV," and paste your tickets.
 
+**Windows gotchas we hit**
+
+- **Edit Config opens the wrong file** on installs from claude.ai/download (MSIX packaging). The app reads `%LOCALAPPDATA%\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Roaming\Claude\claude_desktop_config.json`. Create the `Claude` folder there if it's missing. Check it worked under Settings, Desktop app, Extensions: the server should show as **Running** under Local MCP servers.
+- **"An Application Control policy has blocked this file"** means Windows Smart App Control is blocking unsigned native packages (pywin32, rpds). The server stubs pywin32 on its own (`mcp_server/win32_shim.py`), but other packages need Smart App Control turned off.
+- **Claude Desktop starts the server itself.** Don't run `server.py` in a terminal for it.
+
 ## Run it
 
 ```bash
