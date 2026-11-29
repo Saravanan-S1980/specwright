@@ -125,4 +125,4 @@ def test_router_picks_parser(name, stype, first_id):
 
 def test_router_rejects_mismatched_extension():
     with pytest.raises(UnsupportedInputError, match="can't be a .pdf"):
-        parse_file("interview.pdf", b"x", SourceType.interview)
+        parse_file("tickets.pdf", b"x", SourceType.ticket)

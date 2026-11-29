@@ -19,6 +19,20 @@ Feed it support tickets, interview notes, SOPs or a one-line idea. It finds the 
 
 A human approves the output of every stage before the next one runs.
 
+## Supported input formats
+
+Every file is split into small, citable pieces by plain code (no AI). The ID says where a piece came from, so a PRD can point at "row 12 of the third file".
+
+| Source type | Formats | One Evidence per | ID example | Kept as metadata |
+| --- | --- | --- | --- | --- |
+| Support tickets | `.csv`, `.xlsx` | ticket row | the ticket's own ID, or `F03:T-0001` when two files reuse it | other columns, plus `sheet` for Excel |
+| Idea (free text) | `.txt`, `.md` | file | `I01` | file name |
+| Idea backlog | `.xlsx`, `.csv` | row | `I03-R012` (file 3, row 12) | `submitted_by`, `votes`, `date`, plus `sheet` for Excel |
+| Meeting notes, interviews | `.txt`, `.md`, `.vtt`, `.docx`, `.pdf` | speaker turn | `M01-T014` | `speaker` |
+| SOPs, requirements | `.md`, `.txt`, `.docx`, `.pdf` | paragraph or numbered step | `D02-P007` | nearest `heading` |
+
+Old `.xls` files are rejected with a message asking for `.xlsx`. Excel dates and numbers are read as text (`2026-03-04`, `1001`). Blank rows are skipped, and an Excel ticket export uses the first sheet that has an ID column and a body column.
+
 ## AI concepts in this repo
 
 Structured output, embeddings, hybrid RAG, tool use, agent loops, multi-agent orchestration, the Claude Agent SDK harness, MCP server and client, skills, memory, human-in-the-loop gates, guardrails against prompt injection, model routing, vision, tracing and evals. Each one is tied to a real job in the pipeline. See `docs/decisions/` for why each choice was made.
@@ -50,11 +64,12 @@ Run it with `python evals/run_evals.py --dataset clinic_mixed_v1 --prompt synthe
 
 ### Document type detection
 
-The classify stage reads a file name and the first 2,000 characters and picks one of six source types. The eval has 30 small labelled CareSlot files (5 per type, mixed formats and messy layouts).
+The classify stage reads a file name and the first 2,000 characters and picks one of six source types. The eval has 33 small labelled CareSlot files (5 per type, plus an Excel ticket export, an Excel idea backlog and a Word meeting; mixed formats and messy layouts).
 
 | Stage | Model | Accuracy (3 runs, mean, range) | Cost per 30 files | Date |
 | --- | --- | --- | --- | --- |
 | `classify_v1` on `doc_types_v1` (target 95%) | Haiku 5.5 | 100.0% (100.0% to 100.0%), 30 of 30 every run | $0.0053 | 2026-11-29 |
+| same, with the Excel tickets, Excel ideas and Word meeting added (33 files) | Haiku 5.5 | 100.0% (100.0% to 100.0%), 33 of 33 every run | $0.0059 | 2026-11-29 |
 
 | `classify_v1` on `doc_types_hard_v1` (12 deliberately ambiguous files) | Haiku 5.5 | 100.0% (100.0% to 100.0%), 12 of 12 every run | $0.0026 | 2026-11-29 |
 

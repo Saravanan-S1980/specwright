@@ -135,9 +135,9 @@ def test_mixed_tickets_are_not_template_clones():
     assert len(set(bodies)) == len(bodies) == 60
 
 
-def test_hard_set_has_12_labelled_supported_files():
+def test_hard_set_has_15_labelled_supported_files():
     data = json.loads((HARD / "labels.json").read_text(encoding="utf-8"))
-    assert len(data["labels"]) == 12
+    assert len(data["labels"]) == 15
     for name, label in data["labels"].items():
         assert (HARD / "files" / name).exists()
         assert SourceType(label)

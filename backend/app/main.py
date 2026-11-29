@@ -11,8 +11,10 @@ from fastapi import FastAPI, Form, HTTPException, UploadFile
 
 from app.config import settings
 from app.ingest.document import DocumentParseError
+from app.ingest.idea import IdeaParseError
 from app.ingest.preview import text_head
 from app.ingest.router import SUPPORTED_EXTENSIONS, UnsupportedInputError, _ext, parse_file
+from app.ingest.spreadsheet import OLD_XLS_MESSAGE, SpreadsheetParseError
 from app.ingest.tickets import TicketParseError
 from app.llm import StructuredOutputError
 from app.schemas import Evidence, ProblemList, SourceType
@@ -55,7 +57,10 @@ def _ingest(project_id: str, filename: str, raw: bytes, source_type: SourceType)
     file_index = EVIDENCE.next_file_index(project_id)
     try:
         evidence = parse_file(filename, raw, source_type, file_index=file_index)
-    except (UnsupportedInputError, TicketParseError, DocumentParseError, UnicodeDecodeError) as exc:
+    except (
+        UnsupportedInputError, TicketParseError, IdeaParseError, SpreadsheetParseError,
+        DocumentParseError, UnicodeDecodeError,
+    ) as exc:
         raise HTTPException(422, str(exc)) from exc
     if not evidence:
         raise HTTPException(422, f"No evidence found in {filename!r}.")
@@ -109,6 +114,8 @@ async def upload_document(
     reason = None
     classified_by = "caller"
     if source_type is None:
+        if _ext(filename) == ".xls":
+            raise HTTPException(422, OLD_XLS_MESSAGE)
         if _ext(filename) not in SUPPORTED_EXTENSIONS:
             raise HTTPException(
                 422, f"Unsupported file type. Accepted: {', '.join(SUPPORTED_EXTENSIONS)}"

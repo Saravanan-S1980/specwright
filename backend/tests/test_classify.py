@@ -185,11 +185,12 @@ def test_store_rejects_an_id_already_in_the_project():
 
 # --- the dataset and the scorer ----------------------------------------------
 
-def test_dataset_has_30_files_five_per_type_and_every_label_has_a_file():
+def test_dataset_has_33_files_and_every_label_has_a_file():
     labels = json.loads((DATASET / "labels.json").read_text(encoding="utf-8"))["labels"]
-    assert len(labels) == 30
+    assert len(labels) == 33
+    # 5 per type from session 11, plus one Excel tickets, one Excel ideas, one Word meeting
     assert {t.value: list(labels.values()).count(t.value) for t in SourceType} == {
-        t.value: 5 for t in SourceType}
+        **{t.value: 5 for t in SourceType}, "ticket": 6, "idea": 6, "transcript": 6}
     on_disk = {p.name for p in (DATASET / "files").iterdir()}
     assert on_disk == set(labels)
 
