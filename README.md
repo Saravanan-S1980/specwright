@@ -38,6 +38,47 @@ Quality is measured, not assumed. The first golden dataset is 200 synthetic supp
 
 Run it with `python evals/run_evals.py` (add `--dataset clinic_tickets_v1` for the old data, `--prompt synthesize_v1` to pick a prompt, `--model claude-haiku-5-5` to pick a model, `--runs 3` to repeat and get mean and range). Run one eval at a time. Reports land in `evals/results/`.
 
+## Use Specwright from Claude (MCP server)
+
+**What MCP is.** The Model Context Protocol is a standard plug for AI tools. A client such as Claude Desktop or Claude Code asks a server "what tools do you have?", shows them to Claude, and runs one when Claude picks it. Think USB-C for tools: write the server once and every MCP client can use it.
+
+**How it differs from the FastAPI route.** FastAPI is built for a program you wrote, such as a future web UI. That caller knows the URL and the JSON shape in advance. MCP is built for a model. The server describes each tool in words, and Claude decides when to call it from what you say. Same pipeline underneath, different door.
+
+Two tools:
+
+- `synthesize_tickets(csv_text)`: runs ingest and synthesize, returns the ranked problem list as JSON.
+- `list_datasets()`: lists the golden datasets and their planted problems.
+
+Install it once (Python 3.12). Use a virtual environment so the path in the config is stable:
+
+```bash
+cd backend
+python -m venv .venv
+.venv/bin/pip install -e ".[mcp]"        # Windows: .venv\Scripts\pip install -e ".[mcp]"
+```
+
+**Claude Code** (one command, from the repo root):
+
+```bash
+claude mcp add specwright --env SPECWRIGHT_API_KEY=sk-ant-... -- backend/.venv/bin/python mcp_server/server.py
+```
+
+**Claude Desktop** (Windows): open Settings, Developer, Edit Config, and add this to `claude_desktop_config.json`. Use your own paths and double the backslashes:
+
+```json
+{
+  "mcpServers": {
+    "specwright": {
+      "command": "C:\\Users\\you\\specwright\\backend\\.venv\\Scripts\\python.exe",
+      "args": ["C:\\Users\\you\\specwright\\mcp_server\\server.py"],
+      "env": { "SPECWRIGHT_API_KEY": "sk-ant-..." }
+    }
+  }
+}
+```
+
+Quit Claude Desktop from the system tray and reopen it. Then ask: "Use specwright to find the problems in this CSV," and paste your tickets.
+
 ## Run it
 
 ```bash
