@@ -12,9 +12,9 @@ python evals/audit_agreement.py
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | P7-Q2: Where does the front desk enter the same data twice? | T-022 | Payment page was stuck on a spinner so I pressed Pay again. Now I've been billed twice, two pending charges on my statement. Do I have to call my bank or can you reverse one? | 0 | Patient billed twice after payment spinner | 1 |
 | 2 | P8-Q1: Are patients being charged twice? | M08-T003 (Karthik) | I looked at six of those. Three were double submits, where the confirm button was tapped twice and one request failed halfway. | 1 | Double submits on confirm; booking not charges | 2 |
-| 3 | P6-Q3: Is the app accessible for people with poor eyesight? | M01-T030 (Ananya) | Not really, only me. | 0 | Books only for self | 2 |
+| 3 | P6-Q3: Is the app accessible for people with poor eyesight? | M01-T030 (Ananya) | Not really, only me. | 0 | Books only for self | 0 |
 | 4 | P9-Q3: What do users want from the find-a-doctor screen? | M03-T038 (Deepa) | The pediatrician I've had since Arjun was born. I don't search. | 1 | Doesn't search; uses established pediatrician | 1 |
-| 5 | P11-Q1: How does the front desk know today's schedule? | M03-T024 (Deepa) | I check the app during lunch, every day. If someone cancels I'm usually too late. I wish there was a list I could sit on. | 0 | Patient wants cancellation waitlist | 2 |
+| 5 | P11-Q1: How does the front desk know today's schedule? | M03-T024 (Deepa) | I check the app during lunch, every day. If someone cancels I'm usually too late. I wish there was a list I could sit on. | 0 | Patient wants cancellation waitlist | 0 |
 | 6 | NA-Q3: Are patients asking for medicines to be delivered from a pharmacy? | M04-T015 (Interviewer) | What about older patients? | 0 | Older patients prompt; unrelated | 1 |
 | 7 | P4-Q1: Why do bookings disappear after people confirm them? | M07-T037 (Maya) | And the booking errors? | 1 | Question about booking errors | 0 |
 | 8 | P4-Q3: What errors happen at the booking confirmation step? | M03-T026 (Deepa) | Yes. Last week I picked 5pm, pressed confirm, and it said sorry that slot isn't available. I'd chosen it two minutes before. | 2 | Confirm press gives slot unavailable error | 2 |
@@ -25,8 +25,8 @@ python evals/audit_agreement.py
 | 13 | P11-Q3: Does the admin tool show appointments in real time? | M04-T012 (Priya) | I move it for them in the admin screen. It takes me two minutes, but it's the fifth time today. | 0 | Moving bookings in admin screen as reschedule workaround | 0 |
 | 14 | P8-Q3: What billing and payment complaints do we get? | M08-T002 (Meera) | First, bookings that don't show at the front desk. We had 31 this month. Patients show a confirmation, reception has nothing. | 0 | Bookings missing at front desk | 0 |
 | 15 | P2-Q2: Why do people cancel instead of changing the booking time? | M02-T025 (Interviewer) | What about changing an appointment? | 1 | Interviewer prompt about changing appointments, no content | 1 |
-| 16 | P5-Q3: What do users say about the verification code? | M02-T008 (Walter) | The writing is tiny. I've got a big phone already and I turn the text size up in the settings, and the app ignores it. | 0 | Text size complaint, not code | 2 |
-| 17 | NA-Q1: Do patients want video consultations instead of coming in? | M08-T021 (Meera) | How many clinics have asked? | 0 | Vague question on clinics asking | 1 |
+| 16 | P5-Q3: What do users say about the verification code? | M02-T008 (Walter) | The writing is tiny. I've got a big phone already and I turn the text size up in the settings, and the app ignores it. | 0 | Text size complaint, not code | 1 |
+| 17 | NA-Q1: Do patients want video consultations instead of coming in? | M08-T021 (Meera) | How many clinics have asked? | 0 | Vague question on clinics asking | 0 |
 | 18 | P6-Q3: Is the app accessible for people with poor eyesight? | M04-T018 (Priya) | Everything is small and pale. One gentleman picked the wrong date on the calendar and showed up on a Thursday for a Tuesday booking. It's the font size. | 2 | Small pale text caused wrong date booking | 2 |
 | 19 | P8-Q1: Are patients being charged twice? | M04-T030 (Priya) | Patients say they didn't get them, or got them after. That's a no-show for us, which is money. | 0 | Reminder notifications and no-shows, not charges | 0 |
 | 20 | P3-Q3: Do we support family accounts or dependants? | M04-T019 (Interviewer) | What about the people who book for family? | 1 | Interviewer question about booking for family | 1 |

@@ -49,6 +49,24 @@ What's left is real search failure, not labelling:
 - **Latent problems are hard to find by question.** P7 and P11 live in SOP steps that describe work ("Search today's schedule by name") without naming the problem. A PM's question names the problem.
 - **The ceiling.** P7, P9 and P11 have 2 to 4 relevant items each, so 0.85 leaves almost no room.
 
+## Human audit
+
+The owner labelled the 30 audit rows blind to the judge's labels, then corrected five verdicts that had been entered against the wrong reading of the rubric.
+
+| | Result |
+| --- | --- |
+| Exact agreement (0, 1 or 2) | 73% (22 of 30) |
+| Agreement on "is it a 2?" | 90% (27 of 30) |
+| Cohen's kappa on "is it a 2?" | 0.706 |
+
+Kappa above 0.6 is usually read as substantial agreement. The judge is slightly stricter than the owner: in 2 of the 3 "is it a 2?" disagreements the owner gave a 2 and the judge a 1.
+
+The third shows a gap in the rubric. For "Can patients move their appointment to another day?", the judge gave a 2 to SOP step `D10-P013` ("Do the new booking first if the patient is on the phone..."). That's the front desk's workaround. It shows patients *can't* reschedule themselves, so it doesn't answer the question as asked.
+
+**Rubric v2.** `prompts/relevance_judge_v2.md` adds one rule: answer from the point of view of the person the question asks about. A staff workaround is at most a 1 for a question about what patients can do.
+
+**Not re-judged yet.** `qrels.json` still holds the v1 labels, and every number in this ADR uses them. Re-judging with v2 changes the labels, so it needs a fresh audit sample to check the new rule didn't break something else. Until then, `label_relevance.py` still uses v1.
+
 ## Alternatives considered
 
 - **Label by hand.** Best quality, but 991 pairs is a day's work. The audit gives most of the confidence for 30.
