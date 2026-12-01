@@ -162,3 +162,53 @@ def test_client_gets_key_from_settings(monkeypatch):
     monkeypatch.setattr(llm, "settings", SimpleNamespace(api_key="sk-test"))
     llm._get_client()
     assert seen["key"] == "sk-test"
+
+
+# ---- call_text_with_document (prompt caching) ----
+
+def cached_response(text="  A short context.  ", read=900, write=0):
+    return SimpleNamespace(
+        content=[SimpleNamespace(type="text", text=text)],
+        stop_reason="end_turn",
+        usage=SimpleNamespace(input_tokens=30, output_tokens=40,
+                              cache_read_input_tokens=read, cache_creation_input_tokens=write),
+    )
+
+
+def test_document_goes_first_and_is_marked_cacheable(fake):
+    client = fake(cached_response())
+    llm.call_text_with_document("m", "the rules", "<document>doc</document>", "which chunk?")
+    call = client.calls[0]
+    assert call["system"] == "the rules"
+    blocks = call["messages"][0]["content"]
+    # Document first with the cache marker, the changing question after it.
+    assert blocks[0] == {"type": "text", "text": "<document>doc</document>", "cache_control": {"type": "ephemeral"}}
+    assert blocks[1] == {"type": "text", "text": "which chunk?"}
+    assert "tools" not in call
+
+
+def test_text_result_splits_cache_tokens_and_strips_text(fake):
+    fake(cached_response(read=900, write=0), cached_response(read=0, write=900))
+    hit = llm.call_text_with_document("claude-haiku-5-5", "s", "d", "q")
+    write = llm.call_text_with_document("claude-haiku-5-5", "s", "d", "q")
+    assert hit.text == "A short context."
+    assert (hit.input_tokens, hit.output_tokens, hit.cache_read_tokens, hit.cache_write_tokens) == (30, 40, 900, 0)
+    assert write.cache_write_tokens == 900
+    # a read is cheaper than a write
+    assert hit.cost("claude-haiku-5-5") < write.cost("claude-haiku-5-5")
+
+
+def test_missing_cache_fields_count_as_zero(fake):
+    fake(SimpleNamespace(content=[SimpleNamespace(type="text", text="ok")], stop_reason="end_turn",
+                         usage=SimpleNamespace(input_tokens=5, output_tokens=5,
+                                               cache_read_input_tokens=None, cache_creation_input_tokens=None)))
+    r = llm.call_text_with_document("m", "s", "d", "q")
+    assert (r.cache_read_tokens, r.cache_write_tokens) == (0, 0)
+
+
+def test_cached_call_is_traced_with_cache_tokens(fake, tmp_path):
+    fake(cached_response(read=900))
+    llm.call_text_with_document("claude-haiku-5-5", "s", "d", "q")
+    trace = read_traces(tmp_path)[0]
+    assert trace["cache_read_tokens"] == 900 and trace["cache_write_tokens"] == 0
+    assert trace["cost_usd"] > 0

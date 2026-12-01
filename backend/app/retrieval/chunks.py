@@ -3,7 +3,7 @@
 Stored evidence never changes here. This module only decides what we embed and
 keyword-index for an item, and which items are searchable at all.
 
-Two strategies, so the eval can compare them:
+Three strategies, so the eval can compare them:
 - plain: every item, indexed as its own text. (Session 15.)
 - qa:    transcript and interview turns get context, and noise is left out:
          * an answer is indexed as "Q: <the question before it> A: <the answer>",
@@ -13,7 +13,12 @@ Two strategies, so the eval can compare them:
          * turns under 4 words ("No.", "Will do.") aren't searchable.
          Left-out items stay in the project and stay citable by ID. They just
          never come back as search results.
-See docs/decisions/0017-qa-chunks-for-transcripts.md.
+- contextual: the same chunks as qa, each with a one or two sentence note on
+         where it sits in its document, written by a model. The notes come from
+         contextualize.py and are added in index.py, because they need an API call;
+         this module stays plain code.
+See docs/decisions/0017-qa-chunks-for-transcripts.md and
+docs/decisions/0019-contextual-chunks.md.
 """
 
 from dataclasses import dataclass
@@ -25,6 +30,7 @@ from app.schemas import Evidence, SourceType
 class Chunking(str, Enum):
     plain = "plain"
     qa = "qa"
+    contextual = "contextual"  # qa chunks plus a context line (added in index.py)
 
 
 # Speaker labels that mean "the person asking", matched case-insensitively as
@@ -78,6 +84,9 @@ def make_chunks(evidence: list[Evidence], chunking: Chunking = Chunking.qa) -> l
 
     Assumes evidence is in file order (which ingest guarantees), so "the turn
     before" is the previous item in the list from the same file.
+
+    `contextual` returns the same chunks as `qa`: which items are searchable and
+    their Q+A text don't change. Only the context line on top is new.
     """
     chunking = Chunking(chunking)
     if chunking is Chunking.plain:

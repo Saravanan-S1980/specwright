@@ -1,0 +1,78 @@
+{
+  "seed": 1520,
+  "note": "Judge labels for audit_v2.md. Don't read before you fill in the sheet.",
+  "rows": [
+    {
+      "n": 1,
+      "question_id": "NA-Q1",
+      "item_id": "M01-T040",
+      "judge_label": 1,
+      "judge_reason": "App quicker than calling; channel preference but not video",
+      "v1_label": 0,
+      "drawn_as": "changed"
+    },
+    {
+      "n": 2,
+      "question_id": "P10-Q3",
+      "item_id": "M08-T013",
+      "judge_label": 0,
+      "judge_reason": "Escalations for cancel-and-lose-slot",
+      "v1_label": 1,
+      "drawn_as": "changed"
+    },
+    {
+      "n": 3,
+      "question_id": "P10-Q3",
+      "item_id": "M02-T040",
+      "judge_label": 1,
+      "judge_reason": "Phones to be squeezed in; no notification",
+      "v1_label": 0,
+      "drawn_as": "changed"
+    },
+    {
+      "n": 4,
+      "question_id": "P4-Q3",
+      "item_id": "M04-T004",
+      "judge_label": 1,
+      "judge_reason": "Confirmation shown but no booking in system; no error detail",
+      "v1_label": 2,
+      "drawn_as": "changed"
+    },
+    {
+      "n": 5,
+      "question_id": "P10-Q1",
+      "item_id": "M01-T008",
+      "judge_label": 0,
+      "judge_reason": "Repeated slot error, not full doctor",
+      "v1_label": 1,
+      "drawn_as": "changed"
+    },
+    {
+      "n": 6,
+      "question_id": "P1-Q2",
+      "item_id": "D09-P010",
+      "judge_label": 0,
+      "judge_reason": "Reminder names the person; not about timeliness",
+      "v1_label": 1,
+      "drawn_as": "changed"
+    },
+    {
+      "n": 7,
+      "question_id": "P3-Q2",
+      "item_id": "M01-T030",
+      "judge_label": 0,
+      "judge_reason": "Only books for herself",
+      "v1_label": 1,
+      "drawn_as": "changed"
+    },
+    {
+      "n": 8,
+      "question_id": "P1-Q1",
+      "item_id": "T-019",
+      "judge_label": 0,
+      "judge_reason": "Double booking",
+      "v1_label": 1,
+      "drawn_as": "changed"
+    }
+  ]
+}

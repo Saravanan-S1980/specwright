@@ -12,6 +12,7 @@ sys.path.insert(0, str(ROOT / "evals"))
 from run_retrieval_evals import (  # noqa: E402
     capped_precision_at,
     cutoff_check,
+    evaluate_gate,
     precision_ceiling,
     hit_at,
     load_labels,
@@ -95,6 +96,54 @@ def test_load_labels_pooled_treats_only_2_as_relevant(tmp_path, monkeypatch):
     relevant, judged = load_labels([{"id": "Q1", "relevant_ids": []}, {"id": "Q2", "relevant_ids": []}], "pooled")
     assert relevant == {"Q1": {"a"}, "Q2": set()}
     assert judged == {"Q1": {"a", "b", "c"}, "Q2": set()}
+
+
+def test_load_labels_pooled_v2_reads_its_own_file(tmp_path, monkeypatch):
+    import run_retrieval_evals as r
+    v1 = {"relevant_label": 2, "questions": {"Q1": {"labels": {"a": {"label": 2, "reason": ""}}}}}
+    v2 = {"relevant_label": 2, "questions": {"Q1": {"labels": {"a": {"label": 1, "reason": ""},
+                                                               "b": {"label": 2, "reason": ""}}}}}
+    (tmp_path / "v1.json").write_text(json.dumps(v1))
+    (tmp_path / "v2.json").write_text(json.dumps(v2))
+    monkeypatch.setattr(r, "QRELS_PATH", tmp_path / "v1.json")
+    monkeypatch.setattr(r, "QRELS_V2_PATH", tmp_path / "v2.json")
+    qs = [{"id": "Q1", "relevant_ids": []}]
+    assert load_labels(qs, "pooled")[0] == {"Q1": {"a"}}
+    assert load_labels(qs, "pooled_v2")[0] == {"Q1": {"b"}}
+
+
+def test_render_reports_context_cost_and_the_focus_question():
+    import run_retrieval_evals as r
+    row = {"id": "P7-Q2", "question": "same data twice?", "top5": ["D10-P008", "T-1"], "top_score": 0.9,
+           "hit@5": 1.0, "precision@5": 0.4, "capped_precision@5": 1.0, "recall@20": 1.0, "mrr": 1.0}
+    mode = {"metrics": {"hit@5": 1.0, "precision@5": 0.4, "capped_precision@5": 1.0, "recall@20": 1.0, "mrr": 1.0},
+            "latency_ms_median": 1.0, "latency_ms_p95": 2.0, "cost_usd_per_1000_queries": 0.0,
+            "unjudged_in_top5": 0, "answerable_top_score": {"min": 0.1, "median": 0.2},
+            "no_answer_top_scores": {}, "cutoff_check": {"cutoff": 0.0, "answerable_above": 1, "answerable_total": 1},
+            "questions": [row]}
+    result = {"dataset": "d", "built_on": "b", "embed_model": "e", "rerank_models": ["rr"], "chunking": "contextual",
+              "labels": "pooled_v2", "answerable_questions": 1, "no_answer_questions": 0,
+              "answerable_without_relevant_items": [], "no_answer_with_relevant_items": [],
+              "index_build": {"seconds": 1, "embed_tokens_billed": 0, "items": 2, "searchable": 2,
+                              "contextualize": {"model": "claude-haiku-5-5", "chunks": 2, "live_calls": 0, "disk_hits": 2,
+                                                "input_tokens": 1, "output_tokens": 1, "cache_read_tokens": 5,
+                                                "cache_write_tokens": 5, "cost_usd": 0.001,
+                                                "cost_without_caching_usd": 0.002, "savings_usd": 0.001}},
+              "precision@5_ceiling": 1.0, "query_embed_ms_mean": 1.0, "modes": {"hybrid_rerank:rr": mode},
+              "gate": {"mode": "hybrid_rerank:rr", "metric": "precision@5", "target": 0.85, "value": 0.4, "passed": False}}
+    text = r.render(result)
+    assert "One-off cost $0.0010 ($0.0020 without prompt caching, saving $0.0010)" in text
+    assert "P7-Q2 \"same data twice?\" | hybrid_rerank:rr | 0.4" in text
+    assert "pooled labels v2" in text
+
+
+def test_gate_is_capped_precision_and_exactly_the_target_passes():
+    m = {"precision@5": 0.764, "capped_precision@5": 0.85}
+    g = evaluate_gate("hybrid_rerank:rr", m)
+    assert g == {"mode": "hybrid_rerank:rr", "metric": "capped_precision@5", "target": 0.85,
+                 "value": 0.85, "passed": True}
+    # plain precision@5 no longer decides it, and 0.849 still fails
+    assert evaluate_gate("x", {"precision@5": 0.95, "capped_precision@5": 0.849})["passed"] is False
 
 
 def test_mode_name():

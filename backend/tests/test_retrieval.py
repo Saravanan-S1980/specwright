@@ -5,6 +5,7 @@ share words get similar vectors. That's crude, but it behaves like a real
 embedding model in the one way these tests need: overlap means similarity.
 """
 
+import zlib
 from types import SimpleNamespace
 
 import numpy as np
@@ -30,7 +31,8 @@ class FakeVoyage:
         for t in texts:
             v = np.zeros(DIM)
             for word in tokenize(t):
-                v[hash(word) % DIM] += 1.0
+                # crc32, not hash(): hash() changes every run, and a rare word collision made one test flaky
+                v[zlib.crc32(word.encode()) % DIM] += 1.0
             vectors.append(v.tolist())
         return SimpleNamespace(embeddings=vectors, total_tokens=sum(len(t.split()) for t in texts))
 

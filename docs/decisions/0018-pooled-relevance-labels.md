@@ -81,3 +81,4 @@ The third shows a gap in the rubric. For "Can patients move their appointment to
 - Reranker answers are now cached on disk, with the tokens and seconds of the live call, so a re-run is fast and still reports real latency and cost.
 - Next steps, in order: the owner's audit; then query-side fixes for the weak questions (query rewriting, or a weighted RRF that trusts vectors more); then decide the gate's metric.
 - `rerank-3` matches `rerank-2.5` on precision and wins on MRR (0.958 vs 0.908). Its price is still unverified, so the default stays `rerank-2.5` (ADR 0016).
+- Update (Session 15c): the owner changed the gate to capped precision@5 of 0.85, the option listed above. The reasoning, and why the first result under it (0.850) is a borderline pass, are in ADR 0019.

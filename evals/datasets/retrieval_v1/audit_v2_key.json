@@ -1,0 +1,186 @@
+{
+  "seed": 1520,
+  "note": "Judge labels for audit_v2.md. Don't read before you fill in the sheet.",
+  "rows": [
+    {
+      "n": 1,
+      "question_id": "P5-Q3",
+      "item_id": "M08-T008",
+      "judge_label": 2,
+      "judge_reason": "140 support chats about OTP codes",
+      "v1_label": 2,
+      "drawn_as": "unchanged"
+    },
+    {
+      "n": 2,
+      "question_id": "P7-Q2",
+      "item_id": "M07-T013",
+      "judge_label": 0,
+      "judge_reason": "Vague wrong-record remark",
+      "v1_label": null,
+      "drawn_as": "new"
+    },
+    {
+      "n": 3,
+      "question_id": "P11-Q3",
+      "item_id": "M01-T026",
+      "judge_label": 0,
+      "judge_reason": "Wants slot-open notifications",
+      "v1_label": null,
+      "drawn_as": "new"
+    },
+    {
+      "n": 4,
+      "question_id": "P6-Q3",
+      "item_id": "M04-T017",
+      "judge_label": 1,
+      "judge_reason": "Interviewer asks what they can't read",
+      "v1_label": 1,
+      "drawn_as": "unchanged"
+    },
+    {
+      "n": 5,
+      "question_id": "NA-Q2",
+      "item_id": "M08-T033",
+      "judge_label": 0,
+      "judge_reason": "Waitlist demand",
+      "v1_label": 0,
+      "drawn_as": "unchanged"
+    },
+    {
+      "n": 6,
+      "question_id": "P8-Q2",
+      "item_id": "M01-T022",
+      "judge_label": 0,
+      "judge_reason": "OTP delay, unrelated",
+      "v1_label": null,
+      "drawn_as": "new"
+    },
+    {
+      "n": 7,
+      "question_id": "P7-Q3",
+      "item_id": "M07-T019",
+      "judge_label": 0,
+      "judge_reason": "Evidence sources, paper notebook; vague",
+      "v1_label": 0,
+      "drawn_as": "unchanged"
+    },
+    {
+      "n": 8,
+      "question_id": "P7-Q2",
+      "item_id": "D10-P001",
+      "judge_label": 0,
+      "judge_reason": "SOP header ownership info",
+      "v1_label": 0,
+      "drawn_as": "unchanged"
+    },
+    {
+      "n": 9,
+      "question_id": "NA-Q1",
+      "item_id": "M08-T013",
+      "judge_label": 0,
+      "judge_reason": "Cancel-and-lose-slot escalations",
+      "v1_label": null,
+      "drawn_as": "new"
+    },
+    {
+      "n": 10,
+      "question_id": "NA-Q1",
+      "item_id": "M04-T010",
+      "judge_label": 0,
+      "judge_reason": "Reschedule problem",
+      "v1_label": null,
+      "drawn_as": "new"
+    },
+    {
+      "n": 11,
+      "question_id": "P6-Q1",
+      "item_id": "M04-T034",
+      "judge_label": 0,
+      "judge_reason": "Paper list at desk; unrelated context",
+      "v1_label": 0,
+      "drawn_as": "unchanged"
+    },
+    {
+      "n": 12,
+      "question_id": "P2-Q3",
+      "item_id": "M01-T018",
+      "judge_label": 2,
+      "judge_reason": "Clinic staff said cancel and rebook",
+      "v1_label": null,
+      "drawn_as": "new"
+    },
+    {
+      "n": 13,
+      "question_id": "P7-Q1",
+      "item_id": "M08-T034",
+      "judge_label": 1,
+      "judge_reason": "Front desk keeps notebook, brief mention",
+      "v1_label": 1,
+      "drawn_as": "unchanged"
+    },
+    {
+      "n": 14,
+      "question_id": "P10-Q1",
+      "item_id": "M04-T012",
+      "judge_label": 0,
+      "judge_reason": "Receptionist moves appointments manually",
+      "v1_label": null,
+      "drawn_as": "new"
+    },
+    {
+      "n": 15,
+      "question_id": "P6-Q1",
+      "item_id": "T-009",
+      "judge_label": 0,
+      "judge_reason": "Reminder time mismatch",
+      "v1_label": 0,
+      "drawn_as": "unchanged"
+    },
+    {
+      "n": 16,
+      "question_id": "P3-Q2",
+      "item_id": "D09-P011",
+      "judge_label": 0,
+      "judge_reason": "Scope/out-of-scope list, no problem",
+      "v1_label": 0,
+      "drawn_as": "unchanged"
+    },
+    {
+      "n": 17,
+      "question_id": "P9-Q2",
+      "item_id": "I05",
+      "judge_label": 0,
+      "judge_reason": "Waitlist idea, not search",
+      "v1_label": null,
+      "drawn_as": "new"
+    },
+    {
+      "n": 18,
+      "question_id": "P10-Q3",
+      "item_id": "D09-P007",
+      "judge_label": 0,
+      "judge_reason": "Family profiles requirement, unrelated",
+      "v1_label": null,
+      "drawn_as": "new"
+    },
+    {
+      "n": 19,
+      "question_id": "P5-Q3",
+      "item_id": "M01-T022",
+      "judge_label": 2,
+      "judge_reason": "OTP takes ten minutes on wifi",
+      "v1_label": 2,
+      "drawn_as": "unchanged"
+    },
+    {
+      "n": 20,
+      "question_id": "P4-Q1",
+      "item_id": "M07-T034",
+      "judge_label": 0,
+      "judge_reason": "Reschedule problem flagged, off-topic",
+      "v1_label": null,
+      "drawn_as": "new"
+    }
+  ]
+}
