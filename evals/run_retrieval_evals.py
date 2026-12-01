@@ -54,6 +54,16 @@ def precision_at(ranked: list[str], relevant: set[str], k: int) -> float:
     return sum(i in relevant for i in ranked[:k]) / k
 
 
+def capped_precision_at(ranked: list[str], relevant: set[str], k: int) -> float:
+    """Precision@k, but out of min(k, number relevant).
+
+    A problem with only 2 relevant items can never score above 2/5 on plain
+    precision@5. This version gives a perfect retriever 1.0 on every question,
+    so it shows how far we are from the best possible, not from an impossible 1.0.
+    """
+    return sum(i in relevant for i in ranked[:k]) / min(k, len(relevant)) if relevant else 0.0
+
+
 def recall_at(ranked: list[str], relevant: set[str], k: int) -> float:
     return sum(i in relevant for i in ranked[:k]) / len(relevant) if relevant else 0.0
 
@@ -69,13 +79,14 @@ def score_question(ranked: list[str], relevant: set[str]) -> dict:
     return {
         "hit@5": hit_at(ranked, relevant, 5),
         "precision@5": precision_at(ranked, relevant, 5),
+        "capped_precision@5": capped_precision_at(ranked, relevant, 5),
         "recall@20": recall_at(ranked, relevant, 20),
         "mrr": reciprocal_rank(ranked, relevant),
     }
 
 
 def mean_metrics(rows: list[dict]) -> dict:
-    keys = ["hit@5", "precision@5", "recall@20", "mrr"]
+    keys = ["hit@5", "precision@5", "capped_precision@5", "recall@20", "mrr"]
     return {k: round(statistics.mean(r[k] for r in rows), 3) for k in keys}
 
 
@@ -104,6 +115,20 @@ def measure_query_embeddings(embedder: Embedder, questions: list[str]) -> tuple[
         fresh.embed([q], input_type="query")
         times.append(time.perf_counter() - start - (fresh.usage.wait_seconds - wait_before))
     return statistics.mean(times) * 1000, tokens
+
+
+def precision_ceiling(questions: list[dict], k: int = 5) -> float:
+    """Best precision@k a perfect retriever could reach on these questions."""
+    rel = [q for q in questions if q["relevant_ids"]]
+    return round(statistics.mean(min(k, len(q["relevant_ids"])) / k for q in rel), 3)
+
+
+def cutoff_check(answer_tops: list[float], no_answer_tops: list[float]) -> dict:
+    """If we set the "no good match" cut-off just above the best no-answer score,
+    how many answerable questions would still clear it?"""
+    cutoff = max(no_answer_tops)
+    kept = sum(s > cutoff for s in answer_tops)
+    return {"cutoff": cutoff, "answerable_above": kept, "answerable_total": len(answer_tops)}
 
 
 def run(rerank_model: str) -> dict:
@@ -151,7 +176,8 @@ def run(rerank_model: str) -> dict:
         cost += voyage_cost_usd(rerank_model, rerank_tokens)
         answer_rows = [r for r in per_question if "mrr" in r]
         na_rows = [r for r in per_question if "mrr" not in r]
-        answer_tops = [r["top_score"] for r in answer_rows if r["top_score"] is not None]
+        answer_tops = [r["top_score"] or 0.0 for r in answer_rows]
+        na_tops = [r["top_score"] or 0.0 for r in na_rows]
         modes[mode.value] = {
             "metrics": mean_metrics(answer_rows),
             "latency_ms_median": round(statistics.median(latencies), 1),
@@ -161,6 +187,7 @@ def run(rerank_model: str) -> dict:
             "answerable_top_score": {"min": min(answer_tops, default=None),
                                      "median": statistics.median(answer_tops) if answer_tops else None},
             "no_answer_top_scores": {r["id"]: r["top_score"] for r in na_rows},
+            "cutoff_check": cutoff_check(answer_tops, na_tops),
             "questions": per_question,
         }
 
@@ -173,6 +200,7 @@ def run(rerank_model: str) -> dict:
         "answerable_questions": len(answerable),
         "no_answer_questions": len(no_answer),
         "index_build": build,
+        "precision@5_ceiling": precision_ceiling(questions),
         "query_embed_ms_mean": round(embed_ms, 1),
         "modes": modes,
         "gate": {"mode": GATE_MODE.value, "metric": "precision@5", "target": GATE_PRECISION_AT_5,
@@ -191,22 +219,29 @@ def render(result: dict) -> str:
         f"{result['index_build']['embed_tokens_billed']} tokens billed this run "
         f"(0 means every vector came from the cache).",
         "",
-        "| Mode | hit@5 | precision@5 | recall@20 | MRR | Latency median (p95) | Cost per 1,000 queries |",
-        "| --- | --- | --- | --- | --- | --- | --- |",
+        f"precision@5 can't reach 1.0 here: P7, P9 and P11 have fewer than 5 relevant items, so a "
+        f"perfect retriever scores {result['precision@5_ceiling']}. Capped precision@5 divides by "
+        f"min(5, relevant) instead, so perfect is 1.0.",
+        "",
+        "| Mode | hit@5 | precision@5 | capped precision@5 | recall@20 | MRR | Latency median (p95) | Cost per 1,000 queries |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for name, m in result["modes"].items():
         x = m["metrics"]
-        lines.append(f"| {name} | {x['hit@5']:.3f} | {x['precision@5']:.3f} | {x['recall@20']:.3f} | "
+        lines.append(f"| {name} | {x['hit@5']:.3f} | {x['precision@5']:.3f} | {x['capped_precision@5']:.3f} | {x['recall@20']:.3f} | "
                      f"{x['mrr']:.3f} | {m['latency_ms_median']} ms ({m['latency_ms_p95']} ms) | "
                      f"${m['cost_usd_per_1000_queries']:.4f} |")
     lines += ["", f"**Gate:** {g['mode']} {g['metric']} = {g['value']:.3f}, target {g['target']}: "
               f"{'PASS' if g['passed'] else 'FAIL'}", "",
               "## Top score: answerable vs no-answer questions", "",
-              "| Mode | Answerable min | Answerable median | No-answer scores |", "| --- | --- | --- | --- |"]
+              "| Mode | Answerable min | Answerable median | No-answer scores | Answerable above the best no-answer score |",
+              "| --- | --- | --- | --- | --- |"]
     for name, m in result["modes"].items():
         a = m["answerable_top_score"]
         na = ", ".join(f"{k} {v}" for k, v in m["no_answer_top_scores"].items())
-        lines.append(f"| {name} | {a['min']} | {a['median']} | {na} |")
+        c = m["cutoff_check"]
+        lines.append(f"| {name} | {a['min']} | {a['median']} | {na} | "
+                     f"{c['answerable_above']} of {c['answerable_total']} (cut-off {c['cutoff']}) |")
     lines += ["", "## Weakest questions (hybrid_rerank, precision@5 below 0.6)", ""]
     for r in result["modes"]["hybrid_rerank"]["questions"]:
         if "precision@5" in r and r["precision@5"] < 0.6:

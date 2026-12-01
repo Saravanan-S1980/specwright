@@ -10,6 +10,9 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "evals"))
 
 from run_retrieval_evals import (  # noqa: E402
+    capped_precision_at,
+    cutoff_check,
+    precision_ceiling,
     hit_at,
     mean_metrics,
     precision_at,
@@ -30,6 +33,21 @@ def test_hit_at():
 def test_precision_divides_by_k_even_when_fewer_came_back():
     assert precision_at(RANKED, RELEVANT, 5) == pytest.approx(2 / 5)
     assert precision_at(["a"], RELEVANT, 5) == pytest.approx(1 / 5)
+
+
+def test_capped_precision_reaches_one_for_small_problems():
+    assert capped_precision_at(["a", "b", "x"], {"a", "b"}, 5) == 1.0
+    assert capped_precision_at(RANKED, RELEVANT, 5) == pytest.approx(2 / 4)
+
+
+def test_precision_ceiling():
+    qs = [{"relevant_ids": list("abcdef")}, {"relevant_ids": ["a", "b"]}, {"relevant_ids": []}]
+    assert precision_ceiling(qs) == pytest.approx((1.0 + 0.4) / 2)
+
+
+def test_cutoff_check():
+    c = cutoff_check([0.9, 0.7, 0.5], [0.6, 0.4])
+    assert c == {"cutoff": 0.6, "answerable_above": 2, "answerable_total": 3}
 
 
 def test_recall_at():
