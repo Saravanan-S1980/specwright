@@ -214,6 +214,7 @@ def main() -> None:
             # Flipped to "audited" by hand once the audit is done and agreement is acceptable.
             "status": qrels.get("status", "pending_human_audit"),
         })
+        rejudged = False
         trace_offset = llm.TRACE_PATH.stat().st_size if llm.TRACE_PATH.exists() else 0
         for qid, ids in pools.items():
             done = qrels["questions"].get(qid)
@@ -221,6 +222,11 @@ def main() -> None:
                 continue  # already judged this exact pool
             print(f"judging {qid}: {len(ids)} items", flush=True)
             labels = judge_question(questions[qid], [by_id[i] for i in ids], args.model)
+            if not rejudged:
+                # New labels haven't been audited, so the old audit no longer covers the file.
+                rejudged = True
+                qrels["status"] = "pending_human_audit"
+                qrels.pop("audit", None)
             qrels["questions"][qid] = {"question": questions[qid],
                                        "labels": {i: labels[i] for i in ids}}
             save_qrels(qrels)  # after every question, so a crash loses at most one

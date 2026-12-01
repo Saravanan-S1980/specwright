@@ -104,7 +104,7 @@ A perfect retriever scores 0.891 on precision@5 here, because three problems hav
 
 #### Pooled labels (Session 15b)
 
-The rows above use the answer key as labels. These rows use **pooled labels**: every configuration's top 10 per question, judged 0/1/2 by the main model (`evals/datasets/retrieval_v1/qrels.json`, only 2 counts). They measure against different answers, so never compare them with the rows above. **The labels are pending a human audit** (`audit.md`), so treat these numbers as provisional.
+The rows above use the answer key as labels. These rows use **pooled labels**: every configuration's top 10 per question, judged 0/1/2 by the main model (`evals/datasets/retrieval_v1/qrels.json`, only 2 counts). They measure against different answers, so never compare them with the rows above. The labels passed a 30-row human audit (`audit.md`): 90% agreement on "is it a 2?", Cohen's kappa 0.706.
 
 `qa` chunking indexes each transcript answer with the question before it and leaves interviewer turns and turns under 4 words out of search (ADR 0017). A perfect retriever scores 0.879 on precision@5 with these labels.
 

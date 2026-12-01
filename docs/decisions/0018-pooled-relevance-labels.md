@@ -14,7 +14,7 @@ Labelling all 350 items for all 38 questions by hand is 13,300 judgments. That's
 
 **The judge** is the main model (`claude-sonnet-5-5`) with a rubric in `prompts/relevance_judge_v1.md`: 0 not relevant, 1 partly relevant, 2 clearly relevant, with a one-line reason. One call per question. Items are sorted by ID and carry no rank or mode, so the judge can't favour a system. Items are wrapped in escaped tags and the prompt treats them as untrusted data. Only label 2 counts as relevant.
 
-**A human audit** before the labels count as final. `audit.md` holds 30 judgments drawn with a fixed seed. The owner fills in a verdict per row, and `evals/audit_agreement.py` reports exact agreement, agreement on "is it a 2?", and Cohen's kappa. `qrels.json` carries `"status": "pending_human_audit"` until then.
+**A human audit** before the labels count as final. `audit.md` holds 30 judgments drawn with a fixed seed. The owner fills in a verdict per row, and `evals/audit_agreement.py` reports exact agreement, agreement on "is it a 2?", and Cohen's kappa. `qrels.json` carried `"status": "pending_human_audit"` until then. It's now `audited` (see below).
 
 **The gate stays at 0.85** on plain precision@5.
 

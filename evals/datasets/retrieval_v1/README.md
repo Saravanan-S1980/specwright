@@ -16,6 +16,6 @@ The answer-key labels above made correct results look wrong, so there's a second
 - `qrels.json`: for each question, the top 10 results from every configuration we measure (keyword, vector, hybrid, hybrid + `rerank-2.5`, hybrid + `rerank-3`, each with `plain` and `qa` chunking), de-duplicated and judged by the main model with `backend/app/prompts/relevance_judge_v1.md`. Each (question, item) pair has a label (0 not relevant, 1 partly, 2 clearly) and a one-line reason. Only 2 counts as relevant for precision@5. The judge saw items sorted by ID, never which mode returned them or at what rank. Built by `evals/label_relevance.py`.
 - `audit.md`: 30 judgments drawn at random (seed 1515) for a human to check. Fill in the last column, then run `python evals/audit_agreement.py`.
 
-**Status: pending human audit.** `qrels.json` carries `"status": "pending_human_audit"` until the audit is done. Treat numbers measured on these labels as provisional until then.
+**Status: audited** (2026-12-01). Agreement with the owner on "is it a 2?" was 90%, Cohen's kappa 0.706, recorded under `audit` in `qrels.json`. If any question is re-judged, `label_relevance.py` sets the status back to `pending_human_audit`.
 
 Never compare numbers across the two label sets. They measure against different answers.

@@ -4175,6 +4175,15 @@
     ]
   },
   "relevant_label": 2,
-  "status": "pending_human_audit",
-  "labelled_at": "2026-12-01"
+  "status": "audited",
+  "labelled_at": "2026-12-01",
+  "audit": {
+    "date": "2026-12-01",
+    "rows": 30,
+    "seed": 1515,
+    "exact_agreement": 0.733,
+    "relevant_agreement": 0.9,
+    "cohens_kappa": 0.706,
+    "sheet": "audit.md"
+  }
 }
