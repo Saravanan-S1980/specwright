@@ -8,7 +8,12 @@ It subclasses dict (project_id -> list of Evidence) so code that reads
 `EVIDENCE[project_id]` keeps working. Postgres replaces this later.
 """
 
-from app.schemas import Evidence, SourceType
+import threading
+
+from pydantic import BaseModel
+
+from app.agents.critic import Critique
+from app.schemas import Evidence, Problem, SourceType
 
 
 class DuplicateEvidenceError(ValueError):
@@ -146,3 +151,57 @@ def disambiguate_tickets(
     if not any(e.id in existing_ids for e in evidence):
         return evidence
     return [e.model_copy(update={"id": f"F{file_index:02d}:{e.id}"}) for e in evidence]
+
+
+class StoredProblem(BaseModel):
+    """A problem with a stable ID, so a person (or Claude) can say "define PR-3"."""
+
+    id: str
+    problem: Problem
+
+
+class ProblemStore:
+    """The latest problem list per project, with IDs PR-1, PR-2, ... in list order.
+
+    Why store it? `/synthesize` used to hand the list back and forget it. Features
+    point at problems by ID, so something has to remember which list those IDs
+    belong to. Running synthesize again replaces the list and starts the numbers
+    over, so IDs from an older list must not be reused (ADR 0024).
+
+    The critic's verdict for a problem is kept too. Define needs it for the RICE
+    confidence, and a second define call shouldn't pay for the same review twice.
+    """
+
+    def __init__(self) -> None:
+        self._lists: dict[str, list[StoredProblem]] = {}
+        self._critiques: dict[str, dict[str, Critique]] = {}
+        self._lock = threading.Lock()
+
+    def replace(self, project_id: str, problems: list[Problem]) -> list[StoredProblem]:
+        stored = [StoredProblem(id=f"PR-{n}", problem=p) for n, p in enumerate(problems, start=1)]
+        with self._lock:
+            self._lists[project_id] = stored
+            self._critiques[project_id] = {}  # verdicts belonged to the old list
+        return stored
+
+    def get(self, project_id: str) -> list[StoredProblem]:
+        with self._lock:
+            return list(self._lists.get(project_id, []))
+
+    def select(self, project_id: str, ids: list[str]) -> list[StoredProblem]:
+        """The stored problems named by `ids`, in list order. Raises KeyError naming the unknown ones."""
+        stored = self.get(project_id)
+        known = {s.id for s in stored}
+        unknown = [i for i in dict.fromkeys(ids) if i not in known]
+        if unknown:
+            raise KeyError(unknown)
+        wanted = set(ids)
+        return [s for s in stored if s.id in wanted]
+
+    def critiques(self, project_id: str) -> dict[str, Critique]:
+        with self._lock:
+            return dict(self._critiques.get(project_id, {}))
+
+    def save_critiques(self, project_id: str, critiques: dict[str, Critique]) -> None:
+        with self._lock:
+            self._critiques.setdefault(project_id, {}).update(critiques)

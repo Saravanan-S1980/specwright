@@ -62,6 +62,14 @@ class Settings:
     # Opus 5.5 can't switch thinking off, so effort is the only dial. Its default is medium.
     critic_effort: str = os.getenv("SPECWRIGHT_CRITIC_EFFORT", "medium")
 
+    # The define stage (Session 19, ADR 0024). It writes with the main model, per ADR 0006,
+    # and the feature critic reviews with the deep model. Prompts are named define_vN.md
+    # and feature_critic_vN.md in app/prompts/.
+    define_prompt: str = os.getenv("SPECWRIGHT_DEFINE_PROMPT", "define_v1")
+    feature_critic_prompt: str = os.getenv("SPECWRIGHT_FEATURE_CRITIC_PROMPT", "feature_critic_v1")
+    # The most problems one define call accepts. Each costs a few cents on Opus and Sonnet.
+    define_max_problems: int = int(os.getenv("SPECWRIGHT_DEFINE_MAX_PROBLEMS", "20"))
+
 
 # USD per million tokens, (input, output). Prices live here so cost tracking in
 # llm.py and the evals read one table. Update it when Anthropic changes prices.

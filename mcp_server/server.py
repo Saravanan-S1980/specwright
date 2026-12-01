@@ -10,6 +10,8 @@ calls the same backend functions the FastAPI routes call.
   load_text           load pasted text (an interview, SOP, tickets...) as evidence
   load_dataset        load one of the golden datasets as evidence
   search_evidence     ask a question, get the matching evidence items back, cited by ID
+  find_problems       find the problems in the loaded evidence and give each an ID (PR-1, ...)
+  define_features     turn chosen problems into features with stories, criteria and RICE
 
 Run it:  python -m mcp_server.server   (talks over stdin/stdout, "stdio")
 """
@@ -39,8 +41,9 @@ from app.ingest.tickets import TicketParseError, parse_tickets_csv
 from app.llm import StructuredOutputError
 from app.retrieval.projects import ProjectSearch, SearchUnavailableError, UnknownProjectError
 from app.schemas import SourceType
+from app.stages.define import NoProblemsError, UnknownProblemError, define_for_project
 from app.stages.synthesize import synthesize
-from app.store import EvidenceStore
+from app.store import EvidenceStore, ProblemStore
 
 # Why stderr? Over stdio, stdout carries the protocol messages. One stray
 # print() to stdout would corrupt the conversation with the client.
@@ -55,6 +58,7 @@ mcp = FastMCP("specwright")
 PROJECT = "claude"
 EVIDENCE = EvidenceStore()
 SEARCH = ProjectSearch(EVIDENCE)
+PROBLEMS = ProblemStore()  # what find_problems found, with IDs that define_features takes
 MAX_RESULTS = 50
 
 
@@ -200,6 +204,52 @@ def search_evidence(query: str, k: int = 10) -> dict:
             for rank, h in enumerate(hits, start=1)
         ],
     }
+
+
+@mcp.tool()
+def find_problems() -> dict:
+    """Find the user problems in the loaded evidence and give each an ID (PR-1, PR-2, ...).
+
+    Call it after load_text or load_dataset, then pick IDs for define_features. Running it
+    again replaces the list and numbers it from PR-1, so use the newest IDs. Problems come
+    back most evidence first. This calls the model once and takes up to a minute.
+    """
+    evidence = EVIDENCE.get(PROJECT)
+    if not evidence:
+        raise ValueError("No evidence is loaded. Call load_text or load_dataset first.")
+    try:
+        result = synthesize(evidence)
+    except StructuredOutputError as exc:
+        raise RuntimeError(f"The model didn't return a valid problem list: {exc}") from exc
+    stored = PROBLEMS.replace(PROJECT, result.problems)
+    return {"problems": [{"id": s.id, **s.problem.model_dump(mode="json")} for s in stored]}
+
+
+@mcp.tool()
+def define_features(problem_ids: list[str]) -> dict:
+    """Turn the chosen problems into features: user stories, Given/When/Then criteria, edge cases, RICE.
+
+    problem_ids: IDs from find_problems, e.g. ["PR-1", "PR-4"] (up to 20).
+    Each problem is reviewed by a critic first, written up, and the feature is reviewed again.
+    A problem the critic drops comes back under "skipped". Reach, impact and confidence in the
+    RICE score are computed. Effort is empty: it is yours to fill in. Every story cites evidence
+    IDs. This takes a minute or two per call and costs a few cents per problem.
+    """
+    evidence = EVIDENCE.get(PROJECT)
+    if not evidence:
+        raise ValueError("No evidence is loaded. Call load_text or load_dataset first.")
+
+    def search(query: str, k: int):
+        return SEARCH.search(PROJECT, query, k)
+
+    try:
+        result = define_for_project(PROBLEMS, PROJECT, problem_ids, evidence, search)
+    except NoProblemsError as exc:
+        raise ValueError("No problems yet. Call find_problems first.") from exc
+    except UnknownProblemError as exc:
+        raise ValueError(str(exc)) from exc
+    # Leave out the feature critic's step-by-step trajectory: it is long and Claude doesn't need it.
+    return result.model_dump(mode="json", exclude={"features": {"__all__": {"review": {"steps"}}}})
 
 
 if __name__ == "__main__":

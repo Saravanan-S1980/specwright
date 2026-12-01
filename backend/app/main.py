@@ -27,17 +27,21 @@ from app.ingest.router import SUPPORTED_EXTENSIONS, _ext
 from app.ingest.spreadsheet import OLD_XLS_MESSAGE
 from app.llm import StructuredOutputError
 from app.retrieval.projects import ProjectSearch, SearchUnavailableError, UnknownProjectError
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.schemas import Evidence, ProblemList, SearchResponse, SearchResult, SourceType
 from app.stages.classify import classify
+from app.stages.define import FeatureResult, NoProblemsError, UnknownProblemError, define_for_project
 from app.stages.synthesize import synthesize
-from app.store import EvidenceStore
+from app.store import EvidenceStore, ProblemStore, StoredProblem
 
 app = FastAPI(title="Specwright", version="0.1.0")
 
 # project_id -> evidence list, plus the per-project file counter. Lost on restart.
 EVIDENCE = EvidenceStore()
+
+# The latest problem list per project, with IDs (PR-1, PR-2, ...). Features point at these.
+PROBLEMS = ProblemStore()
 
 # One search index per project, built from EVIDENCE. Nothing calls Voyage until
 # the first upload, so the app starts without a key.
@@ -221,10 +225,49 @@ def synthesize_project(project_id: str) -> ProblemList:
     if not evidence:
         raise HTTPException(404, "No evidence for this project. Upload a file first.")
     try:
-        return synthesize(evidence)
+        result = synthesize(evidence)
     except StructuredOutputError as exc:
         # 502: an upstream service (the model) gave us something unusable.
         raise HTTPException(502, f"The model didn't return a valid problem list: {exc}") from exc
+    # Remember the list so features can point at its problems by ID. This replaces
+    # the previous list: PR-1 now means the first problem of this run (ADR 0024).
+    PROBLEMS.replace(project_id, result.problems)
+    return result
+
+
+@app.get("/projects/{project_id}/problems")
+def list_problems(project_id: str) -> list[StoredProblem]:
+    """The problems from the last synthesize, each with the ID that POST /features takes."""
+    return PROBLEMS.get(project_id)
+
+
+class DefineRequest(BaseModel):
+    problem_ids: list[str] = Field(min_length=1, description="IDs from GET /problems, e.g. ['PR-1', 'PR-4']")
+
+
+@app.post("/projects/{project_id}/features")
+async def define_project_features(project_id: str, body: DefineRequest) -> FeatureResult:
+    """Turn the selected problems into features: stories, acceptance criteria, edge cases, RICE.
+
+    Each problem is reviewed by the critic first (Opus), then written up (Sonnet), then the
+    feature is reviewed (Opus). It takes a minute or two and costs a few cents per problem.
+    A problem the critic drops comes back in `skipped`. Effort in `rice` is left for you to fill in.
+    """
+    evidence = EVIDENCE.get(project_id)
+    if not evidence:
+        raise HTTPException(404, "No evidence for this project. Upload a file first.")
+
+    def search(query: str, k: int):
+        return SEARCH.search(project_id, query, k)
+
+    try:
+        return await asyncio.to_thread(define_for_project, PROBLEMS, project_id, body.problem_ids, evidence, search)
+    except NoProblemsError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except UnknownProblemError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except ValueError as exc:  # too many problems at once
+        raise HTTPException(422, str(exc)) from exc
 
 
 @app.post("/projects/{project_id}/critique")
