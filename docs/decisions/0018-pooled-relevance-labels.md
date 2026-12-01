@@ -51,7 +51,7 @@ What's left is real search failure, not labelling:
 
 ## Human audit
 
-The owner labelled the 30 audit rows blind to the judge's labels, then corrected five verdicts that had been entered against the wrong reading of the rubric.
+The owner labelled the 30 audit rows blind to the judge's labels, then corrected four verdicts after a second read against the rubric.
 
 | | Result |
 | --- | --- |
