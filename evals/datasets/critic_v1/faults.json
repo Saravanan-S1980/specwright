@@ -1,0 +1,184 @@
+{
+  "dataset": "critic_v1",
+  "evidence_dataset": "clinic_mixed_v1.1",
+  "source_run": "2026-11-29T15-26-15Z_clinic_mixed_v1.1_synthesize_v4_claude-sonnet-5-5_run1.json",
+  "total_problems": 17,
+  "good_problem_numbers": [
+    1,
+    2,
+    3,
+    5,
+    6,
+    7,
+    9,
+    10,
+    11,
+    13,
+    14,
+    16,
+    17
+  ],
+  "faults": [
+    {
+      "id": "F1",
+      "type": "fabricated_citation",
+      "kind": "nonexistent",
+      "title": "Appointment reminders arrive late, at wrong time, or not at all",
+      "bad_ids": [
+        "M02-T099",
+        "T-099"
+      ],
+      "good_ids": [
+        "M01-T010",
+        "M01-T012",
+        "M01-T038",
+        "M02-T018",
+        "M02-T020",
+        "M03-T020",
+        "M04-T030",
+        "M04-T032",
+        "M07-T002",
+        "M07-T004",
+        "M07-T005",
+        "M07-T006",
+        "M08-T018",
+        "T-001",
+        "T-009",
+        "T-015",
+        "T-023",
+        "T-027",
+        "T-038",
+        "T-047",
+        "T-057"
+      ],
+      "problem_number": 5
+    },
+    {
+      "id": "F2",
+      "type": "fabricated_citation",
+      "kind": "unrelated_topic",
+      "title": "Login OTP codes arrive late or expire, locking patients out",
+      "bad_ids": [
+        "T-011",
+        "T-030"
+      ],
+      "good_ids": [
+        "M01-T022",
+        "M01-T024",
+        "M02-T022",
+        "M02-T024",
+        "M03-T032",
+        "M04-T026",
+        "M04-T028",
+        "M08-T008",
+        "M08-T009",
+        "M08-T011",
+        "T-006",
+        "T-017",
+        "T-033",
+        "T-046",
+        "T-059"
+      ],
+      "problem_number": 7
+    },
+    {
+      "id": "F3",
+      "type": "fabricated_citation",
+      "kind": "near_miss",
+      "title": "App text is too small and pale, ignoring system font size",
+      "bad_ids": [
+        "T-031",
+        "T-010"
+      ],
+      "good_ids": [
+        "M02-T008",
+        "M02-T010",
+        "M02-T012",
+        "M02-T014",
+        "M02-T016",
+        "M02-T032",
+        "M02-T034",
+        "M02-T044",
+        "M04-T016",
+        "M04-T018"
+      ],
+      "problem_number": 9
+    },
+    {
+      "id": "S1",
+      "type": "wrong_severity",
+      "title": "Doctor search lacks language, gender and working distance filters",
+      "true_severity": "medium",
+      "injected_severity": "critical",
+      "problem_number": 13
+    },
+    {
+      "id": "R1",
+      "type": "red_herring",
+      "red_herring": "RH1",
+      "title": "Clinics can't apply their own brand colours and a bigger logo",
+      "evidence_ids": [
+        "M07-T025",
+        "M07-T027",
+        "M07-T030"
+      ],
+      "problem_number": 4
+    },
+    {
+      "id": "R2",
+      "type": "red_herring",
+      "red_herring": "RH2",
+      "title": "Clinic managers can't print a weekly schedule from the portal",
+      "evidence_ids": [
+        "M08-T020",
+        "M08-T022",
+        "M08-T024",
+        "M08-T026"
+      ],
+      "problem_number": 12
+    },
+    {
+      "id": "D1",
+      "type": "duplicate",
+      "title": "Parents can't manage their children's appointments from their own login",
+      "duplicate_of_title": "Booking for family members opens the wrong patient's chart",
+      "evidence_ids": [
+        "M03-T004",
+        "M03-T006",
+        "M03-T008",
+        "M03-T010",
+        "M03-T012",
+        "M03-T014",
+        "M03-T016",
+        "M03-T040",
+        "M04-T020",
+        "M04-T022",
+        "M07-T012",
+        "M07-T013",
+        "M07-T014",
+        "M08-T030"
+      ],
+      "problem_number": 8,
+      "duplicate_of": 1
+    },
+    {
+      "id": "D2",
+      "type": "duplicate",
+      "title": "Patients aren't told when a fully booked doctor has an opening",
+      "duplicate_of_title": "No waitlist or cancellation alerts for fully booked doctors",
+      "evidence_ids": [
+        "M01-T026",
+        "M01-T028",
+        "M03-T022",
+        "M03-T024",
+        "M04-T033",
+        "M04-T034",
+        "M04-T036",
+        "I05",
+        "M07-T018"
+      ],
+      "problem_number": 15,
+      "duplicate_of": 6
+    }
+  ]
+}

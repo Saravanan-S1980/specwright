@@ -38,6 +38,7 @@ backend/app/
   schemas.py     Pydantic models: Evidence, Problem, ProblemList
   ingest/        one parser per input type; intake.py stores an upload (shared by API and MCP)
   stages/        one module per pipeline stage (synthesize.py, define.py, ...)
+  agents/        agents that run a tool loop (critic.py): Claude picks tools, our code runs them
   prompts/       versioned prompt files, e.g. synthesize_v1.md
   retrieval/     search: chunks, embed (the only Voyage caller), keyword, index, projects, duplicates
   llm.py         the only place that calls the Anthropic API

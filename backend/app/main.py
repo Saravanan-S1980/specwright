@@ -16,6 +16,7 @@ import asyncio
 
 from fastapi import BackgroundTasks, FastAPI, Form, HTTPException, Query, UploadFile
 
+from app.agents.critic import Critique, critique_problems
 from app.config import settings
 from app.ingest.intake import (
     CONFLICT_ERRORS, PARSE_ERRORS, NoEvidenceError, commit_upload, parse_upload, reject_repeat, reparse_upload,
@@ -224,6 +225,26 @@ def synthesize_project(project_id: str) -> ProblemList:
     except StructuredOutputError as exc:
         # 502: an upstream service (the model) gave us something unusable.
         raise HTTPException(502, f"The model didn't return a valid problem list: {exc}") from exc
+
+
+@app.post("/projects/{project_id}/critique")
+async def critique_project(project_id: str, problem_list: ProblemList) -> list[Critique]:
+    """Run the critic agent on every problem in `problem_list` (what /synthesize returned).
+
+    Each Critique has the verdict and `steps`: the full trajectory of tool calls the
+    critic made, so a human can see why it decided what it decided. This calls the
+    deep model several times per problem, so it takes a minute or two and costs
+    cents to dollars. The run stops spending at SPECWRIGHT_CRITIC_MAX_COST (ADR 0023).
+    """
+    evidence = EVIDENCE.get(project_id)
+    if not evidence:
+        raise HTTPException(404, "No evidence for this project. Upload a file first.")
+
+    def search(query: str, k: int):
+        return SEARCH.search(project_id, query, k)  # the same index GET /search uses
+
+    # The loop makes blocking API calls, so it runs in a worker thread (see the module docstring).
+    return await asyncio.to_thread(critique_problems, problem_list.problems, evidence, search)
 
 
 @app.get("/projects/{project_id}/search")

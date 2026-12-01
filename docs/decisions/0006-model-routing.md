@@ -55,3 +55,15 @@ The API route and the MCP server still called `synthesize()` with its built-in d
 - `backend/tests/test_prompt_config.py` points the config at a non-default prompt and checks that the API route, the MCP server and the eval runner all send that prompt to the model. A hard-coded prompt name in any entry point fails it.
 
 Trade-off: changing the default changes what every caller gets, so old eval numbers stay reproducible only because the prompt files are frozen and `--prompt` still picks any of them.
+
+## Update: the critic runs on Opus (Session 18)
+Opus was reserved for critique, and the critic exists now (ADR 0023). We ran the same eval on both models, three runs each, on 17 problems with 8 injected faults:
+
+| | Opus 5.5 | Sonnet 5.5 |
+| --- | --- | --- |
+| Faults caught (of 8) | 8.0 (8 to 8) | 8.0 (8 to 8) |
+| Good problems wrongly dropped | 0 | 0 |
+| Real citations removed from untouched problems | 3.7 (2 to 7) | 27.3 (23 to 31) |
+| Cost per run | $0.945 | $0.411 |
+
+The rule says to move a stage to a cheaper model only when an eval shows no meaningful drop. Both models catch every planted fault, but Sonnet takes about 7 times as many real citations off problems nobody tampered with. That is a drop, so the critic stays on Opus. The caveat is in ADR 0023: I read a sample of the removed items and have no labels for the rest.

@@ -49,6 +49,19 @@ class Settings:
     # of an existing one. Chosen from the clinic datasets, see ADR 0021.
     duplicate_threshold: float = float(os.getenv("SPECWRIGHT_DUPLICATE_THRESHOLD", "0.93"))
 
+    # The critic agent (Session 18, ADR 0023). It runs on the deep model, per ADR 0006.
+    # Prompt files are named critic_vN.md in app/prompts/.
+    critic_prompt: str = os.getenv("SPECWRIGHT_CRITIC_PROMPT", "critic_v1")
+    # A "step" is one model call. The last step may only call `verdict`.
+    critic_max_steps: int = int(os.getenv("SPECWRIGHT_CRITIC_MAX_STEPS", "6"))
+    # Hard stop for one critique run (every problem in the list), in US dollars.
+    # Checked before each model call, so a run can overshoot by one step per worker.
+    critic_max_cost_usd: float = float(os.getenv("SPECWRIGHT_CRITIC_MAX_COST", "4.00"))
+    # Problems are reviewed in parallel. Each problem's loop is independent.
+    critic_workers: int = int(os.getenv("SPECWRIGHT_CRITIC_WORKERS", "4"))
+    # Opus 5.5 can't switch thinking off, so effort is the only dial. Its default is medium.
+    critic_effort: str = os.getenv("SPECWRIGHT_CRITIC_EFFORT", "medium")
+
 
 # USD per million tokens, (input, output). Prices live here so cost tracking in
 # llm.py and the evals read one table. Update it when Anthropic changes prices.

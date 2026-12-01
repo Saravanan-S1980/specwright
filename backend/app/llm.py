@@ -86,11 +86,14 @@ def _tool_name(output_model: type[BaseModel]) -> str:
     return f"submit_{output_model.__name__.lower()}"
 
 
-def _write_trace(record: dict[str, Any]) -> None:
+def write_trace(record: dict[str, Any], path: Path | None = None) -> None:
+    """Append one JSON line to the trace file (`traces/calls.jsonl` unless `path` says otherwise)."""
     # A trace failure should never break the pipeline, so we only log it.
+    # TRACE_PATH is read here, not in the signature, so tests can point it elsewhere.
+    path = path or TRACE_PATH
     try:
-        TRACE_PATH.parent.mkdir(parents=True, exist_ok=True)
-        with TRACE_PATH.open("a", encoding="utf-8") as f:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a", encoding="utf-8") as f:
             f.write(json.dumps(record) + "\n")
     except OSError as exc:
         logger.warning("could not write trace: %s", exc)
@@ -127,7 +130,7 @@ def call_structured(model: str, system: str, user: str, output_model: type[T]) -
         )
         latency_ms = round((time.perf_counter() - start) * 1000)
 
-        _write_trace({
+        write_trace({
             "ts": time.time(),
             "model": model,
             "output_model": output_model.__name__,
@@ -224,7 +227,7 @@ def call_text_with_document(model: str, system: str, document: str, question: st
         cache_read_tokens=getattr(usage, "cache_read_input_tokens", 0) or 0,
         cache_write_tokens=getattr(usage, "cache_creation_input_tokens", 0) or 0,
     )
-    _write_trace({
+    write_trace({
         "ts": time.time(),
         "model": model,
         "output_model": "text",
@@ -238,3 +241,80 @@ def call_text_with_document(model: str, system: str, document: str, question: st
         "stop_reason": response.stop_reason,
     })
     return result
+
+
+@dataclass
+class ToolTurn:
+    """One model turn in an agent loop: what Claude said, which tools it asked for, what it cost."""
+
+    content: list[Any]  # the raw blocks. The loop appends these to the history unchanged.
+    stop_reason: str | None
+    input_tokens: int
+    output_tokens: int
+    cache_read_tokens: int
+    cache_write_tokens: int
+    latency_ms: int
+
+    @property
+    def tool_calls(self) -> list[Any]:
+        return [b for b in self.content if b.type == "tool_use"]
+
+    @property
+    def text(self) -> str:
+        return "".join(b.text for b in self.content if b.type == "text").strip()
+
+    def cost(self, model: str) -> float:
+        return cost_usd(model, self.input_tokens, self.output_tokens,
+                        self.cache_read_tokens, self.cache_write_tokens)
+
+
+def call_with_tools(model: str, system: str, messages: list[dict[str, Any]],
+                    tools: list[dict[str, Any]], effort: str = "medium",
+                    max_tokens: int = 8000) -> ToolTurn:
+    """One turn of a tool-use loop. The caller owns the loop, the history and the tools.
+
+    `call_structured` uses one tool as an answer form. Here Claude picks among
+    several tools, our code runs the one it chose, and we call this again with
+    the result appended to `messages`. Claude decides when to stop.
+
+    tool_choice stays "auto": Sonnet 5.5 and Opus 5.5 reject a forced tool (ADR 0003).
+    Thinking is left on its default (adaptive). Opus 5.5 can't turn it off, so
+    `effort` is the only dial. The thinking blocks are in `content`, and the loop
+    sends them back untouched, which the API requires.
+    """
+    client = _get_client()
+    start = time.perf_counter()
+    response = client.messages.create(
+        model=model,
+        max_tokens=max_tokens,
+        system=system,
+        messages=messages,
+        tools=tools,
+        tool_choice={"type": "auto"},
+        output_config={"effort": effort},
+    )
+    latency_ms = round((time.perf_counter() - start) * 1000)
+    usage = response.usage
+    turn = ToolTurn(
+        content=list(response.content),
+        stop_reason=response.stop_reason,
+        input_tokens=usage.input_tokens,
+        output_tokens=usage.output_tokens,
+        cache_read_tokens=getattr(usage, "cache_read_input_tokens", 0) or 0,
+        cache_write_tokens=getattr(usage, "cache_creation_input_tokens", 0) or 0,
+        latency_ms=latency_ms,
+    )
+    write_trace({
+        "ts": time.time(),
+        "model": model,
+        "output_model": "tool_turn",
+        "attempt": 1,
+        "input_tokens": turn.input_tokens,
+        "output_tokens": turn.output_tokens,
+        "cache_read_tokens": turn.cache_read_tokens,
+        "cache_write_tokens": turn.cache_write_tokens,
+        "cost_usd": round(turn.cost(model), 6),
+        "latency_ms": latency_ms,
+        "stop_reason": turn.stop_reason,
+    })
+    return turn
