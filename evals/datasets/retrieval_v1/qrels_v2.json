@@ -5320,7 +5320,7 @@
     ]
   },
   "relevant_label": 2,
-  "status": "pending_human_audit",
+  "status": "audited",
   "compared_to": "qrels.json",
   "labelled_at": "2026-12-01",
   "changes_vs_v1": {
@@ -5331,5 +5331,21 @@
     "relevant_flipped": 18,
     "became_relevant": 7,
     "stopped_being_relevant": 11
+  },
+  "audit": {
+    "date": "2026-12-01",
+    "rows": 20,
+    "seed": 1520,
+    "exact_agreement": 0.6,
+    "relevant_agreement": 0.9,
+    "cohens_kappa": 0.608,
+    "sheet": "audit_v2.md",
+    "key": "audit_v2_key.json",
+    "rows_drawn_as": {
+      "new": 10,
+      "unchanged": 10,
+      "changed": 0
+    },
+    "caveat": "The 10 changed-or-new rows were all new pairs; no pair whose label moved from v1 was sampled, so the rubric v2 rule itself is untested by this audit. 20 rows is a small sample."
   }
 }

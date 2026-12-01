@@ -75,7 +75,25 @@ The caching saving is real and also small in dollars: the documents are short (a
 
 ## Human audit
 
-Pending. `qrels_v2.json` has `"status": "pending_human_audit"`. The v2 numbers above use unaudited labels.
+The owner labelled the 20 rows blind to the judge's labels, in two batches of 10.
+
+| | Result |
+| --- | --- |
+| Exact agreement (0, 1 or 2) | 60% (12 of 20) |
+| Agreement on "is it a 2?" | 90% (18 of 20) |
+| Cohen's kappa on "is it a 2?" | 0.608 |
+| By how the row was drawn, "is it a 2?" | new pairs 100% (10 rows), unchanged pairs 80% (10 rows) |
+
+Kappa is lower than v1's 0.706, and I'd read it as "still substantial, from a small sample". Two rows disagree on "is it a 2?", one each way:
+
+- **#1, M08-T008** ("Second, OTP. Support got 140 chats this month about codes."): judge 2, owner 0, for "What do users say about the verification code?". The judge counted a support volume figure as an answer. The owner didn't, because it says nothing users say.
+- **#16, D09-P011** (the requirements line on separate logins, shared records and proxy access): judge 0, owner 2, for "What problems do people have managing care for relatives?". The judge called it a scope list with no problem. This one is a genuine miss: it names the relative-management gaps. It's also unchanged from v1, so it's an old miss, not a v2 one.
+
+The other six exact disagreements are the same pattern: the owner gave 1 where the judge gave 0 (vague or off-topic items the owner thought were partly relevant). The judge is a little stricter at the bottom of the scale, and that doesn't move precision@5, which only counts 2.
+
+**What this audit does not show.** The sample was meant to over-sample labels that changed from v1 or are new. All 10 of those rows turned out to be new pairs; none was a pair whose label moved. Of the 285 new pairs against 59 changed ones, a random draw of 10 can miss the changed group (about 1 in 7 odds). So the rubric v2 rule ("answer from the point of view of the person the question asks about") hasn't been checked directly: no sampled row tests it. The labels are marked `audited` on the strength of 90% agreement, with that caveat recorded in `qrels_v2.json`. A top-up audit of 8 to 10 rows from the 59 changed pairs would close the gap.
+
+Net effect on the results: two labels in 20 are wrong in a way that matters. I haven't re-scored with them corrected, because a 20-row audit can't tell us which other labels are wrong, and fixing only the two we saw would flatter the numbers.
 
 ## Alternatives considered
 
