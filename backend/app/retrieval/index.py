@@ -71,34 +71,81 @@ def reciprocal_rank_fusion(rankings: list[list[int]], k: int = RRF_K) -> list[tu
     return sorted(fused.items(), key=lambda pair: -pair[1])
 
 
+@dataclass
+class Segment:
+    """A batch of evidence that has been chunked, contextualized and embedded.
+
+    Building one is the slow part (model calls, Voyage). Attaching it to an index
+    is fast. Keeping the two apart lets the product build a new file's segment
+    without holding up searches or deletes. See docs/decisions/0020-search-in-the-product.md.
+    """
+
+    evidence: list[Evidence]
+    chunks: list[Chunk]  # evidence_index counts from the start of `evidence`
+    vectors: np.ndarray  # one normalised row per chunk
+
+
 class EvidenceIndex:
     def __init__(self, evidence: list[Evidence], embedder: Embedder,
                  chunking: Chunking = Chunking.qa, contextualizer: Contextualizer | None = None):
-        self.evidence = list(evidence)
         self.embedder = embedder
         self.chunking = Chunking(chunking)
-        # Every ranking below works on positions in self.chunks, and maps back
-        # to self.evidence only at the end.
-        self.chunks = make_chunks(self.evidence, self.chunking)
         if self.chunking is Chunking.contextual:
             # Created here (not as a default argument) so the plain and qa
             # modes never need an Anthropic key.
             self.contextualizer = contextualizer or Contextualizer()
-            self.chunks = self._add_context(self.chunks)
-        texts = [c.text for c in self.chunks]
-        self.keyword = KeywordIndex(texts)
-        vectors = embedder.embed(texts, input_type="document")
-        # Normalise once, so cosine similarity is a plain dot product later.
-        self.vectors = _normalise(vectors) if len(texts) else vectors
+        # Every ranking below works on positions in self.chunks, and maps back
+        # to self.evidence only at the end.
+        self.evidence: list[Evidence] = []
+        self.chunks: list[Chunk] = []
+        self.vectors = np.zeros((0, 0), dtype=np.float32)
+        self.keyword = KeywordIndex([])
+        if evidence:
+            self.attach(self.prepare(evidence))
 
-    def _add_context(self, chunks: list[Chunk]) -> list[Chunk]:
-        contexts = self.contextualizer.contexts(self.evidence, chunks)
-        return [Chunk(c.evidence_index, with_context(ctx, c.text)) for c, ctx in zip(chunks, contexts)]
+    def prepare(self, evidence: list[Evidence]) -> Segment:
+        """Chunk, contextualize and embed some evidence. Slow, and changes nothing here."""
+        evidence = list(evidence)
+        chunks = make_chunks(evidence, self.chunking)
+        if self.chunking is Chunking.contextual:
+            contexts = self.contextualizer.contexts(evidence, chunks)
+            chunks = [Chunk(c.evidence_index, with_context(ctx, c.text)) for c, ctx in zip(chunks, contexts)]
+        vectors = self.embedder.embed([c.text for c in chunks], input_type="document")
+        # Normalise once, so cosine similarity is a plain dot product later.
+        return Segment(evidence, chunks, normalise(vectors) if len(chunks) else vectors)
+
+    def attach(self, segment: Segment) -> None:
+        """Add a prepared segment to the index. Fast: no model or network calls."""
+        offset = len(self.evidence)
+        self.evidence += segment.evidence
+        self.chunks += [Chunk(c.evidence_index + offset, c.text) for c in segment.chunks]
+        if len(segment.chunks):
+            self.vectors = (segment.vectors if self.vectors.size == 0
+                            else np.vstack([self.vectors, segment.vectors]))
+        self._rebuild_keyword()
+
+    def remove(self, ids: set[str]) -> None:
+        """Drop evidence by ID, with its chunks and vectors. Fast."""
+        keep = [i for i, e in enumerate(self.evidence) if e.id not in ids]
+        if len(keep) == len(self.evidence):
+            return
+        new_position = {old: new for new, old in enumerate(keep)}
+        kept_chunks = [n for n, c in enumerate(self.chunks) if c.evidence_index in new_position]
+        self.vectors = self.vectors[kept_chunks] if kept_chunks else np.zeros((0, 0), dtype=np.float32)
+        self.chunks = [Chunk(new_position[self.chunks[n].evidence_index], self.chunks[n].text)
+                       for n in kept_chunks]
+        self.evidence = [self.evidence[i] for i in keep]
+        self._rebuild_keyword()
+
+    def _rebuild_keyword(self) -> None:
+        # BM25 scores depend on the whole corpus (how rare a word is), so it is
+        # rebuilt from all chunk texts. In-memory and fast at this size.
+        self.keyword = KeywordIndex([c.text for c in self.chunks])
 
     def _vector_ranking(self, query: str, k: int) -> list[tuple[int, float]]:
         if not self.chunks:
             return []
-        q = _normalise(self.embedder.embed([query], input_type="query"))[0]
+        q = normalise(self.embedder.embed([query], input_type="query"))[0]
         sims = self.vectors @ q
         top = np.argsort(-sims)[:k]
         return [(int(i), float(sims[i])) for i in top]
@@ -125,6 +172,6 @@ class EvidenceIndex:
         return [Hit(self.evidence[self.chunks[i].evidence_index], score) for i, score in ranked]
 
 
-def _normalise(vectors: np.ndarray) -> np.ndarray:
+def normalise(vectors: np.ndarray) -> np.ndarray:
     norms = np.linalg.norm(vectors, axis=1, keepdims=True)
     return vectors / np.where(norms == 0, 1.0, norms)

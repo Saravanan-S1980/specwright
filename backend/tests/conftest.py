@@ -1,0 +1,35 @@
+"""Keep every test offline.
+
+The app wires a real search index (Voyage embeddings, Haiku context lines) into
+every upload. Without this fixture, any test that uploads a file would call the
+real services whenever a key is set, and fail without one. So each test gets a
+search index backed by the fakes in tests/fakes.py.
+"""
+
+import pytest
+
+from app import main
+from app.retrieval.contextualize import Contextualizer
+from app.retrieval.embed import Embedder
+from app.retrieval.projects import ProjectSearch
+from tests.fakes import FakeVoyage, fake_context_call
+
+
+@pytest.fixture
+def fake_voyage() -> FakeVoyage:
+    return FakeVoyage()
+
+
+@pytest.fixture(autouse=True)
+def offline_search(monkeypatch, fake_voyage) -> ProjectSearch:
+    """Replace the app's search index with one that uses the fakes. Returned so tests can inspect it."""
+    search = ProjectSearch(
+        main.EVIDENCE,
+        embedder_factory=lambda: Embedder(model="test-embed", rerank_model="test-rerank",
+                                          cache_dir=None, client=fake_voyage),
+        contextualizer_factory=lambda: Contextualizer(model="test", cache_dir=None,
+                                                      call=fake_context_call),
+        chunking="contextual", mode="hybrid_rerank", duplicate_threshold=0.9,
+    )
+    monkeypatch.setattr(main, "SEARCH", search)
+    return search

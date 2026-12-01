@@ -5,9 +5,6 @@ share words get similar vectors. That's crude, but it behaves like a real
 embedding model in the one way these tests need: overlap means similarity.
 """
 
-import zlib
-from types import SimpleNamespace
-
 import numpy as np
 import pytest
 
@@ -16,35 +13,7 @@ from app.retrieval.embed import Embedder, batches
 from app.retrieval.index import EvidenceIndex, Mode, reciprocal_rank_fusion
 from app.retrieval.keyword import KeywordIndex, tokenize
 from app.schemas import Evidence, SourceType
-
-DIM = 64
-
-
-class FakeVoyage:
-    def __init__(self):
-        self.embed_calls: list[list[str]] = []
-        self.rerank_calls: list[tuple[str, list[str]]] = []
-
-    def embed(self, texts, model, input_type):
-        self.embed_calls.append(list(texts))
-        vectors = []
-        for t in texts:
-            v = np.zeros(DIM)
-            for word in tokenize(t):
-                # crc32, not hash(): hash() changes every run, and a rare word collision made one test flaky
-                v[zlib.crc32(word.encode()) % DIM] += 1.0
-            vectors.append(v.tolist())
-        return SimpleNamespace(embeddings=vectors, total_tokens=sum(len(t.split()) for t in texts))
-
-    def rerank(self, query, documents, model, top_k=None):
-        # Score = share of query words found in the document. Best first.
-        self.rerank_calls.append((query, list(documents)))
-        q = set(tokenize(query))
-        scored = [(i, len(q & set(tokenize(d))) / max(len(q), 1)) for i, d in enumerate(documents)]
-        scored.sort(key=lambda p: -p[1])
-        results = [SimpleNamespace(index=i, relevance_score=s) for i, s in scored[:top_k]]
-        return SimpleNamespace(results=results, total_tokens=10 * len(documents))
-
+from tests.fakes import DIM, FakeVoyage
 
 def ev(id_: str, text: str) -> Evidence:
     return Evidence(id=id_, source_type=SourceType.ticket, text=text)
