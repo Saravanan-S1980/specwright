@@ -5334,7 +5334,7 @@
   },
   "audit": {
     "date": "2026-12-01",
-    "rows": 20,
+    "rows": 28,
     "seed": 1520,
     "exact_agreement": 0.6,
     "relevant_agreement": 0.9,
@@ -5346,6 +5346,34 @@
       "unchanged": 10,
       "changed": 0
     },
-    "caveat": "The 10 changed-or-new rows were all new pairs; no pair whose label moved from v1 was sampled, so the rubric v2 rule itself is untested by this audit. 20 rows is a small sample."
+    "first_sample": {
+      "rows": 20,
+      "seed": 1520,
+      "relevant_agreement": 0.9,
+      "cohens_kappa": 0.608,
+      "rows_drawn_as": {
+        "new": 10,
+        "unchanged": 10,
+        "changed": 0
+      }
+    },
+    "topup": {
+      "rows": 8,
+      "seed": 1521,
+      "drawn_as": "changed",
+      "sheet": "audit_v2_topup.md",
+      "key": "audit_v2_topup_key.json",
+      "exact_agreement": 0.75,
+      "relevant_agreement": 0.875,
+      "cohens_kappa": null,
+      "note": "Kappa is undefined here: the judge gave no 2 in these 8 rows."
+    },
+    "combined": {
+      "rows": 28,
+      "exact_agreement": 0.643,
+      "relevant_agreement": 0.893,
+      "cohens_kappa": 0.512
+    },
+    "caveat": "Kappa 0.512 over 28 rows is below the 0.6 bar used for v1, while raw agreement on \"is it a 2?\" is 89%. The judge and owner each gave 4 twos and overlapped on 2, so kappa is brittle at this size. The judge is stricter at the 2 boundary: it missed 2 of the owner's 4 twos."
   }
 }

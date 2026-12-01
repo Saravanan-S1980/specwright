@@ -91,9 +91,25 @@ Kappa is lower than v1's 0.706, and I'd read it as "still substantial, from a sm
 
 The other six exact disagreements are the same pattern: the owner gave 1 where the judge gave 0 (vague or off-topic items the owner thought were partly relevant). The judge is a little stricter at the bottom of the scale, and that doesn't move precision@5, which only counts 2.
 
-**What this audit does not show.** The sample was meant to over-sample labels that changed from v1 or are new. All 10 of those rows turned out to be new pairs; none was a pair whose label moved. Of the 285 new pairs against 59 changed ones, a random draw of 10 can miss the changed group (about 1 in 7 odds). So the rubric v2 rule ("answer from the point of view of the person the question asks about") hasn't been checked directly: no sampled row tests it. The labels are marked `audited` on the strength of 90% agreement, with that caveat recorded in `qrels_v2.json`. A top-up audit of 8 to 10 rows from the 59 changed pairs would close the gap.
+**What the first sample missed.** All 10 "changed or new" rows were new pairs, so no pair whose label moved from v1 was sampled. A random draw of 10 misses a group of 59 in 344 about one time in seven. So I drew a top-up.
 
-Net effect on the results: two labels in 20 are wrong in a way that matters. I haven't re-scored with them corrected, because a 20-row audit can't tell us which other labels are wrong, and fixing only the two we saw would flatter the numbers.
+**Top-up audit.** 8 pairs drawn at random from the 59 whose label changed from v1 (seed 1521), judge's label hidden again.
+
+| | Result |
+| --- | --- |
+| Exact agreement (0, 1 or 2) | 75% (6 of 8) |
+| Agreement on "is it a 2?" | 88% (7 of 8) |
+| Cohen's kappa on "is it a 2?" | undefined (the judge gave no 2 in these 8 rows) |
+
+One disagreement matters: **#5, M01-T008** ("I go back, the same slot is still showing as free, I try again, same error..." for "What happens when a doctor is fully booked?"). The judge gave 0 (v1 gave 1), the owner gave 2. So v2 moved this label further from the owner, not closer. The other exact disagreement, #6 (D09-P010, "Reminders name the person the visit is for", judge 0, owner 1), doesn't affect precision@5.
+
+Only one of the 8 pairs flipped on "is it a 2?": **#4, M04-T004** (a receptionist saying patients show a confirmation on their phone but nothing is in the system), v1 2, v2 1. The owner gave 1, so rubric v2 got that one right. One example doesn't prove the point-of-view rule works. It does show it isn't broken.
+
+**Combined, 28 rows:** exact agreement 64%, agreement on "is it a 2?" 89% (25 of 28), **Cohen's kappa 0.512**. That is below the 0.6 bar I used to call v1 substantial, and I'm reporting it as it is. Two cautions about reading it. First, kappa is brittle here: the judge and the owner each gave four 2s across the 28 rows and agreed on only two of them, so one more or less disagreement moves it a lot. Second, the direction is consistent: the judge is stricter at the 2 boundary. It missed 2 of the owner's 4 twos (#16 in the first sample and #5 here) and gave one 2 the owner didn't (#1).
+
+What that means for the numbers: stricter labels lower precision@5 for every configuration equally, because all 15 are scored on the same labels, so the ranking of plain, qa and contextual should hold. The absolute values (0.764 and the others) are probably a little low. I haven't corrected the three labels, because fixing the ones I happened to sample would flatter the scores without telling us about the other 1,270.
+
+`qrels_v2.json` says `audited`, with these numbers and the caveat recorded. Whether kappa 0.512 is good enough to keep the status is your call, and so is whether to re-judge with a rubric tweak (for example, "a clear report of the problem in the question's area is a 2 even when the cause is unclear"). I'd not tweak the rubric just to move kappa.
 
 ## Alternatives considered
 
