@@ -25,6 +25,16 @@ class Settings:
     # for local runs. See docs/decisions/0002-api-key-variable.md.
     api_key: str | None = os.getenv("SPECWRIGHT_API_KEY") or os.getenv("ANTHROPIC_API_KEY")
 
+    # Retrieval (Voyage AI). The embedding model turns text into vectors; the
+    # reranker re-scores a shortlist by reading query and item together.
+    # See docs/decisions/0016-hybrid-retrieval.md for why these two.
+    voyage_api_key: str | None = os.getenv("VOYAGE_API_KEY")
+    embed_model: str = os.getenv("SPECWRIGHT_EMBED_MODEL", "voyage-4-lite")
+    rerank_model: str = os.getenv("SPECWRIGHT_RERANK_MODEL", "rerank-2.5")
+    # Embeddings are cached on disk so re-running an eval doesn't pay twice.
+    # Relative to where you run from, like traces/. Gitignored.
+    embed_cache_dir: str = os.getenv("SPECWRIGHT_EMBED_CACHE", ".cache/embeddings")
+
 
 # USD per million tokens, (input, output). Prices live here so cost tracking in
 # llm.py and the evals read one table. Update it when Anthropic changes prices.
@@ -33,6 +43,22 @@ PRICES: dict[str, tuple[float, float]] = {
     "claude-haiku-5-5": (0.10, 0.50),
     "claude-opus-5-5": (4.00, 20.00),
 }
+
+
+# Voyage prices, USD per million tokens. Voyage bills input tokens only.
+# Not checked against Voyage's pricing page (it was unreachable when this was
+# written, see ADR 0016), so treat costs computed from this as estimates.
+VOYAGE_PRICES: dict[str, float] = {
+    "voyage-4-lite": 0.02,
+    "voyage-3.5-lite": 0.02,
+    "rerank-2.5": 0.05,
+    "rerank-2.5-lite": 0.02,
+}
+
+
+def voyage_cost_usd(model: str, tokens: int) -> float:
+    """Dollar cost of Voyage tokens. Unknown model costs 0.0, like cost_usd."""
+    return tokens / 1e6 * VOYAGE_PRICES.get(model, 0.0)
 
 
 def cost_usd(model: str, input_tokens: int, output_tokens: int) -> float:

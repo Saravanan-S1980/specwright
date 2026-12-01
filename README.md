@@ -86,6 +86,22 @@ Run it with `python evals/run_classify_evals.py --runs 3` (add `--dataset doc_ty
 
 Run it with `python evals/run_evals.py` (add `--dataset clinic_tickets_v1` for the old data, `--prompt synthesize_v1` to pick a prompt, `--model claude-haiku-5-5` to pick a model, `--runs 3` to repeat and get mean and range). Run one eval at a time. Reports land in `evals/results/`.
 
+### Retrieval (search over evidence)
+
+Given a PM's question, return the evidence items that answer it. `backend/app/retrieval/` holds keyword search (BM25), vector search (Voyage embeddings, cosine similarity), hybrid (both merged with reciprocal rank fusion) and hybrid + rerank (Voyage reranker over the top 30). The eval asks 33 questions about the 11 planted problems in `clinic_mixed_v1.1`, plus 5 with no answer. Embedding model `voyage-4-lite`.
+
+| Mode | hit@5 | precision@5 (gate 0.85) | capped precision@5 | recall@20 | MRR | Latency median | Cost per 1,000 queries | Date |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| keyword (BM25) | 0.667 | 0.242 | 0.267 | 0.283 | 0.459 | 0.2 ms | $0 | 2026-12-01 |
+| vector | 0.879 | 0.527 | 0.554 | 0.584 | 0.726 | 268 ms | $0.0002 | 2026-12-01 |
+| hybrid | 0.848 | 0.400 | 0.442 | 0.495 | 0.703 | 268 ms | $0.0002 | 2026-12-01 |
+| **hybrid + `rerank-2.5` (kept)** | 0.909 | 0.564, **gate failed** | 0.606 | 0.554 | 0.829 | 394 ms | $0.042 | 2026-12-01 |
+| hybrid + `rerank-3` | 0.909 | 0.576, gate failed | 0.615 | 0.553 | 0.862 | 460 ms | price not known | 2026-12-01 |
+
+Run it with `python evals/run_retrieval_evals.py` (add `--rerank-model rerank-3` to compare). It needs `VOYAGE_API_KEY`. Embeddings are cached in `.cache/embeddings/`, so only the first run pays to embed the evidence. On Voyage's free tier (3 requests a minute) a run takes about 13 minutes.
+
+A perfect retriever scores 0.891 on precision@5 here, because three problems have fewer than 5 relevant items. Capped precision@5 divides by min(5, relevant), so perfect is 1.0. Most of the gap is the labels, not the search: the answer key lists which items prove a problem, not every item on the topic, so a requirements line like "A parent can book a visit for a child" counts as wrong for "Can a parent book a visit for their child?". Interviewer questions and short turns like "No." also take top-5 slots. See ADR 0016 for the full read-through and the next steps.
+
 ## Use Specwright from Claude (MCP server)
 
 **What MCP is.** The Model Context Protocol is a standard plug for AI tools. A client such as Claude Desktop or Claude Code asks a server "what tools do you have?", shows them to Claude, and runs one when Claude picks it. Think USB-C for tools: write the server once and every MCP client can use it.
@@ -139,6 +155,7 @@ Quit Claude Desktop from the system tray and reopen it. Then ask: "Use specwrigh
 cd backend
 pip install -e ".[dev]"
 export SPECWRIGHT_API_KEY=sk-ant-...
+export VOYAGE_API_KEY=pa-...   # only for retrieval and its eval
 pytest
 uvicorn app.main:app --reload
 ```
