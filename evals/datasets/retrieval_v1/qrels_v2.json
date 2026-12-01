@@ -1,0 +1,5335 @@
+{
+  "questions": {
+    "P1-Q1": {
+      "question": "Why do patients miss appointments?",
+      "labels": {
+        "D09-P004": {
+          "label": 0,
+          "reason": "Shared login privacy issue, not missed appointments"
+        },
+        "M01-T008": {
+          "label": 0,
+          "reason": "Booking error retry, not about missing appointments"
+        },
+        "M01-T010": {
+          "label": 2,
+          "reason": "SMS reminder arrived after appointment started"
+        },
+        "M01-T014": {
+          "label": 1,
+          "reason": "Shift conflicts and no reschedule; implies missing but vague"
+        },
+        "M02-T040": {
+          "label": 0,
+          "reason": "Patient phones to be squeezed in; unrelated"
+        },
+        "M04-T008": {
+          "label": 0,
+          "reason": "Duplicate booking from confirm errors"
+        },
+        "M04-T010": {
+          "label": 1,
+          "reason": "No reschedule in app; cancel and lose slot, indirect"
+        },
+        "M04-T014": {
+          "label": 0,
+          "reason": "Phone call volume, context unclear"
+        },
+        "M04-T015": {
+          "label": 0,
+          "reason": "Interviewer question about older patients"
+        },
+        "M04-T016": {
+          "label": 0,
+          "reason": "Older patients can't read screen; not about missing"
+        },
+        "M04-T020": {
+          "label": 0,
+          "reason": "Child booking records mix-up"
+        },
+        "M04-T022": {
+          "label": 0,
+          "reason": "Wrong chart near-misses"
+        },
+        "M04-T025": {
+          "label": 0,
+          "reason": "Interviewer question about login"
+        },
+        "M04-T026": {
+          "label": 0,
+          "reason": "Login code not arriving"
+        },
+        "M04-T030": {
+          "label": 2,
+          "reason": "Reminders not received or late cause no-shows"
+        },
+        "M04-T032": {
+          "label": 1,
+          "reason": "Receptionist doesn't know why patients no-show; empty chair"
+        },
+        "M04-T033": {
+          "label": 0,
+          "reason": "Interviewer question on waitlist"
+        },
+        "M04-T034": {
+          "label": 0,
+          "reason": "Cancellation waitlist paper list"
+        },
+        "M04-T037": {
+          "label": 0,
+          "reason": "Interviewer question on likes"
+        },
+        "M04-T038": {
+          "label": 0,
+          "reason": "What patients like"
+        },
+        "M07-T035": {
+          "label": 0,
+          "reason": "Cancel and lose slot; reschedule"
+        },
+        "M08-T002": {
+          "label": 1,
+          "reason": "Bookings not showing at desk; patients arrive without record"
+        },
+        "M08-T005": {
+          "label": 0,
+          "reason": "Double appointments"
+        },
+        "M08-T013": {
+          "label": 0,
+          "reason": "Cancel-and-lose-slot escalations"
+        },
+        "M08-T014": {
+          "label": 0,
+          "reason": "Threatened to leave clinic, context cancel-lose-slot"
+        },
+        "M08-T016": {
+          "label": 0,
+          "reason": "No app reschedule; admin workaround"
+        },
+        "M08-T026": {
+          "label": 0,
+          "reason": "Vague, unclear context"
+        },
+        "M08-T030": {
+          "label": 0,
+          "reason": "Parents booking for kids chart mix-ups"
+        },
+        "T-011": {
+          "label": 0,
+          "reason": "No availability, waitlist request"
+        },
+        "T-014": {
+          "label": 1,
+          "reason": "No reschedule option; patient busy, may lead to missing"
+        },
+        "T-015": {
+          "label": 2,
+          "reason": "Reminder arrived day after; patient missed appointment"
+        },
+        "T-017": {
+          "label": 0,
+          "reason": "Login code not arriving"
+        },
+        "T-019": {
+          "label": 0,
+          "reason": "Double booking"
+        },
+        "T-026": {
+          "label": 1,
+          "reason": "Booking not recorded; patient turned up, not a patient miss"
+        },
+        "T-040": {
+          "label": 0,
+          "reason": "Daughter booking wrong patient name"
+        },
+        "T-041": {
+          "label": 1,
+          "reason": "No reschedule, terse; indirect"
+        },
+        "T-044": {
+          "label": 1,
+          "reason": "Cancel and rebook lost slot; not a miss"
+        },
+        "T-047": {
+          "label": 2,
+          "reason": "Reminder with wrong day risks missed appointment"
+        },
+        "T-054": {
+          "label": 0,
+          "reason": "Doctor photo outdated"
+        }
+      }
+    },
+    "P1-Q2": {
+      "question": "Are our appointment reminders reaching people in time?",
+      "labels": {
+        "D09-P005": {
+          "label": 0,
+          "reason": "Family accounts requirement, not about reminder timing"
+        },
+        "D09-P010": {
+          "label": 0,
+          "reason": "Reminder names the person; not about timeliness"
+        },
+        "M01-T010": {
+          "label": 2,
+          "reason": "SMS reminder arrived two hours after appointment started"
+        },
+        "M01-T012": {
+          "label": 2,
+          "reason": "Stopped trusting reminders due to unreliability; uses own calendar"
+        },
+        "M01-T014": {
+          "label": 0,
+          "reason": "Rescheduling gap, not reminders"
+        },
+        "M01-T029": {
+          "label": 0,
+          "reason": "Interviewer question about booking for others"
+        },
+        "M01-T030": {
+          "label": 0,
+          "reason": "Only books for self; unrelated"
+        },
+        "M01-T038": {
+          "label": 2,
+          "reason": "Wants reminder to arrive when it says it will"
+        },
+        "M02-T017": {
+          "label": 1,
+          "reason": "Interviewer prompt about reminders, no content"
+        },
+        "M02-T018": {
+          "label": 2,
+          "reason": "Reminder came after the appointment"
+        },
+        "M02-T025": {
+          "label": 0,
+          "reason": "Interviewer question about changing appointments"
+        },
+        "M03-T017": {
+          "label": 1,
+          "reason": "Interviewer prompt about reminders, no content"
+        },
+        "M03-T018": {
+          "label": 1,
+          "reason": "Reminders don't say who for; not timing"
+        },
+        "M03-T019": {
+          "label": 1,
+          "reason": "Interviewer asks about on-time arrival, no evidence"
+        },
+        "M03-T020": {
+          "label": 2,
+          "reason": "Vaccination reminder came evening after; missed slot"
+        },
+        "M04-T019": {
+          "label": 0,
+          "reason": "Interviewer question about family bookings"
+        },
+        "M04-T020": {
+          "label": 0,
+          "reason": "Records show mum for child bookings; unrelated"
+        },
+        "M04-T029": {
+          "label": 1,
+          "reason": "Interviewer prompt about reminders, no content"
+        },
+        "M04-T030": {
+          "label": 2,
+          "reason": "Patients get reminders late or not at all; no-shows"
+        },
+        "M07-T002": {
+          "label": 2,
+          "reason": "Logs: one in five reminders sent over an hour late"
+        },
+        "M07-T005": {
+          "label": 2,
+          "reason": "Example: 10am appointment reminder at 11:40"
+        },
+        "M07-T006": {
+          "label": 1,
+          "reason": "Time zone formatting wrong-time reminders, different from lateness"
+        },
+        "M07-T040": {
+          "label": 0,
+          "reason": "Vague; bug write-up separate from reminders"
+        },
+        "M08-T017": {
+          "label": 1,
+          "reason": "Agenda item announcing reminders, no content"
+        },
+        "M08-T018": {
+          "label": 2,
+          "reason": "18 escalations, half about late reminders"
+        },
+        "T-001": {
+          "label": 2,
+          "reason": "SMS arrived 11:40 for 10am appointment"
+        },
+        "T-009": {
+          "label": 1,
+          "reason": "Reminder time mismatch, wrong time not lateness"
+        },
+        "T-015": {
+          "label": 2,
+          "reason": "Reminder arrived day after appointment; missed visit"
+        },
+        "T-027": {
+          "label": 2,
+          "reason": "Push notification arrived next morning"
+        },
+        "T-038": {
+          "label": 1,
+          "reason": "Time zone offset in reminders, wrong time rather than late delivery"
+        }
+      }
+    },
+    "P1-Q3": {
+      "question": "What goes wrong with SMS notifications before a visit?",
+      "labels": {
+        "D09-P003": {
+          "label": 0,
+          "reason": "Wrong chart opened in family accounts; not SMS"
+        },
+        "D09-P008": {
+          "label": 0,
+          "reason": "Booking profile selection prompt"
+        },
+        "D09-P009": {
+          "label": 0,
+          "reason": "Patient name on schedule"
+        },
+        "D09-P010": {
+          "label": 1,
+          "reason": "Reminders name the visit's person; requirement, not a failure"
+        },
+        "D09-P013": {
+          "label": 0,
+          "reason": "Parent booking for child"
+        },
+        "D10-P004": {
+          "label": 0,
+          "reason": "Front desk voicemail step"
+        },
+        "M01-T009": {
+          "label": 1,
+          "reason": "Interviewer asks about reminders, no content"
+        },
+        "M01-T010": {
+          "label": 2,
+          "reason": "SMS reminder arrived two hours after appointment started"
+        },
+        "M01-T038": {
+          "label": 1,
+          "reason": "Wants reminder to arrive on time; implies lateness"
+        },
+        "M02-T002": {
+          "label": 0,
+          "reason": "Tenure with clinic"
+        },
+        "M02-T018": {
+          "label": 2,
+          "reason": "Message came after appointment"
+        },
+        "M02-T043": {
+          "label": 0,
+          "reason": "Interview wrap-up"
+        },
+        "M03-T010": {
+          "label": 0,
+          "reason": "Doctor prescribing issue, unrelated"
+        },
+        "M04-T018": {
+          "label": 0,
+          "reason": "Font size causing wrong date"
+        },
+        "M04-T022": {
+          "label": 0,
+          "reason": "Wrong chart near-misses"
+        },
+        "M04-T030": {
+          "label": 2,
+          "reason": "Patients didn't get reminders or got them late; no-shows"
+        },
+        "M07-T002": {
+          "label": 2,
+          "reason": "Logs: one in five SMS reminders over an hour late"
+        },
+        "M07-T005": {
+          "label": 2,
+          "reason": "Example of reminder arriving 1h40 late"
+        },
+        "M07-T006": {
+          "label": 2,
+          "reason": "Time zone formatting bug gives wrong time in reminders"
+        },
+        "M08-T009": {
+          "label": 1,
+          "reason": "SMS login codes delayed; not visit reminders"
+        },
+        "M08-T016": {
+          "label": 0,
+          "reason": "No reschedule in app"
+        },
+        "M08-T018": {
+          "label": 2,
+          "reason": "Escalations split between late and wrong-time reminders"
+        },
+        "M08-T032": {
+          "label": 0,
+          "reason": "Vague handoff to product"
+        },
+        "T-001": {
+          "label": 2,
+          "reason": "SMS reminder came after appointment"
+        },
+        "T-009": {
+          "label": 2,
+          "reason": "Reminder shows wrong time"
+        },
+        "T-015": {
+          "label": 2,
+          "reason": "Reminder arrived day after appointment, missed visit"
+        },
+        "T-023": {
+          "label": 2,
+          "reason": "Reminder sent at 2am"
+        },
+        "T-027": {
+          "label": 1,
+          "reason": "Push notification late, not SMS"
+        },
+        "T-033": {
+          "label": 1,
+          "reason": "OTP SMS delay, not visit reminder"
+        },
+        "T-038": {
+          "label": 2,
+          "reason": "Reminders in wrong time zone"
+        },
+        "T-047": {
+          "label": 2,
+          "reason": "Reminder had wrong day"
+        },
+        "T-057": {
+          "label": 2,
+          "reason": "SMS reminder late again"
+        }
+      }
+    },
+    "P2-Q1": {
+      "question": "Can patients move their appointment to another day?",
+      "labels": {
+        "D10-P012": {
+          "label": 2,
+          "reason": "SOP: app has no reschedule; staff cancel and rebook"
+        },
+        "D10-P013": {
+          "label": 1,
+          "reason": "Staff workaround detail for rebooking order; staff-side"
+        },
+        "M01-T013": {
+          "label": 1,
+          "reason": "Interviewer question about changing appointments, no content"
+        },
+        "M01-T014": {
+          "label": 2,
+          "reason": "Patient says no way to reschedule in app"
+        },
+        "M01-T016": {
+          "label": 2,
+          "reason": "Patient must cancel and rebook, loses slot"
+        },
+        "M01-T018": {
+          "label": 2,
+          "reason": "Clinic told patient to cancel and rebook; no reschedule"
+        },
+        "M01-T036": {
+          "label": 1,
+          "reason": "Asks for reschedule button; implies lacking, brief"
+        },
+        "M02-T025": {
+          "label": 1,
+          "reason": "Interviewer question on changing appointment, no content"
+        },
+        "M02-T026": {
+          "label": 2,
+          "reason": "Patient found only cancel, no change option"
+        },
+        "M02-T028": {
+          "label": 2,
+          "reason": "Clinic moved it by phone; app can't do it"
+        },
+        "M04-T004": {
+          "label": 0,
+          "reason": "Confirmation mismatch with system, unrelated to rescheduling"
+        },
+        "M04-T010": {
+          "label": 2,
+          "reason": "Patients can't reschedule in app; cancel and lose slot"
+        },
+        "M04-T012": {
+          "label": 1,
+          "reason": "Staff moves appointments in admin; staff workaround"
+        },
+        "M04-T014": {
+          "label": 1,
+          "reason": "Phone call volume for something a button could do; implied reschedule"
+        },
+        "M04-T015": {
+          "label": 0,
+          "reason": "Interviewer question about older patients"
+        },
+        "M04-T025": {
+          "label": 0,
+          "reason": "Interviewer question about login"
+        },
+        "M04-T033": {
+          "label": 0,
+          "reason": "Waitlist for cancellations, different topic"
+        },
+        "M04-T034": {
+          "label": 0,
+          "reason": "Paper waitlist for cancellations, different topic"
+        },
+        "M04-T037": {
+          "label": 0,
+          "reason": "Question about what patients like"
+        },
+        "M04-T038": {
+          "label": 0,
+          "reason": "Likes doctor profile and confirmation"
+        },
+        "M07-T028": {
+          "label": 0,
+          "reason": "Theme change estimate, unrelated"
+        },
+        "M07-T035": {
+          "label": 2,
+          "reason": "Reschedule missing; patients cancel and lose slot"
+        },
+        "M08-T005": {
+          "label": 0,
+          "reason": "Double bookings, different issue"
+        },
+        "M08-T015": {
+          "label": 1,
+          "reason": "Question about front desk workaround, no content"
+        },
+        "M08-T016": {
+          "label": 2,
+          "reason": "App has no reschedule; staff move it in admin"
+        },
+        "T-004": {
+          "label": 2,
+          "reason": "Patient only sees cancel, can't move appointment"
+        },
+        "T-014": {
+          "label": 2,
+          "reason": "No reschedule option, only cancel"
+        },
+        "T-015": {
+          "label": 0,
+          "reason": "Late reminder, different topic"
+        },
+        "T-024": {
+          "label": 2,
+          "reason": "Cannot shift by one day; only cancel"
+        },
+        "T-041": {
+          "label": 2,
+          "reason": "States no reschedule"
+        },
+        "T-044": {
+          "label": 2,
+          "reason": "Cancel and rebook lost slot; cannot reschedule"
+        },
+        "T-047": {
+          "label": 0,
+          "reason": "Wrong day in reminder"
+        },
+        "T-052": {
+          "label": 2,
+          "reason": "Can't change booking time, only delete"
+        }
+      }
+    },
+    "P2-Q2": {
+      "question": "Why do people cancel instead of changing the booking time?",
+      "labels": {
+        "D09-P008": {
+          "label": 0,
+          "reason": "Family profile selection at booking; unrelated to cancel vs reschedule"
+        },
+        "D10-P012": {
+          "label": 2,
+          "reason": "SOP: app has no reschedule, so cancel and rebook is the only route"
+        },
+        "D10-P013": {
+          "label": 1,
+          "reason": "Staff step order for rebooking; related but staff-side detail"
+        },
+        "M01-T014": {
+          "label": 2,
+          "reason": "Patient needs to change time due to shifts; no reschedule option"
+        },
+        "M01-T015": {
+          "label": 1,
+          "reason": "Interviewer question only; no content"
+        },
+        "M01-T016": {
+          "label": 2,
+          "reason": "Cancels and rebooks because no reschedule; loses slot"
+        },
+        "M01-T018": {
+          "label": 2,
+          "reason": "Clinic told her to cancel and rebook; no reschedule"
+        },
+        "M01-T029": {
+          "label": 0,
+          "reason": "Question about booking for others; off topic"
+        },
+        "M02-T025": {
+          "label": 1,
+          "reason": "Interviewer prompt about changing appointments; no answer"
+        },
+        "M02-T026": {
+          "label": 2,
+          "reason": "Looked for change option, only cancel exists"
+        },
+        "M02-T028": {
+          "label": 1,
+          "reason": "Clinic staff moved it; app can't reschedule, staff workaround"
+        },
+        "M04-T010": {
+          "label": 2,
+          "reason": "Can't reschedule so people cancel and lose slot"
+        },
+        "M04-T012": {
+          "label": 1,
+          "reason": "Receptionist moves bookings manually; staff workaround"
+        },
+        "M04-T019": {
+          "label": 0,
+          "reason": "Interviewer question about family booking; off topic"
+        },
+        "M04-T020": {
+          "label": 0,
+          "reason": "Family booking record mix-ups; unrelated"
+        },
+        "M07-T035": {
+          "label": 2,
+          "reason": "No reschedule so people cancel and lose slot"
+        },
+        "M07-T036": {
+          "label": 1,
+          "reason": "Explains slot freed on cancel; consequence rather than reason for cancelling"
+        },
+        "M08-T013": {
+          "label": 2,
+          "reason": "22 escalations of cancelling to reschedule then losing slot"
+        },
+        "T-004": {
+          "label": 2,
+          "reason": "Only cancel button available; fears losing slot"
+        },
+        "T-014": {
+          "label": 2,
+          "reason": "Only cancel visible, no reschedule option"
+        },
+        "T-024": {
+          "label": 2,
+          "reason": "Only way to shift was cancel; long wait after"
+        },
+        "T-030": {
+          "label": 1,
+          "reason": "Wants notification of cancellations; related but different issue"
+        },
+        "T-033": {
+          "label": 0,
+          "reason": "OTP login problem; unrelated"
+        },
+        "T-044": {
+          "label": 2,
+          "reason": "Told to cancel and rebook; lost slot"
+        },
+        "T-052": {
+          "label": 2,
+          "reason": "Can't change time, only delete booking"
+        }
+      }
+    },
+    "P2-Q3": {
+      "question": "What happens when someone needs a different time slot?",
+      "labels": {
+        "D10-P012": {
+          "label": 2,
+          "reason": "SOP: no reschedule; cancel then rebook for different time"
+        },
+        "D10-P013": {
+          "label": 2,
+          "reason": "SOP: book new slot first to avoid losing it"
+        },
+        "M01-T005": {
+          "label": 0,
+          "reason": "Interviewer question about last step, no content"
+        },
+        "M01-T006": {
+          "label": 0,
+          "reason": "Slot unavailable error at confirm, different issue"
+        },
+        "M01-T008": {
+          "label": 0,
+          "reason": "Repeated slot error, different issue"
+        },
+        "M01-T014": {
+          "label": 2,
+          "reason": "Frequently needs change; no way to reschedule"
+        },
+        "M01-T016": {
+          "label": 2,
+          "reason": "Cancel and rebook, lose slot to someone else"
+        },
+        "M01-T018": {
+          "label": 2,
+          "reason": "Clinic staff said cancel and rebook"
+        },
+        "M01-T025": {
+          "label": 1,
+          "reason": "Question about what to do when no slot; nearby"
+        },
+        "M01-T036": {
+          "label": 1,
+          "reason": "Wants reschedule button; brief feature request"
+        },
+        "M02-T039": {
+          "label": 1,
+          "reason": "Question about no free slot, no answer"
+        },
+        "M02-T040": {
+          "label": 1,
+          "reason": "Rings clinic when no slot; staff squeeze in"
+        },
+        "M03-T005": {
+          "label": 0,
+          "reason": "Interviewer question about booking for children"
+        },
+        "M03-T026": {
+          "label": 0,
+          "reason": "Slot unavailable error at confirm"
+        },
+        "M04-T010": {
+          "label": 2,
+          "reason": "No reschedule; cancel and rebook loses slot"
+        },
+        "M04-T012": {
+          "label": 2,
+          "reason": "Receptionist moves appointment in admin screen"
+        },
+        "M07-T020": {
+          "label": 1,
+          "reason": "Waitlist notify on cancel design; nearby"
+        },
+        "M07-T035": {
+          "label": 2,
+          "reason": "Reschedule missing; cancel then lose slot"
+        },
+        "M07-T036": {
+          "label": 2,
+          "reason": "Cause: cancel frees slot immediately for anyone"
+        },
+        "M07-T038": {
+          "label": 0,
+          "reason": "Concurrent booking lock issue, different problem"
+        },
+        "M08-T005": {
+          "label": 0,
+          "reason": "Double bookings count, different issue"
+        },
+        "M08-T007": {
+          "label": 0,
+          "reason": "Slot lock fix for double booking"
+        },
+        "M08-T016": {
+          "label": 2,
+          "reason": "Staff move in admin tool; no app reschedule, phones"
+        },
+        "T-004": {
+          "label": 2,
+          "reason": "Can't move appointment, only cancel, fears losing slot"
+        },
+        "T-007": {
+          "label": 0,
+          "reason": "Slot unavailable error, different issue"
+        },
+        "T-019": {
+          "label": 0,
+          "reason": "Double booking complaint"
+        },
+        "T-030": {
+          "label": 1,
+          "reason": "Wants cancellation notification for earlier slot"
+        },
+        "T-033": {
+          "label": 0,
+          "reason": "OTP delivery problem"
+        },
+        "T-044": {
+          "label": 2,
+          "reason": "Told to cancel and rebook, lost slot"
+        },
+        "T-052": {
+          "label": 2,
+          "reason": "Can't change time, only delete booking"
+        },
+        "T-059": {
+          "label": 0,
+          "reason": "OTP expiry problem"
+        }
+      }
+    },
+    "P3-Q1": {
+      "question": "Can a parent book a visit for their child?",
+      "labels": {
+        "D09-P002": {
+          "label": 2,
+          "reason": "States parent can book for child only by typing name in notes; booking records account holder"
+        },
+        "D09-P006": {
+          "label": 1,
+          "reason": "Lists parents booking for children as a user group; no detail"
+        },
+        "D09-P008": {
+          "label": 1,
+          "reason": "Proposed 'Who is this visit for?' step; future feature, not current ability"
+        },
+        "D09-P009": {
+          "label": 1,
+          "reason": "Proposed requirement about clinic seeing patient's name"
+        },
+        "D09-P010": {
+          "label": 1,
+          "reason": "Proposed requirement on reminders naming the patient"
+        },
+        "D09-P012": {
+          "label": 1,
+          "reason": "Open questions about teen profiles and consent; adjacent"
+        },
+        "D09-P013": {
+          "label": 2,
+          "reason": "Requirement that parent can book visit for child with child's name shown"
+        },
+        "D10-P010": {
+          "label": 2,
+          "reason": "Front desk step for child bookings; app records only account holder"
+        },
+        "M01-T009": {
+          "label": 0,
+          "reason": "Interviewer question about reminders; unrelated"
+        },
+        "M01-T029": {
+          "label": 1,
+          "reason": "Interviewer asks about booking for others; no content"
+        },
+        "M01-T030": {
+          "label": 1,
+          "reason": "Short reply: only books for self; weak"
+        },
+        "M03-T001": {
+          "label": 1,
+          "reason": "Interviewer prompt about booking for family; no answer"
+        },
+        "M03-T005": {
+          "label": 1,
+          "reason": "Interviewer question on booking for a son; no answer"
+        },
+        "M03-T006": {
+          "label": 2,
+          "reason": "Parent books for son by typing name in notes; booking shows parent"
+        },
+        "M03-T008": {
+          "label": 2,
+          "reason": "Parent's record pulled up instead of child's after booking for child"
+        },
+        "M03-T010": {
+          "label": 2,
+          "reason": "Frequency of mix-ups when booking for child; wrong prescription"
+        },
+        "M03-T016": {
+          "label": 1,
+          "reason": "Parent's wished-for profiles feature"
+        },
+        "M03-T022": {
+          "label": 1,
+          "reason": "Pediatrician availability complaint; adjacent to booking for child"
+        },
+        "M04-T019": {
+          "label": 1,
+          "reason": "Interviewer question about family bookings; no content"
+        },
+        "M04-T020": {
+          "label": 2,
+          "reason": "Mums book children but record shows mum"
+        },
+        "M04-T022": {
+          "label": 1,
+          "reason": "Wrong chart opened, near-misses; consequence, implied child bookings"
+        },
+        "M07-T012": {
+          "label": 2,
+          "reason": "Parents book for kids by typing name in notes box"
+        },
+        "M07-T014": {
+          "label": 1,
+          "reason": "Reception opens parent's chart; consequence of child bookings"
+        },
+        "M07-T016": {
+          "label": 1,
+          "reason": "Proposed profiles solution and estimate"
+        },
+        "M08-T030": {
+          "label": 2,
+          "reason": "Parents booking for kids led to chart mix-ups"
+        },
+        "M08-T031": {
+          "label": 2,
+          "reason": "Parent bookings had child name only in notes field"
+        },
+        "T-008": {
+          "label": 2,
+          "reason": "Books for kids via notes box; can't add them as separate people"
+        },
+        "T-021": {
+          "label": 2,
+          "reason": "Wants to book for child; app shows only parent's name"
+        },
+        "T-032": {
+          "label": 1,
+          "reason": "Vague family account mention"
+        },
+        "T-048": {
+          "label": 0,
+          "reason": "Location permission complaint"
+        },
+        "T-055": {
+          "label": 1,
+          "reason": "Asks about pediatrics section; nearby topic"
+        }
+      }
+    },
+    "P3-Q2": {
+      "question": "What problems do people have managing care for relatives?",
+      "labels": {
+        "D09-P002": {
+          "label": 2,
+          "reason": "One phone equals one person; booking for relatives requires notes box, records only account holder"
+        },
+        "D09-P004": {
+          "label": 2,
+          "reason": "Couples sharing a login see each other's appointments and records"
+        },
+        "D09-P005": {
+          "label": 1,
+          "reason": "Proposed solution for multi-person login, not a problem statement"
+        },
+        "D09-P006": {
+          "label": 1,
+          "reason": "Lists user groups booking for others; no problem described"
+        },
+        "D09-P011": {
+          "label": 0,
+          "reason": "Scope/out-of-scope list, no problem"
+        },
+        "M01-T014": {
+          "label": 0,
+          "reason": "Rescheduling pain for herself, not relatives"
+        },
+        "M01-T029": {
+          "label": 1,
+          "reason": "Interviewer question about booking for others"
+        },
+        "M01-T030": {
+          "label": 0,
+          "reason": "Only books for herself"
+        },
+        "M02-T016": {
+          "label": 2,
+          "reason": "Elderly user relies on granddaughter or front desk to read the screen"
+        },
+        "M03-T002": {
+          "label": 1,
+          "reason": "Deepa manages family of five; context but no problem stated"
+        },
+        "M03-T008": {
+          "label": 2,
+          "reason": "Wrong person's records pulled up when booking for son"
+        },
+        "M03-T011": {
+          "label": 0,
+          "reason": "Interviewer sympathy, no content"
+        },
+        "M03-T012": {
+          "label": 2,
+          "reason": "Worry about wrong history in front of doctor"
+        },
+        "M03-T014": {
+          "label": 2,
+          "reason": "Family members lack phone numbers; she uses her phone for all"
+        },
+        "M03-T016": {
+          "label": 1,
+          "reason": "Suggested profile solution rather than a problem"
+        },
+        "M03-T018": {
+          "label": 2,
+          "reason": "Reminders for five people don't say who they're for"
+        },
+        "M03-T034": {
+          "label": 0,
+          "reason": "Short reply, unclear"
+        },
+        "M03-T036": {
+          "label": 0,
+          "reason": "Payment comment, unrelated"
+        },
+        "M03-T040": {
+          "label": 1,
+          "reason": "Wants to add family; implies need but little detail"
+        },
+        "M04-T010": {
+          "label": 0,
+          "reason": "Rescheduling problem, not relatives"
+        },
+        "M04-T015": {
+          "label": 0,
+          "reason": "Question about older patients"
+        },
+        "M04-T016": {
+          "label": 1,
+          "reason": "Older patients can't read screen; not explicitly managing relatives"
+        },
+        "M04-T019": {
+          "label": 1,
+          "reason": "Interviewer question about booking for family"
+        },
+        "M04-T020": {
+          "label": 2,
+          "reason": "Mums book child but record shows mum"
+        },
+        "M04-T022": {
+          "label": 2,
+          "reason": "Wrong chart opened, allergy near-misses from family bookings"
+        },
+        "M04-T025": {
+          "label": 0,
+          "reason": "Login question"
+        },
+        "M04-T026": {
+          "label": 0,
+          "reason": "Login code problems, unrelated"
+        },
+        "M04-T030": {
+          "label": 0,
+          "reason": "Reminder delivery/no-shows, not relatives"
+        },
+        "M04-T038": {
+          "label": 0,
+          "reason": "Positive feedback, unrelated"
+        },
+        "M04-T040": {
+          "label": 0,
+          "reason": "Benefit of fewer calls"
+        },
+        "M04-T042": {
+          "label": 1,
+          "reason": "Summary list mentions family members among issues"
+        },
+        "M07-T007": {
+          "label": 0,
+          "reason": "Vague, no context"
+        },
+        "M07-T012": {
+          "label": 2,
+          "reason": "Problem statement: one phone one person, parents type kid's name in notes"
+        },
+        "M07-T034": {
+          "label": 0,
+          "reason": "Reschedule issue"
+        },
+        "M07-T038": {
+          "label": 0,
+          "reason": "Slot double-booking issue"
+        },
+        "M08-T013": {
+          "label": 0,
+          "reason": "Cancel-and-lose-slot escalations"
+        },
+        "M08-T030": {
+          "label": 2,
+          "reason": "Parents booking for kids caused chart mix-ups reaching complaints"
+        },
+        "M08-T032": {
+          "label": 1,
+          "reason": "Refers to issue going to product; needs context"
+        },
+        "T-008": {
+          "label": 2,
+          "reason": "Can't add kids or mother as separate people"
+        },
+        "T-040": {
+          "label": 2,
+          "reason": "Booked for daughter but called by parent's name and records"
+        },
+        "T-050": {
+          "label": 2,
+          "reason": "Shared login with husband exposes records, can't add family"
+        }
+      }
+    },
+    "P3-Q3": {
+      "question": "Do we support family accounts or dependants?",
+      "labels": {
+        "D09-P001": {
+          "label": 0,
+          "reason": "Document status line only"
+        },
+        "D09-P002": {
+          "label": 2,
+          "reason": "States current limitation: one phone number equals one person, no dependants"
+        },
+        "D09-P004": {
+          "label": 2,
+          "reason": "Couples share one login; no separate accounts supported"
+        },
+        "D09-P005": {
+          "label": 2,
+          "reason": "Requirement for one login managing several profiles"
+        },
+        "D09-P006": {
+          "label": 2,
+          "reason": "Use cases for family/dependant profiles"
+        },
+        "D09-P007": {
+          "label": 2,
+          "reason": "Requirement: up to six profiles per account holder"
+        },
+        "D09-P008": {
+          "label": 2,
+          "reason": "Requirement: 'Who is this visit for?' profile picker at booking"
+        },
+        "D09-P011": {
+          "label": 2,
+          "reason": "Scope exclusions for family accounts feature"
+        },
+        "D09-P012": {
+          "label": 1,
+          "reason": "Open questions about family profile consent and removal"
+        },
+        "D09-P014": {
+          "label": 2,
+          "reason": "Requirement on profile record visibility and guardian"
+        },
+        "M01-T030": {
+          "label": 1,
+          "reason": "Short reply, unclear what it answers"
+        },
+        "M01-T032": {
+          "label": 0,
+          "reason": "Bare 'No', no context"
+        },
+        "M03-T001": {
+          "label": 1,
+          "reason": "Interviewer question about booking for family"
+        },
+        "M03-T002": {
+          "label": 2,
+          "reason": "Books for whole family from one account"
+        },
+        "M03-T004": {
+          "label": 2,
+          "reason": "One account per phone treated as one person; family handled badly"
+        },
+        "M03-T013": {
+          "label": 1,
+          "reason": "Interviewer asks about separate accounts"
+        },
+        "M03-T014": {
+          "label": 2,
+          "reason": "Kids and relative lack phones; can't have separate accounts"
+        },
+        "M03-T040": {
+          "label": 2,
+          "reason": "User wants to add family members"
+        },
+        "M03-T042": {
+          "label": 2,
+          "reason": "Family profiles wanted, would pay"
+        },
+        "M04-T019": {
+          "label": 1,
+          "reason": "Interviewer prompt about booking for family"
+        },
+        "M07-T001": {
+          "label": 1,
+          "reason": "Agenda mentions family accounts only in passing"
+        },
+        "M07-T007": {
+          "label": 0,
+          "reason": "Vague support tickets mention"
+        },
+        "M07-T011": {
+          "label": 1,
+          "reason": "Prompt asking for family accounts status"
+        },
+        "M07-T012": {
+          "label": 2,
+          "reason": "Problem statement: one phone equals one person, notes box workaround"
+        },
+        "M07-T015": {
+          "label": 1,
+          "reason": "Asks about shipping family accounts, no facts"
+        },
+        "M07-T016": {
+          "label": 2,
+          "reason": "Planned first version: profiles under one login, three weeks"
+        },
+        "M07-T018": {
+          "label": 0,
+          "reason": "Waitlist topic"
+        },
+        "M07-T023": {
+          "label": 0,
+          "reason": "Lakeview topic"
+        },
+        "M07-T039": {
+          "label": 0,
+          "reason": "Double bookings, unrelated"
+        },
+        "M08-T001": {
+          "label": 0,
+          "reason": "Generic meeting opener"
+        },
+        "M08-T008": {
+          "label": 0,
+          "reason": "OTP chats, different topic"
+        },
+        "T-032": {
+          "label": 1,
+          "reason": "Terse ticket about family account, no detail"
+        },
+        "T-036": {
+          "label": 0,
+          "reason": "Account deletion, unrelated"
+        },
+        "T-050": {
+          "label": 2,
+          "reason": "Couple shares login as no way to add family members"
+        }
+      }
+    },
+    "P4-Q1": {
+      "question": "Why do bookings disappear after people confirm them?",
+      "labels": {
+        "M01-T006": {
+          "label": 1,
+          "reason": "Confirm fails with slot unavailable; error at booking, not disappearing after confirmation"
+        },
+        "M01-T008": {
+          "label": 1,
+          "reason": "Repeated confirm errors with slot still showing free; related but not vanishing after confirm"
+        },
+        "M01-T016": {
+          "label": 1,
+          "reason": "Cancel and rebook loses slot; related slot loss but via cancellation"
+        },
+        "M01-T029": {
+          "label": 0,
+          "reason": "Interviewer question about booking for others"
+        },
+        "M01-T030": {
+          "label": 0,
+          "reason": "Short reply, books only for self"
+        },
+        "M01-T036": {
+          "label": 1,
+          "reason": "Mentions fixing disappearing slots in passing"
+        },
+        "M03-T026": {
+          "label": 1,
+          "reason": "Confirm rejected as slot unavailable; error at confirm time"
+        },
+        "M03-T028": {
+          "label": 1,
+          "reason": "Retrying confirm, unsure of duplicate bookings; related"
+        },
+        "M04-T006": {
+          "label": 1,
+          "reason": "Front desk searching for confirmation code; vague link to missing bookings"
+        },
+        "M04-T008": {
+          "label": 2,
+          "reason": "Confirm error retries go through twice or not at all; causes missing/duplicate bookings"
+        },
+        "M04-T010": {
+          "label": 1,
+          "reason": "Cancel-and-rebook loses slot; different cause than confirmed bookings vanishing"
+        },
+        "M04-T019": {
+          "label": 0,
+          "reason": "Interviewer question about family booking"
+        },
+        "M04-T042": {
+          "label": 1,
+          "reason": "Summary mentions confirmation that doesn't confirm; brief"
+        },
+        "M07-T021": {
+          "label": 0,
+          "reason": "Scheduling comment, no content"
+        },
+        "M07-T034": {
+          "label": 0,
+          "reason": "Reschedule problem flagged, off-topic"
+        },
+        "M07-T035": {
+          "label": 1,
+          "reason": "Cancel then lose slot; adjacent topic"
+        },
+        "M07-T036": {
+          "label": 1,
+          "reason": "Slot-hold cause for cancel losing slot; not confirmed bookings"
+        },
+        "M07-T037": {
+          "label": 1,
+          "reason": "Question about booking errors, no answer content"
+        },
+        "M07-T038": {
+          "label": 2,
+          "reason": "Root cause: no slot lock, race, first booking saved twice or errors"
+        },
+        "M07-T039": {
+          "label": 1,
+          "reason": "Support says causing double bookings; partial"
+        },
+        "M07-T040": {
+          "label": 1,
+          "reason": "Bug confirmed as cause of double bookings; sparse"
+        },
+        "M08-T002": {
+          "label": 2,
+          "reason": "31 bookings confirmed to patients but absent at front desk"
+        },
+        "M08-T003": {
+          "label": 2,
+          "reason": "Double submits and half-failed requests explain missing bookings"
+        },
+        "M08-T004": {
+          "label": 1,
+          "reason": "Question about double-booking, no answer"
+        },
+        "M08-T013": {
+          "label": 1,
+          "reason": "Cancel-to-reschedule slot loss; different cause"
+        },
+        "M08-T031": {
+          "label": 1,
+          "reason": "Parent bookings with name in notes; possibly related to missing bookings, unclear"
+        },
+        "T-026": {
+          "label": 2,
+          "reason": "Confirmation and email but no booking in list or at reception"
+        },
+        "T-044": {
+          "label": 1,
+          "reason": "Cancel and rebook lost slot; not confirmed booking vanishing"
+        },
+        "T-052": {
+          "label": 0,
+          "reason": "Can't change booking time"
+        },
+        "T-056": {
+          "label": 2,
+          "reason": "Confirmed booking vanished, slot freed and rebooked by someone else"
+        },
+        "T-058": {
+          "label": 0,
+          "reason": "Refund delay, different topic"
+        }
+      }
+    },
+    "P4-Q2": {
+      "question": "Are we double-booking doctors?",
+      "labels": {
+        "D09-P003": {
+          "label": 0,
+          "reason": "Chart mix-ups for family accounts, not double-booking"
+        },
+        "D10-P013": {
+          "label": 1,
+          "reason": "SOP step on booking order to avoid losing slot; reschedule, not double-booking doctors"
+        },
+        "M01-T008": {
+          "label": 1,
+          "reason": "Booking error with slot still free; related but no double booking"
+        },
+        "M01-T018": {
+          "label": 0,
+          "reason": "Cancel and rebook complaint, different topic"
+        },
+        "M01-T033": {
+          "label": 0,
+          "reason": "Interviewer asks about finding doctors"
+        },
+        "M01-T034": {
+          "label": 0,
+          "reason": "Finding doctors by word of mouth"
+        },
+        "M03-T022": {
+          "label": 0,
+          "reason": "Pediatricians full, no gaps; availability not double-booking"
+        },
+        "M03-T026": {
+          "label": 1,
+          "reason": "Slot unavailable at confirm; concurrency symptom but no double booking"
+        },
+        "M03-T030": {
+          "label": 0,
+          "reason": "Short reply, unclear context"
+        },
+        "M03-T037": {
+          "label": 0,
+          "reason": "Interviewer question about finding doctors"
+        },
+        "M03-T038": {
+          "label": 0,
+          "reason": "Doesn't search for doctors"
+        },
+        "M04-T008": {
+          "label": 2,
+          "reason": "Retry produced duplicate bookings for one patient at same time"
+        },
+        "M07-T037": {
+          "label": 1,
+          "reason": "Prompt about booking errors, no content"
+        },
+        "M07-T038": {
+          "label": 2,
+          "reason": "No slot lock causes first booking saved twice"
+        },
+        "M07-T039": {
+          "label": 2,
+          "reason": "Support says errors cause double bookings"
+        },
+        "M07-T040": {
+          "label": 2,
+          "reason": "Confirms the bug causes double bookings"
+        },
+        "M08-T002": {
+          "label": 1,
+          "reason": "Bookings not showing at front desk; adjacent issue"
+        },
+        "M08-T003": {
+          "label": 1,
+          "reason": "Double submits causing failed requests; related cause"
+        },
+        "M08-T004": {
+          "label": 1,
+          "reason": "Question asking whether anyone is double-booked"
+        },
+        "M08-T005": {
+          "label": 2,
+          "reason": "Seven patients with two simultaneous appointments with different doctors"
+        },
+        "M08-T007": {
+          "label": 1,
+          "reason": "Fix: slot lock; short, relies on context"
+        },
+        "M08-T009": {
+          "label": 0,
+          "reason": "Verification code delays"
+        },
+        "M08-T030": {
+          "label": 0,
+          "reason": "Chart mix-ups for parent bookings"
+        },
+        "M08-T031": {
+          "label": 0,
+          "reason": "Patient name in notes field"
+        },
+        "T-011": {
+          "label": 0,
+          "reason": "Waitlist request, fully booked"
+        },
+        "T-019": {
+          "label": 2,
+          "reason": "Two appointments same time with different doctors"
+        },
+        "T-034": {
+          "label": 0,
+          "reason": "Filter by doctor gender request"
+        },
+        "T-045": {
+          "label": 0,
+          "reason": "Waiting list request"
+        },
+        "T-060": {
+          "label": 0,
+          "reason": "Tamil language request"
+        }
+      }
+    },
+    "P4-Q3": {
+      "question": "What errors happen at the booking confirmation step?",
+      "labels": {
+        "D09-P006": {
+          "label": 0,
+          "reason": "Family account user types, not confirmation errors"
+        },
+        "D09-P012": {
+          "label": 0,
+          "reason": "Family account consent questions"
+        },
+        "D10-P005": {
+          "label": 0,
+          "reason": "Front desk greeting step"
+        },
+        "D10-P006": {
+          "label": 1,
+          "reason": "Desk workaround for confirmation with no booking; implies error but is staff process"
+        },
+        "M01-T003": {
+          "label": 0,
+          "reason": "Interviewer question about normal booking"
+        },
+        "M01-T004": {
+          "label": 1,
+          "reason": "Says fine until last step; vague about error"
+        },
+        "M01-T005": {
+          "label": 1,
+          "reason": "Interviewer question about last step"
+        },
+        "M01-T006": {
+          "label": 2,
+          "reason": "Confirm tap gives 'slot no longer available' error half the time"
+        },
+        "M01-T008": {
+          "label": 2,
+          "reason": "Repeated slot-unavailable error on retry after confirm"
+        },
+        "M01-T016": {
+          "label": 1,
+          "reason": "Consequence of cancel and rebook, not the confirmation error itself"
+        },
+        "M02-T012": {
+          "label": 0,
+          "reason": "Wrong calendar day pressed, usability not confirmation error"
+        },
+        "M03-T009": {
+          "label": 0,
+          "reason": "Vague frequency question, other context"
+        },
+        "M03-T010": {
+          "label": 0,
+          "reason": "Wrong-patient prescribing, different topic"
+        },
+        "M03-T025": {
+          "label": 1,
+          "reason": "Interviewer question about booking failure"
+        },
+        "M03-T026": {
+          "label": 2,
+          "reason": "Confirm press yields slot not available error"
+        },
+        "M03-T028": {
+          "label": 2,
+          "reason": "Retry after error, uncertainty of duplicate bookings"
+        },
+        "M04-T004": {
+          "label": 1,
+          "reason": "Confirmation shown but no booking in system; no error detail"
+        },
+        "M04-T008": {
+          "label": 2,
+          "reason": "Confirm error, retry causing duplicate or missing bookings"
+        },
+        "M04-T018": {
+          "label": 0,
+          "reason": "Wrong date due to font size"
+        },
+        "M04-T038": {
+          "label": 0,
+          "reason": "Positive comment about profile and confirmation"
+        },
+        "M04-T042": {
+          "label": 1,
+          "reason": "Brief mention of confirmation that doesn't confirm"
+        },
+        "M07-T009": {
+          "label": 0,
+          "reason": "Assigning owner, no content"
+        },
+        "M07-T037": {
+          "label": 1,
+          "reason": "Question about booking errors"
+        },
+        "M07-T038": {
+          "label": 2,
+          "reason": "Slot not locked, second tapper gets error, double save"
+        },
+        "M07-T039": {
+          "label": 1,
+          "reason": "Support says causes double bookings; brief"
+        },
+        "M08-T002": {
+          "label": 2,
+          "reason": "31 bookings with confirmation but missing at front desk"
+        },
+        "M08-T003": {
+          "label": 2,
+          "reason": "Double submits and half-failed request at confirm"
+        },
+        "M08-T007": {
+          "label": 1,
+          "reason": "Fix: slot lock; implies cause"
+        },
+        "T-026": {
+          "label": 2,
+          "reason": "Confirmation shown but booking absent from list"
+        },
+        "T-035": {
+          "label": 2,
+          "reason": "Slots show open then fail"
+        },
+        "T-040": {
+          "label": 0,
+          "reason": "Missing patient field for family booking"
+        },
+        "T-052": {
+          "label": 0,
+          "reason": "Cannot reschedule, different issue"
+        },
+        "T-056": {
+          "label": 2,
+          "reason": "Confirmed then slot freed and rebooked by someone else"
+        }
+      }
+    },
+    "P5-Q1": {
+      "question": "Why can't people log in?",
+      "labels": {
+        "D09-P004": {
+          "label": 0,
+          "reason": "Shared login privacy, not login failure"
+        },
+        "D09-P005": {
+          "label": 0,
+          "reason": "Family profiles requirement, not login failure"
+        },
+        "D09-P007": {
+          "label": 0,
+          "reason": "Profile limit requirement, not login failure"
+        },
+        "D09-P011": {
+          "label": 0,
+          "reason": "Separate logins for family, not login failure"
+        },
+        "D10-P002": {
+          "label": 0,
+          "reason": "Staff admin tool login step, routine"
+        },
+        "D10-P016": {
+          "label": 0,
+          "reason": "Staff logout step"
+        },
+        "M01-T021": {
+          "label": 1,
+          "reason": "Interviewer prompt about logging in, no content"
+        },
+        "M01-T022": {
+          "label": 2,
+          "reason": "OTP delayed ten minutes on wifi blocks login"
+        },
+        "M01-T024": {
+          "label": 2,
+          "reason": "OTP expires before arrival; wifi workaround"
+        },
+        "M01-T029": {
+          "label": 0,
+          "reason": "Booking for others question"
+        },
+        "M01-T030": {
+          "label": 0,
+          "reason": "Doesn't book for others"
+        },
+        "M02-T021": {
+          "label": 1,
+          "reason": "Interviewer prompt about logging in"
+        },
+        "M02-T022": {
+          "label": 2,
+          "reason": "Login code takes too long to arrive"
+        },
+        "M02-T024": {
+          "label": 2,
+          "reason": "Switching to messages logs app out; repeated login failure"
+        },
+        "M03-T016": {
+          "label": 0,
+          "reason": "Family profiles under one login idea"
+        },
+        "M03-T018": {
+          "label": 0,
+          "reason": "Reminders for family unclear"
+        },
+        "M03-T028": {
+          "label": 0,
+          "reason": "Duplicate booking uncertainty"
+        },
+        "M03-T031": {
+          "label": 1,
+          "reason": "Interviewer prompt about login"
+        },
+        "M03-T032": {
+          "label": 2,
+          "reason": "Code took forever after changing phones"
+        },
+        "M04-T006": {
+          "label": 0,
+          "reason": "Staff finding booking confirmation code"
+        },
+        "M04-T010": {
+          "label": 0,
+          "reason": "Rescheduling problem"
+        },
+        "M04-T016": {
+          "label": 0,
+          "reason": "Older patients can't read screen"
+        },
+        "M04-T017": {
+          "label": 0,
+          "reason": "Interviewer question on readability"
+        },
+        "M04-T018": {
+          "label": 0,
+          "reason": "Font size problem"
+        },
+        "M04-T019": {
+          "label": 0,
+          "reason": "Family booking prompt"
+        },
+        "M04-T025": {
+          "label": 1,
+          "reason": "Interviewer asks about login problems"
+        },
+        "M04-T026": {
+          "label": 2,
+          "reason": "Patients constantly report code not arriving"
+        },
+        "M04-T028": {
+          "label": 2,
+          "reason": "Tally of 23 login complaints in five days"
+        },
+        "M07-T034": {
+          "label": 0,
+          "reason": "Reschedule issue flag"
+        },
+        "M07-T038": {
+          "label": 0,
+          "reason": "Slot double-booking concurrency"
+        },
+        "M08-T013": {
+          "label": 0,
+          "reason": "Cancel and lose slot escalations"
+        },
+        "M08-T027": {
+          "label": 0,
+          "reason": "Feature request prioritisation, unclear topic"
+        },
+        "M08-T035": {
+          "label": 0,
+          "reason": "Log for product, vague"
+        },
+        "T-008": {
+          "label": 0,
+          "reason": "Can't add kids; not login"
+        },
+        "T-017": {
+          "label": 2,
+          "reason": "Code never arrives, locked out for 24 hours"
+        },
+        "T-033": {
+          "label": 2,
+          "reason": "OTP delayed on wifi calling and expires"
+        },
+        "T-042": {
+          "label": 2,
+          "reason": "Update broke fingerprint login on Pixel"
+        },
+        "T-046": {
+          "label": 1,
+          "reason": "OTP complaint with no detail"
+        },
+        "T-050": {
+          "label": 0,
+          "reason": "Shared login for couple, not login failure"
+        }
+      }
+    },
+    "P5-Q2": {
+      "question": "Do one-time passwords arrive too late?",
+      "labels": {
+        "M01-T002": {
+          "label": 0,
+          "reason": "When she uses the app; nothing about OTP timing"
+        },
+        "M01-T010": {
+          "label": 1,
+          "reason": "SMS arrived two hours late, but unclear if OTP or reminder"
+        },
+        "M01-T022": {
+          "label": 2,
+          "reason": "OTP takes ten minutes on wifi"
+        },
+        "M01-T024": {
+          "label": 2,
+          "reason": "Code expires before arrival; wifi workaround"
+        },
+        "M01-T038": {
+          "label": 1,
+          "reason": "Reminder timing wish, not OTP"
+        },
+        "M02-T022": {
+          "label": 2,
+          "reason": "Code takes so long to arrive"
+        },
+        "M03-T019": {
+          "label": 1,
+          "reason": "Interviewer question on timeliness, unclear subject"
+        },
+        "M03-T020": {
+          "label": 1,
+          "reason": "Late vaccination reminder, not OTP"
+        },
+        "M03-T024": {
+          "label": 0,
+          "reason": "Waitlist/cancellation wish"
+        },
+        "M03-T032": {
+          "label": 2,
+          "reason": "Code took forever after changing phones"
+        },
+        "M03-T033": {
+          "label": 0,
+          "reason": "Question about phone line"
+        },
+        "M03-T034": {
+          "label": 0,
+          "reason": "Vague reply about phone line use"
+        },
+        "M04-T026": {
+          "label": 2,
+          "reason": "Support hears 'code didn't come'; wait, wifi workaround"
+        },
+        "M07-T002": {
+          "label": 1,
+          "reason": "Late SMS reminders, not OTP"
+        },
+        "M07-T004": {
+          "label": 1,
+          "reason": "Batch causes late reminders, not OTP"
+        },
+        "M07-T018": {
+          "label": 0,
+          "reason": "Waitlist topic"
+        },
+        "M07-T019": {
+          "label": 0,
+          "reason": "Waitlist evidence sources"
+        },
+        "M08-T008": {
+          "label": 2,
+          "reason": "140 support chats about OTP codes"
+        },
+        "M08-T009": {
+          "label": 2,
+          "reason": "Codes over five minutes on wifi calling, expired"
+        },
+        "M08-T010": {
+          "label": 1,
+          "reason": "Asks about extending expiry; related"
+        },
+        "M08-T011": {
+          "label": 1,
+          "reason": "Expiry extension and email backup; mitigation"
+        },
+        "M08-T012": {
+          "label": 0,
+          "reason": "Action item, vague"
+        },
+        "M08-T018": {
+          "label": 0,
+          "reason": "Escalations about late reminders, not OTP"
+        },
+        "T-006": {
+          "label": 2,
+          "reason": "OTP not arriving after 10 minutes"
+        },
+        "T-017": {
+          "label": 1,
+          "reason": "Code never arrives, lockout; not lateness"
+        },
+        "T-033": {
+          "label": 2,
+          "reason": "OTP arrives after 8 minutes, expired"
+        },
+        "T-038": {
+          "label": 0,
+          "reason": "Reminder time zone issue"
+        },
+        "T-046": {
+          "label": 1,
+          "reason": "OTP mentioned, no detail"
+        },
+        "T-057": {
+          "label": 1,
+          "reason": "Late SMS reminder, not OTP"
+        },
+        "T-059": {
+          "label": 2,
+          "reason": "OTP arrives after expiry every time"
+        }
+      }
+    },
+    "P5-Q3": {
+      "question": "What do users say about the verification code?",
+      "labels": {
+        "D09-P006": {
+          "label": 0,
+          "reason": "Family account user types, unrelated to codes"
+        },
+        "M01-T006": {
+          "label": 0,
+          "reason": "Slot unavailable on confirm, not verification code"
+        },
+        "M01-T012": {
+          "label": 0,
+          "reason": "Distrust of reminders, not codes"
+        },
+        "M01-T022": {
+          "label": 2,
+          "reason": "OTP takes ten minutes on wifi"
+        },
+        "M01-T024": {
+          "label": 2,
+          "reason": "Code expires before arrival; workaround turning wifi off"
+        },
+        "M01-T040": {
+          "label": 0,
+          "reason": "General wish to keep using app"
+        },
+        "M02-T007": {
+          "label": 0,
+          "reason": "Interviewer prompt about reading, not codes"
+        },
+        "M02-T008": {
+          "label": 0,
+          "reason": "Tiny text, accessibility, not codes"
+        },
+        "M02-T022": {
+          "label": 2,
+          "reason": "Code takes so long to arrive"
+        },
+        "M02-T024": {
+          "label": 2,
+          "reason": "Switching to messages logs him out, repeated code retries"
+        },
+        "M03-T008": {
+          "label": 0,
+          "reason": "Clinic calling wrong patient name"
+        },
+        "M03-T018": {
+          "label": 0,
+          "reason": "Reminders confusing for family, not codes"
+        },
+        "M03-T032": {
+          "label": 2,
+          "reason": "Code took forever after changing phones"
+        },
+        "M04-T002": {
+          "label": 0,
+          "reason": "Front desk morning check-in, not verification code"
+        },
+        "M04-T006": {
+          "label": 1,
+          "reason": "Booking confirmation code, different from login code"
+        },
+        "M04-T026": {
+          "label": 2,
+          "reason": "Patients report code didn't come; staff advice"
+        },
+        "M04-T028": {
+          "label": 2,
+          "reason": "Tally of 23 code complaints in five days"
+        },
+        "M04-T030": {
+          "label": 0,
+          "reason": "About reminders not arriving"
+        },
+        "M04-T038": {
+          "label": 0,
+          "reason": "Positive on doctor profile and confirmation"
+        },
+        "M07-T039": {
+          "label": 0,
+          "reason": "Double bookings, not codes"
+        },
+        "M08-T003": {
+          "label": 0,
+          "reason": "Double submits on confirm button"
+        },
+        "M08-T008": {
+          "label": 2,
+          "reason": "140 support chats about OTP codes"
+        },
+        "M08-T009": {
+          "label": 2,
+          "reason": "Codes take over five minutes, expire before arrival"
+        },
+        "M08-T010": {
+          "label": 1,
+          "reason": "Asks about extending expiry, no user statement"
+        },
+        "M08-T011": {
+          "label": 1,
+          "reason": "Expiry constraint and email backup option; internal discussion"
+        },
+        "M08-T012": {
+          "label": 0,
+          "reason": "Vague action item, unclear referent"
+        },
+        "M08-T034": {
+          "label": 0,
+          "reason": "Different issue, 35 chats and notebook, unclear topic"
+        },
+        "T-006": {
+          "label": 2,
+          "reason": "OTP not arriving after 10 minutes"
+        },
+        "T-017": {
+          "label": 2,
+          "reason": "Code never arrives, locked out for 24 hours"
+        },
+        "T-033": {
+          "label": 2,
+          "reason": "OTP delayed on wifi calling, expires, user gave up"
+        },
+        "T-046": {
+          "label": 1,
+          "reason": "Repeated OTP with no detail"
+        },
+        "T-053": {
+          "label": 0,
+          "reason": "Request for cancellation queue"
+        },
+        "T-059": {
+          "label": 2,
+          "reason": "OTP arrives after expiry every time"
+        }
+      }
+    },
+    "P6-Q1": {
+      "question": "Is the app hard to read for elderly users?",
+      "labels": {
+        "D09-P002": {
+          "label": 0,
+          "reason": "Family account booking for relatives; not readability"
+        },
+        "D09-P006": {
+          "label": 0,
+          "reason": "Family account user groups; not readability"
+        },
+        "D09-P008": {
+          "label": 0,
+          "reason": "Profile selection at booking; unrelated"
+        },
+        "M01-T004": {
+          "label": 0,
+          "reason": "General booking flow comment, not readability"
+        },
+        "M02-T003": {
+          "label": 0,
+          "reason": "Interviewer asks how he started; no content"
+        },
+        "M02-T004": {
+          "label": 0,
+          "reason": "How elderly user got the app; no readability"
+        },
+        "M02-T006": {
+          "label": 1,
+          "reason": "Short reply 'when I can read it'; implies readability but vague"
+        },
+        "M02-T008": {
+          "label": 2,
+          "reason": "Elderly user says text tiny and app ignores text size setting"
+        },
+        "M02-T010": {
+          "label": 2,
+          "reason": "Small, light grey text hard to read for elderly user"
+        },
+        "M02-T012": {
+          "label": 2,
+          "reason": "Tiny calendar numbers led to wrong date booking"
+        },
+        "M02-T016": {
+          "label": 2,
+          "reason": "Relies on others to read the screen for him"
+        },
+        "M02-T024": {
+          "label": 0,
+          "reason": "Logout/session issue, not readability"
+        },
+        "M02-T032": {
+          "label": 2,
+          "reason": "Can't read small print"
+        },
+        "M02-T033": {
+          "label": 1,
+          "reason": "Interviewer question about bigger font; no evidence itself"
+        },
+        "M02-T034": {
+          "label": 2,
+          "reason": "Wants bigger font and darker writing"
+        },
+        "M02-T036": {
+          "label": 1,
+          "reason": "PDF results can be zoomed; tangential contrast to app text"
+        },
+        "M02-T044": {
+          "label": 2,
+          "reason": "Asks for bigger writing in the app"
+        },
+        "M03-T003": {
+          "label": 0,
+          "reason": "Generic interviewer question, no context"
+        },
+        "M03-T034": {
+          "label": 0,
+          "reason": "Vague short reply"
+        },
+        "M03-T036": {
+          "label": 0,
+          "reason": "Card payment; unrelated"
+        },
+        "M03-T044": {
+          "label": 0,
+          "reason": "Vague praise for receptionists, app criticism unspecific"
+        },
+        "M04-T015": {
+          "label": 1,
+          "reason": "Interviewer asks about older patients; no content"
+        },
+        "M04-T016": {
+          "label": 2,
+          "reason": "Receptionist says older patients can't read the screen"
+        },
+        "M04-T017": {
+          "label": 1,
+          "reason": "Interviewer follow-up question on what can't be read"
+        },
+        "M04-T018": {
+          "label": 2,
+          "reason": "Small, pale text; wrong date picked due to font size"
+        },
+        "M04-T034": {
+          "label": 0,
+          "reason": "Paper list at desk; unrelated context"
+        },
+        "M04-T039": {
+          "label": 0,
+          "reason": "Generic wish question"
+        },
+        "M04-T040": {
+          "label": 0,
+          "reason": "Wants fewer phone calls; not readability"
+        },
+        "M07-T039": {
+          "label": 0,
+          "reason": "Double bookings; unrelated"
+        },
+        "T-009": {
+          "label": 0,
+          "reason": "Reminder time mismatch"
+        },
+        "T-010": {
+          "label": 0,
+          "reason": "Crash on rotation"
+        },
+        "T-020": {
+          "label": 0,
+          "reason": "PDF download issue on iPad"
+        },
+        "T-031": {
+          "label": 0,
+          "reason": "Slow on old phone"
+        }
+      }
+    },
+    "P6-Q2": {
+      "question": "What do older patients say about font size and contrast?",
+      "labels": {
+        "M01-T020": {
+          "label": 0,
+          "reason": "Doctor profiles, unrelated"
+        },
+        "M02-T006": {
+          "label": 1,
+          "reason": "Short reply, 'when I can read it', ambiguous alone"
+        },
+        "M02-T007": {
+          "label": 0,
+          "reason": "Interviewer prompt about reading"
+        },
+        "M02-T008": {
+          "label": 2,
+          "reason": "Walter: tiny text, app ignores system text size setting"
+        },
+        "M02-T009": {
+          "label": 1,
+          "reason": "Interviewer question about text staying small"
+        },
+        "M02-T010": {
+          "label": 2,
+          "reason": "Walter: small, light grey on white, low contrast"
+        },
+        "M02-T012": {
+          "label": 2,
+          "reason": "Walter: tiny calendar numbers caused wrong date booking"
+        },
+        "M02-T030": {
+          "label": 0,
+          "reason": "Likes past visits, unrelated"
+        },
+        "M02-T032": {
+          "label": 2,
+          "reason": "Walter can't read the small print"
+        },
+        "M02-T033": {
+          "label": 1,
+          "reason": "Interviewer asks about bigger font"
+        },
+        "M02-T034": {
+          "label": 2,
+          "reason": "Wants bigger font and darker writing"
+        },
+        "M02-T036": {
+          "label": 1,
+          "reason": "PDF results zoomable; tangential to app font"
+        },
+        "M02-T044": {
+          "label": 2,
+          "reason": "Asks to make writing bigger"
+        },
+        "M03-T008": {
+          "label": 0,
+          "reason": "Name call-out mixup, unrelated"
+        },
+        "M03-T018": {
+          "label": 0,
+          "reason": "Family reminders unclear, unrelated"
+        },
+        "M03-T036": {
+          "label": 0,
+          "reason": "Card payment, unrelated"
+        },
+        "M04-T002": {
+          "label": 0,
+          "reason": "Front desk morning routine"
+        },
+        "M04-T015": {
+          "label": 1,
+          "reason": "Interviewer asks about older patients"
+        },
+        "M04-T016": {
+          "label": 2,
+          "reason": "Older patients can't read the screen, per receptionist"
+        },
+        "M04-T018": {
+          "label": 2,
+          "reason": "Small and pale text, font size caused wrong date"
+        },
+        "M04-T025": {
+          "label": 0,
+          "reason": "Login problems question"
+        },
+        "M04-T026": {
+          "label": 0,
+          "reason": "Login code issue"
+        },
+        "M04-T030": {
+          "label": 0,
+          "reason": "Reminders not received"
+        },
+        "M04-T033": {
+          "label": 0,
+          "reason": "Cancellation waitlist question"
+        },
+        "M04-T037": {
+          "label": 0,
+          "reason": "Generic likes question"
+        },
+        "M04-T038": {
+          "label": 0,
+          "reason": "Doctor profile and confirmation likes"
+        },
+        "M07-T027": {
+          "label": 1,
+          "reason": "Someone wants bigger logo; visual size but not font/contrast"
+        },
+        "M08-T005": {
+          "label": 0,
+          "reason": "Double-booked appointments"
+        },
+        "M08-T034": {
+          "label": 0,
+          "reason": "Chat volume, unclear topic"
+        },
+        "T-031": {
+          "label": 0,
+          "reason": "Slow app on old phone"
+        },
+        "T-053": {
+          "label": 0,
+          "reason": "Cancellation queue request"
+        },
+        "T-054": {
+          "label": 0,
+          "reason": "Outdated doctor photo"
+        }
+      }
+    },
+    "P6-Q3": {
+      "question": "Is the app accessible for people with poor eyesight?",
+      "labels": {
+        "D09-P005": {
+          "label": 0,
+          "reason": "Family accounts requirement, unrelated"
+        },
+        "D09-P007": {
+          "label": 0,
+          "reason": "Family profiles, unrelated"
+        },
+        "D09-P008": {
+          "label": 0,
+          "reason": "Booking profile prompt, unrelated"
+        },
+        "D09-P011": {
+          "label": 0,
+          "reason": "Family logins, unrelated"
+        },
+        "D10-P007": {
+          "label": 0,
+          "reason": "Paper intake form, unrelated"
+        },
+        "M01-T004": {
+          "label": 0,
+          "reason": "Booking flow, no vision content"
+        },
+        "M01-T020": {
+          "label": 0,
+          "reason": "Doctor profiles praise"
+        },
+        "M01-T029": {
+          "label": 0,
+          "reason": "Booking for others question"
+        },
+        "M01-T030": {
+          "label": 0,
+          "reason": "Only books for self"
+        },
+        "M01-T040": {
+          "label": 0,
+          "reason": "General sentiment"
+        },
+        "M02-T003": {
+          "label": 0,
+          "reason": "Onboarding question"
+        },
+        "M02-T004": {
+          "label": 0,
+          "reason": "Granddaughter installed app"
+        },
+        "M02-T006": {
+          "label": 1,
+          "reason": "'When I can read it' hints at readability, needs context"
+        },
+        "M02-T008": {
+          "label": 2,
+          "reason": "Tiny text; app ignores system text size setting"
+        },
+        "M02-T010": {
+          "label": 2,
+          "reason": "Small light grey text on white, low contrast"
+        },
+        "M02-T016": {
+          "label": 2,
+          "reason": "Needs others to read the screen for him"
+        },
+        "M02-T022": {
+          "label": 0,
+          "reason": "Login code delay"
+        },
+        "M02-T024": {
+          "label": 0,
+          "reason": "Code/logout loop"
+        },
+        "M02-T028": {
+          "label": 0,
+          "reason": "Reschedule not possible"
+        },
+        "M02-T030": {
+          "label": 0,
+          "reason": "Likes past visits"
+        },
+        "M02-T032": {
+          "label": 2,
+          "reason": "Can't read small print"
+        },
+        "M02-T033": {
+          "label": 1,
+          "reason": "Interviewer asks about bigger font"
+        },
+        "M02-T034": {
+          "label": 2,
+          "reason": "Wants bigger font and darker text"
+        },
+        "M02-T036": {
+          "label": 1,
+          "reason": "PDF can be zoomed; app readability implied only slightly"
+        },
+        "M02-T040": {
+          "label": 0,
+          "reason": "Rings clinic instead"
+        },
+        "M02-T044": {
+          "label": 2,
+          "reason": "Asks for bigger writing"
+        },
+        "M03-T003": {
+          "label": 0,
+          "reason": "Interviewer question, unrelated"
+        },
+        "M03-T016": {
+          "label": 0,
+          "reason": "Family profiles"
+        },
+        "M03-T018": {
+          "label": 0,
+          "reason": "Reminders ambiguity"
+        },
+        "M03-T034": {
+          "label": 0,
+          "reason": "Vague reply"
+        },
+        "M03-T044": {
+          "label": 0,
+          "reason": "General praise for receptionists"
+        },
+        "M04-T010": {
+          "label": 0,
+          "reason": "Reschedule problem"
+        },
+        "M04-T016": {
+          "label": 2,
+          "reason": "Patients can't read screen, ask desk to read"
+        },
+        "M04-T017": {
+          "label": 1,
+          "reason": "Interviewer asks what they can't read"
+        },
+        "M04-T018": {
+          "label": 2,
+          "reason": "Small pale text caused wrong date booking"
+        },
+        "M04-T019": {
+          "label": 0,
+          "reason": "Family booking question"
+        },
+        "M04-T020": {
+          "label": 0,
+          "reason": "Booking for children records"
+        },
+        "M04-T034": {
+          "label": 0,
+          "reason": "Paper list at desk, unclear topic"
+        },
+        "M04-T039": {
+          "label": 0,
+          "reason": "Wish question"
+        },
+        "M04-T040": {
+          "label": 0,
+          "reason": "Fewer calls"
+        },
+        "M07-T034": {
+          "label": 0,
+          "reason": "Reschedule flag"
+        },
+        "M07-T035": {
+          "label": 0,
+          "reason": "Reschedule loses slot"
+        },
+        "M07-T037": {
+          "label": 0,
+          "reason": "Booking errors question"
+        },
+        "M08-T013": {
+          "label": 0,
+          "reason": "Cancel-and-lose-slot escalations"
+        },
+        "M08-T016": {
+          "label": 0,
+          "reason": "No reschedule"
+        },
+        "T-008": {
+          "label": 0,
+          "reason": "Cannot add kids"
+        },
+        "T-010": {
+          "label": 0,
+          "reason": "Landscape crash"
+        },
+        "T-020": {
+          "label": 0,
+          "reason": "PDF download issue"
+        },
+        "T-031": {
+          "label": 0,
+          "reason": "Slow on old phone"
+        }
+      }
+    },
+    "P7-Q1": {
+      "question": "What do receptionists type by hand?",
+      "labels": {
+        "D09-P002": {
+          "label": 1,
+          "reason": "Parents type names into notes box; patients, not receptionists, doing the typing"
+        },
+        "D10-P003": {
+          "label": 0,
+          "reason": "Printing day sheet, no typing"
+        },
+        "D10-P006": {
+          "label": 2,
+          "reason": "Receptionist creates missing booking by hand in admin tool"
+        },
+        "D10-P007": {
+          "label": 1,
+          "reason": "Patient fills paper form; related but handwriting by patient"
+        },
+        "D10-P008": {
+          "label": 2,
+          "reason": "Receptionist types intake form into record by hand"
+        },
+        "D10-P009": {
+          "label": 2,
+          "reason": "Receptionist types insurance policy number into billing screen"
+        },
+        "M02-T006": {
+          "label": 0,
+          "reason": "Vague short reply from patient"
+        },
+        "M02-T022": {
+          "label": 0,
+          "reason": "Patient code delay, not receptionist"
+        },
+        "M02-T023": {
+          "label": 0,
+          "reason": "Interviewer question about patient typing code"
+        },
+        "M02-T024": {
+          "label": 0,
+          "reason": "Patient typing login code, not receptionist"
+        },
+        "M03-T006": {
+          "label": 1,
+          "reason": "Parent types name in notes box, not receptionist"
+        },
+        "M03-T044": {
+          "label": 0,
+          "reason": "Praise for receptionists, no typing"
+        },
+        "M04-T002": {
+          "label": 0,
+          "reason": "Receptionist morning routine, no typing detail"
+        },
+        "M04-T006": {
+          "label": 1,
+          "reason": "Receptionist searches for confirmation; squeezes in, manual but not typing"
+        },
+        "M04-T016": {
+          "label": 0,
+          "reason": "Patients can't read screen"
+        },
+        "M04-T018": {
+          "label": 0,
+          "reason": "Font size problem"
+        },
+        "M04-T028": {
+          "label": 1,
+          "reason": "Handwritten tally on sticky note, unclear topic"
+        },
+        "M04-T034": {
+          "label": 1,
+          "reason": "Paper waitlist kept by hand at desk; writing, not typing"
+        },
+        "M04-T036": {
+          "label": 1,
+          "reason": "Notebook waitlist handwritten by receptionist"
+        },
+        "M07-T012": {
+          "label": 1,
+          "reason": "Parents type name in notes box"
+        },
+        "M07-T019": {
+          "label": 1,
+          "reason": "Front desk keeps paper notebook, brief"
+        },
+        "M08-T034": {
+          "label": 1,
+          "reason": "Front desk keeps notebook, brief mention"
+        },
+        "T-039": {
+          "label": 0,
+          "reason": "Patient copying phone number"
+        },
+        "T-042": {
+          "label": 0,
+          "reason": "Patient typing password"
+        },
+        "T-043": {
+          "label": 0,
+          "reason": "Spelling mistake"
+        },
+        "T-051": {
+          "label": 0,
+          "reason": "Gibberish"
+        }
+      }
+    },
+    "P7-Q2": {
+      "question": "Where does the front desk enter the same data twice?",
+      "labels": {
+        "D09-P003": {
+          "label": 0,
+          "reason": "Wrong chart opened; not duplicate data entry"
+        },
+        "D10-P001": {
+          "label": 0,
+          "reason": "SOP header ownership info"
+        },
+        "D10-P006": {
+          "label": 1,
+          "reason": "Manual booking recreation from confirmation; re-entry of app booking but not clearly duplicate"
+        },
+        "D10-P007": {
+          "label": 2,
+          "reason": "Paper intake form because app doesn't collect history; repeated data collection"
+        },
+        "D10-P009": {
+          "label": 2,
+          "reason": "Insurance typed into billing screen every visit; repeated entry"
+        },
+        "D10-P014": {
+          "label": 0,
+          "reason": "Refund notes step; no duplicate entry"
+        },
+        "M01-T008": {
+          "label": 0,
+          "reason": "Patient booking error retry"
+        },
+        "M01-T022": {
+          "label": 0,
+          "reason": "OTP login delay"
+        },
+        "M02-T012": {
+          "label": 0,
+          "reason": "Calendar misclick by patient"
+        },
+        "M02-T016": {
+          "label": 0,
+          "reason": "Patient asks desk to read screen"
+        },
+        "M03-T028": {
+          "label": 0,
+          "reason": "Patient retry booking"
+        },
+        "M03-T030": {
+          "label": 0,
+          "reason": "Vague short reply"
+        },
+        "M04-T001": {
+          "label": 1,
+          "reason": "Interviewer prompt about front desk morning; no content"
+        },
+        "M04-T004": {
+          "label": 1,
+          "reason": "Bookings missing in system; front desk must re-create, implied"
+        },
+        "M04-T008": {
+          "label": 0,
+          "reason": "Duplicate bookings from double submit, not front desk double entry"
+        },
+        "M07-T013": {
+          "label": 0,
+          "reason": "Vague wrong-record remark"
+        },
+        "M07-T019": {
+          "label": 1,
+          "reason": "Front desk keeps paper notebook; possible duplicate records"
+        },
+        "M07-T038": {
+          "label": 0,
+          "reason": "Slot locking bug causing double saves"
+        },
+        "M07-T039": {
+          "label": 0,
+          "reason": "Double bookings from support"
+        },
+        "M07-T040": {
+          "label": 0,
+          "reason": "Bug writeup plan"
+        },
+        "M08-T002": {
+          "label": 1,
+          "reason": "Bookings not visible at front desk; no duplicate entry stated"
+        },
+        "M08-T003": {
+          "label": 0,
+          "reason": "Double submit cause analysis"
+        },
+        "M08-T004": {
+          "label": 0,
+          "reason": "Question about double booking"
+        },
+        "M08-T005": {
+          "label": 0,
+          "reason": "Double-booked patients count"
+        },
+        "M08-T015": {
+          "label": 1,
+          "reason": "Question about front desk workaround; no content"
+        },
+        "M08-T016": {
+          "label": 1,
+          "reason": "Front desk moves bookings in admin tool; workaround, not duplicate entry"
+        },
+        "M08-T034": {
+          "label": 1,
+          "reason": "Front desk keeps notebook; parallel record implied"
+        },
+        "T-002": {
+          "label": 0,
+          "reason": "Double charge copay"
+        },
+        "T-003": {
+          "label": 0,
+          "reason": "Vague ticket"
+        },
+        "T-019": {
+          "label": 0,
+          "reason": "Patient double booked"
+        },
+        "T-021": {
+          "label": 0,
+          "reason": "Booking for child, name field"
+        },
+        "T-022": {
+          "label": 0,
+          "reason": "Double payment charge"
+        },
+        "T-033": {
+          "label": 0,
+          "reason": "OTP delay"
+        },
+        "T-036": {
+          "label": 0,
+          "reason": "Account deletion"
+        },
+        "T-049": {
+          "label": 0,
+          "reason": "Repeat double charge"
+        }
+      }
+    },
+    "P7-Q3": {
+      "question": "How is insurance information captured at check-in?",
+      "labels": {
+        "D09-P002": {
+          "label": 0,
+          "reason": "Family accounts, booking for others; not insurance"
+        },
+        "D09-P003": {
+          "label": 0,
+          "reason": "Wrong chart opened; not insurance"
+        },
+        "D09-P008": {
+          "label": 0,
+          "reason": "Who is visit for at booking; not insurance"
+        },
+        "D09-P009": {
+          "label": 0,
+          "reason": "Patient name on schedule; not insurance"
+        },
+        "D10-P001": {
+          "label": 0,
+          "reason": "SOP ownership header"
+        },
+        "D10-P002": {
+          "label": 0,
+          "reason": "Logging in to admin tool"
+        },
+        "D10-P003": {
+          "label": 0,
+          "reason": "Printing day sheet"
+        },
+        "D10-P005": {
+          "label": 0,
+          "reason": "Greeting and asking booking name"
+        },
+        "D10-P006": {
+          "label": 0,
+          "reason": "Finding missing booking; not insurance"
+        },
+        "D10-P007": {
+          "label": 1,
+          "reason": "Paper intake form at check-in; no insurance mention, adjacent data capture"
+        },
+        "D10-P008": {
+          "label": 1,
+          "reason": "Manual typing of intake form; adjacent, not insurance"
+        },
+        "D10-P009": {
+          "label": 2,
+          "reason": "Insurance card photocopied and typed manually at every visit; app can't save"
+        },
+        "D10-P010": {
+          "label": 0,
+          "reason": "Child name check; not insurance"
+        },
+        "D10-P011": {
+          "label": 0,
+          "reason": "Marking patient arrived"
+        },
+        "D10-P013": {
+          "label": 0,
+          "reason": "Phone booking priority"
+        },
+        "D10-P016": {
+          "label": 0,
+          "reason": "Closing duties"
+        },
+        "M02-T031": {
+          "label": 0,
+          "reason": "Interviewer asks about doctor information"
+        },
+        "M02-T032": {
+          "label": 0,
+          "reason": "Small print readability"
+        },
+        "M03-T006": {
+          "label": 0,
+          "reason": "Notes box for child's name"
+        },
+        "M03-T007": {
+          "label": 0,
+          "reason": "Generic question about clinic"
+        },
+        "M03-T008": {
+          "label": 0,
+          "reason": "Wrong records pulled up"
+        },
+        "M04-T002": {
+          "label": 1,
+          "reason": "Check-in morning rush; mentions check-ins but not insurance"
+        },
+        "M07-T016": {
+          "label": 0,
+          "reason": "Profiles estimate"
+        },
+        "M07-T019": {
+          "label": 0,
+          "reason": "Evidence sources, paper notebook; vague"
+        },
+        "M08-T031": {
+          "label": 0,
+          "reason": "Parent bookings with name in notes"
+        },
+        "T-048": {
+          "label": 0,
+          "reason": "Location permission complaint"
+        }
+      }
+    },
+    "P8-Q1": {
+      "question": "Are patients being charged twice?",
+      "labels": {
+        "M01-T016": {
+          "label": 0,
+          "reason": "Cancel and rebook losing slot; not billing"
+        },
+        "M02-T030": {
+          "label": 0,
+          "reason": "Likes viewing past visits"
+        },
+        "M03-T008": {
+          "label": 0,
+          "reason": "Wrong patient records mix-up"
+        },
+        "M03-T010": {
+          "label": 0,
+          "reason": "Prescription mix-up"
+        },
+        "M03-T030": {
+          "label": 0,
+          "reason": "Vague; 'checked list twice' unrelated"
+        },
+        "M04-T008": {
+          "label": 1,
+          "reason": "Double submit creating duplicate bookings, not payment charges"
+        },
+        "M04-T015": {
+          "label": 0,
+          "reason": "Interviewer question on older patients"
+        },
+        "M04-T016": {
+          "label": 0,
+          "reason": "Older patients can't read screen"
+        },
+        "M04-T025": {
+          "label": 0,
+          "reason": "Question about login problems"
+        },
+        "M04-T030": {
+          "label": 0,
+          "reason": "Reminders and no-shows"
+        },
+        "M04-T033": {
+          "label": 0,
+          "reason": "Question about cancellation waitlist"
+        },
+        "M04-T037": {
+          "label": 0,
+          "reason": "Question about what patients like"
+        },
+        "M04-T038": {
+          "label": 0,
+          "reason": "Patients like doctor profiles"
+        },
+        "M07-T038": {
+          "label": 1,
+          "reason": "Slot saved twice causing double bookings, not charges"
+        },
+        "M07-T039": {
+          "label": 1,
+          "reason": "Double bookings, not payment"
+        },
+        "M07-T040": {
+          "label": 0,
+          "reason": "Bug writeup plan, vague"
+        },
+        "M08-T002": {
+          "label": 0,
+          "reason": "Bookings missing at front desk"
+        },
+        "M08-T003": {
+          "label": 1,
+          "reason": "Double submits on confirm; booking not billing"
+        },
+        "M08-T004": {
+          "label": 1,
+          "reason": "Question on double-booking"
+        },
+        "M08-T005": {
+          "label": 1,
+          "reason": "Duplicate appointments, not charges"
+        },
+        "M08-T007": {
+          "label": 0,
+          "reason": "Slot lock fix, no billing"
+        },
+        "M08-T025": {
+          "label": 0,
+          "reason": "Vague question"
+        },
+        "M08-T030": {
+          "label": 0,
+          "reason": "Parent bookings chart mix-ups"
+        },
+        "M08-T031": {
+          "label": 0,
+          "reason": "Patient name in notes field"
+        },
+        "T-002": {
+          "label": 2,
+          "reason": "Patient reports double charge on copay"
+        },
+        "T-003": {
+          "label": 0,
+          "reason": "Content-free ticket"
+        },
+        "T-019": {
+          "label": 1,
+          "reason": "Double booked appointments, not charged"
+        },
+        "T-022": {
+          "label": 2,
+          "reason": "Billed twice after pressing Pay again"
+        },
+        "T-037": {
+          "label": 2,
+          "reason": "Charged twice for one appointment, asks refund"
+        },
+        "T-049": {
+          "label": 2,
+          "reason": "Repeated double charge, wants refund"
+        },
+        "T-051": {
+          "label": 0,
+          "reason": "Gibberish ticket"
+        }
+      }
+    },
+    "P8-Q2": {
+      "question": "How long do refunds take?",
+      "labels": {
+        "D10-P014": {
+          "label": 1,
+          "reason": "Says billing handles refunds, but no timing"
+        },
+        "M01-T022": {
+          "label": 0,
+          "reason": "OTP delay, unrelated"
+        },
+        "M01-T023": {
+          "label": 0,
+          "reason": "Interviewer question about OTP delay"
+        },
+        "M01-T044": {
+          "label": 1,
+          "reason": "Support replied next day to billing question; not refund time"
+        },
+        "M02-T001": {
+          "label": 0,
+          "reason": "Patient tenure question"
+        },
+        "M02-T002": {
+          "label": 0,
+          "reason": "Patient tenure"
+        },
+        "M02-T022": {
+          "label": 0,
+          "reason": "OTP delay"
+        },
+        "M03-T021": {
+          "label": 0,
+          "reason": "Vague, likely appointment wait"
+        },
+        "M03-T022": {
+          "label": 0,
+          "reason": "Pediatrician availability"
+        },
+        "M03-T032": {
+          "label": 0,
+          "reason": "OTP delay"
+        },
+        "M04-T004": {
+          "label": 0,
+          "reason": "Booking confirmations issue"
+        },
+        "M04-T012": {
+          "label": 0,
+          "reason": "Rescheduling by receptionist"
+        },
+        "M07-T004": {
+          "label": 0,
+          "reason": "Batch sending delay, likely reminders/OTP"
+        },
+        "M07-T007": {
+          "label": 0,
+          "reason": "Vague support tickets"
+        },
+        "M07-T028": {
+          "label": 0,
+          "reason": "Theme change estimate"
+        },
+        "M07-T036": {
+          "label": 0,
+          "reason": "Slot-hold problem"
+        },
+        "M08-T009": {
+          "label": 0,
+          "reason": "OTP delay"
+        },
+        "M08-T028": {
+          "label": 0,
+          "reason": "Escalation, vague"
+        },
+        "T-002": {
+          "label": 1,
+          "reason": "Double charge, no refund timing"
+        },
+        "T-011": {
+          "label": 0,
+          "reason": "Availability/waitlist"
+        },
+        "T-012": {
+          "label": 2,
+          "reason": "Refund not received after 3 weeks"
+        },
+        "T-022": {
+          "label": 1,
+          "reason": "Double billing, asks reversal; no timing"
+        },
+        "T-025": {
+          "label": 0,
+          "reason": "UPI payment question"
+        },
+        "T-028": {
+          "label": 1,
+          "reason": "Asks about refund, no duration info"
+        },
+        "T-031": {
+          "label": 0,
+          "reason": "App slowness"
+        },
+        "T-037": {
+          "label": 1,
+          "reason": "Asks when refund will come after double charge; no timing"
+        },
+        "T-049": {
+          "label": 1,
+          "reason": "Double charge, wants refund; no timing"
+        },
+        "T-058": {
+          "label": 2,
+          "reason": "Refund processing for 18 days after cancellation"
+        }
+      }
+    },
+    "P8-Q3": {
+      "question": "What billing and payment complaints do we get?",
+      "labels": {
+        "D10-P006": {
+          "label": 1,
+          "reason": "Desk-created bookings tagged for billing reconciliation; not a complaint"
+        },
+        "D10-P009": {
+          "label": 1,
+          "reason": "Insurance details retyped into billing screen; process pain, not payment complaint"
+        },
+        "D10-P014": {
+          "label": 1,
+          "reason": "Refunds handled by billing team; process note, no complaint"
+        },
+        "M01-T044": {
+          "label": 1,
+          "reason": "Billing question support response time, passing mention"
+        },
+        "M03-T036": {
+          "label": 0,
+          "reason": "Paid by card, no problems; no complaint"
+        },
+        "M04-T004": {
+          "label": 0,
+          "reason": "Bookings missing from system, not billing"
+        },
+        "M04-T030": {
+          "label": 1,
+          "reason": "Missed reminders cause no-shows costing money; indirect"
+        },
+        "M07-T007": {
+          "label": 0,
+          "reason": "Vague reference to ticket pile"
+        },
+        "M07-T037": {
+          "label": 0,
+          "reason": "Question about booking errors"
+        },
+        "M08-T002": {
+          "label": 0,
+          "reason": "Bookings missing at front desk, not billing"
+        },
+        "M08-T013": {
+          "label": 0,
+          "reason": "Cancel and lose slot escalations, not billing"
+        },
+        "M08-T022": {
+          "label": 1,
+          "reason": "Upset customer emailing weekly; topic unclear"
+        },
+        "M08-T030": {
+          "label": 0,
+          "reason": "Parent booking chart mix-ups"
+        },
+        "M08-T031": {
+          "label": 0,
+          "reason": "Parent booking name in notes"
+        },
+        "M08-T032": {
+          "label": 0,
+          "reason": "Vague, goes to product"
+        },
+        "T-002": {
+          "label": 2,
+          "reason": "Double charge for copay complaint"
+        },
+        "T-012": {
+          "label": 2,
+          "reason": "Refund not received after cancellation"
+        },
+        "T-015": {
+          "label": 0,
+          "reason": "Late reminder complaint, not billing"
+        },
+        "T-022": {
+          "label": 2,
+          "reason": "Double billed after payment page spinner"
+        },
+        "T-025": {
+          "label": 1,
+          "reason": "Asks about UPI payment option; payment question"
+        },
+        "T-028": {
+          "label": 2,
+          "reason": "Refund status complaint"
+        },
+        "T-037": {
+          "label": 2,
+          "reason": "Charged twice, refund delay (Hinglish)"
+        },
+        "T-049": {
+          "label": 2,
+          "reason": "Repeated double charge, wants refund"
+        },
+        "T-057": {
+          "label": 0,
+          "reason": "Late SMS reminder"
+        },
+        "T-058": {
+          "label": 2,
+          "reason": "Refund after cancellation delayed 18 days"
+        }
+      }
+    },
+    "P9-Q1": {
+      "question": "Can patients filter doctors by language or gender?",
+      "labels": {
+        "D09-P008": {
+          "label": 0,
+          "reason": "Family account profile selection, unrelated to doctor filtering"
+        },
+        "I05": {
+          "label": 0,
+          "reason": "Waitlist idea, not filtering"
+        },
+        "I06": {
+          "label": 2,
+          "reason": "Idea proposing doctor search filters for language and gender"
+        },
+        "M01-T004": {
+          "label": 0,
+          "reason": "General booking flow, no filtering"
+        },
+        "M01-T020": {
+          "label": 1,
+          "reason": "Doctor profiles praised; no filtering mention"
+        },
+        "M01-T028": {
+          "label": 0,
+          "reason": "Waitlist discussion"
+        },
+        "M01-T033": {
+          "label": 1,
+          "reason": "Question about finding doctors; no answer content"
+        },
+        "M01-T034": {
+          "label": 1,
+          "reason": "Finds doctors by word of mouth then app lookup; tangential"
+        },
+        "M02-T031": {
+          "label": 0,
+          "reason": "Interviewer question on doctor information, vague"
+        },
+        "M02-T032": {
+          "label": 0,
+          "reason": "Small print readability, not filtering"
+        },
+        "M03-T008": {
+          "label": 0,
+          "reason": "Wrong patient record issue"
+        },
+        "M03-T037": {
+          "label": 1,
+          "reason": "Question about finding doctors; no content"
+        },
+        "M03-T038": {
+          "label": 1,
+          "reason": "Doesn't search for doctors; tangential to filters"
+        },
+        "M04-T015": {
+          "label": 0,
+          "reason": "Question about older patients"
+        },
+        "M04-T016": {
+          "label": 0,
+          "reason": "Older patients can't read screen"
+        },
+        "M04-T020": {
+          "label": 0,
+          "reason": "Child bookings under mum's record"
+        },
+        "M04-T025": {
+          "label": 0,
+          "reason": "Login problems question"
+        },
+        "M04-T030": {
+          "label": 0,
+          "reason": "Reminders/notifications and no-shows"
+        },
+        "M04-T033": {
+          "label": 0,
+          "reason": "Cancellation waiting question"
+        },
+        "M04-T037": {
+          "label": 0,
+          "reason": "Generic likes question"
+        },
+        "M04-T038": {
+          "label": 0,
+          "reason": "Likes doctor profile; not filtering"
+        },
+        "M07-T016": {
+          "label": 0,
+          "reason": "Family profiles effort estimate"
+        },
+        "M08-T005": {
+          "label": 0,
+          "reason": "Double bookings"
+        },
+        "M08-T031": {
+          "label": 0,
+          "reason": "Parent bookings with notes field"
+        },
+        "T-016": {
+          "label": 2,
+          "reason": "Complaint: no language filter in doctor search"
+        },
+        "T-019": {
+          "label": 0,
+          "reason": "Double booking complaint"
+        },
+        "T-034": {
+          "label": 2,
+          "reason": "Complaint: can't filter doctors by gender"
+        },
+        "T-045": {
+          "label": 0,
+          "reason": "Waitlist request"
+        },
+        "T-054": {
+          "label": 0,
+          "reason": "Outdated doctor photo"
+        },
+        "T-060": {
+          "label": 1,
+          "reason": "Add Tamil; ambiguous whether app UI or doctor language"
+        }
+      }
+    },
+    "P9-Q2": {
+      "question": "How do people search for a doctor near them?",
+      "labels": {
+        "D09-P005": {
+          "label": 0,
+          "reason": "Family accounts requirement, not doctor search"
+        },
+        "D10-P006": {
+          "label": 0,
+          "reason": "Front desk schedule search for bookings, not doctor search"
+        },
+        "I05": {
+          "label": 0,
+          "reason": "Waitlist idea, not search"
+        },
+        "I06": {
+          "label": 2,
+          "reason": "Doctor search filters including distance from location"
+        },
+        "M01-T002": {
+          "label": 0,
+          "reason": "When Ananya uses the app, not search"
+        },
+        "M01-T004": {
+          "label": 1,
+          "reason": "Booking flow: pick doctor, scroll slot; little on finding doctor"
+        },
+        "M01-T017": {
+          "label": 0,
+          "reason": "Question about calling clinic"
+        },
+        "M01-T020": {
+          "label": 1,
+          "reason": "Doctor profiles liked; adjacent to search"
+        },
+        "M01-T026": {
+          "label": 0,
+          "reason": "Wants availability notification"
+        },
+        "M01-T029": {
+          "label": 0,
+          "reason": "Booking for others question"
+        },
+        "M01-T030": {
+          "label": 0,
+          "reason": "Only books for self"
+        },
+        "M01-T033": {
+          "label": 1,
+          "reason": "Interviewer question about finding new doctors"
+        },
+        "M01-T034": {
+          "label": 2,
+          "reason": "Finds doctors by word of mouth then looks up in app"
+        },
+        "M01-T040": {
+          "label": 0,
+          "reason": "General wish to keep using app"
+        },
+        "M02-T031": {
+          "label": 0,
+          "reason": "Question on doctor information, vague"
+        },
+        "M02-T032": {
+          "label": 0,
+          "reason": "Small print readability"
+        },
+        "M02-T040": {
+          "label": 1,
+          "reason": "Phones clinic instead of app; unclear about finding doctor"
+        },
+        "M03-T007": {
+          "label": 0,
+          "reason": "Vague question about clinic"
+        },
+        "M03-T037": {
+          "label": 1,
+          "reason": "Interviewer asks how doctors are found"
+        },
+        "M03-T038": {
+          "label": 2,
+          "reason": "Doesn't search; keeps same pediatrician"
+        },
+        "M04-T006": {
+          "label": 0,
+          "reason": "Receptionist looking up missing bookings"
+        },
+        "M04-T019": {
+          "label": 0,
+          "reason": "Question on family bookers"
+        },
+        "M04-T038": {
+          "label": 1,
+          "reason": "Family bookers like doctor profile; not search"
+        },
+        "M07-T034": {
+          "label": 0,
+          "reason": "Reschedule problem"
+        },
+        "M08-T033": {
+          "label": 0,
+          "reason": "Waitlist requests"
+        },
+        "T-016": {
+          "label": 2,
+          "reason": "Searching by language gives everyone; no filter"
+        },
+        "T-029": {
+          "label": 2,
+          "reason": "Searching 'dentist near me' returns distant clinics"
+        },
+        "T-034": {
+          "label": 2,
+          "reason": "Can't filter by doctor gender; opens many profiles"
+        },
+        "T-045": {
+          "label": 0,
+          "reason": "Waitlist request"
+        },
+        "T-048": {
+          "label": 1,
+          "reason": "Location permission complaint; related to near-me search"
+        }
+      }
+    },
+    "P9-Q3": {
+      "question": "What do users want from the find-a-doctor screen?",
+      "labels": {
+        "D09-P006": {
+          "label": 0,
+          "reason": "Family account user types, not doctor search"
+        },
+        "D10-P009": {
+          "label": 0,
+          "reason": "Insurance card handling at front desk"
+        },
+        "I05": {
+          "label": 1,
+          "reason": "Waitlist for booked doctor; adjacent to doctor browsing, not search screen"
+        },
+        "I06": {
+          "label": 2,
+          "reason": "Doctor search filters: language, gender, distance"
+        },
+        "M01-T004": {
+          "label": 1,
+          "reason": "Booking flow mention of picking a doctor, no wants"
+        },
+        "M01-T006": {
+          "label": 0,
+          "reason": "Slot unavailable at confirmation, booking problem"
+        },
+        "M01-T020": {
+          "label": 2,
+          "reason": "Likes doctor profiles with qualifications and photo"
+        },
+        "M01-T026": {
+          "label": 1,
+          "reason": "Wants notification when Dr. Rao slot opens; waitlist-ish"
+        },
+        "M01-T028": {
+          "label": 1,
+          "reason": "Wants waitlist for cancellations; not find-a-doctor"
+        },
+        "M01-T033": {
+          "label": 1,
+          "reason": "Interviewer question about finding doctors"
+        },
+        "M01-T034": {
+          "label": 1,
+          "reason": "Finds doctors by word of mouth then looks up in app"
+        },
+        "M01-T039": {
+          "label": 0,
+          "reason": "Generic closing question"
+        },
+        "M01-T040": {
+          "label": 0,
+          "reason": "General praise, not about doctor search"
+        },
+        "M02-T006": {
+          "label": 0,
+          "reason": "Vague short reply"
+        },
+        "M02-T016": {
+          "label": 0,
+          "reason": "Help reading screen, not doctor search"
+        },
+        "M02-T030": {
+          "label": 0,
+          "reason": "Likes past visits view"
+        },
+        "M02-T031": {
+          "label": 1,
+          "reason": "Interviewer asks about doctor information"
+        },
+        "M02-T032": {
+          "label": 1,
+          "reason": "Doctor info fine but small print unreadable"
+        },
+        "M02-T034": {
+          "label": 0,
+          "reason": "Wants bigger font generally"
+        },
+        "M03-T037": {
+          "label": 1,
+          "reason": "Interviewer asks how doctors are found"
+        },
+        "M03-T038": {
+          "label": 1,
+          "reason": "Doesn't search; sticks with existing pediatrician"
+        },
+        "M04-T006": {
+          "label": 0,
+          "reason": "Front desk finding lost bookings"
+        },
+        "M04-T012": {
+          "label": 0,
+          "reason": "Receptionist rescheduling in admin"
+        },
+        "M04-T016": {
+          "label": 0,
+          "reason": "Older patients can't read screen, general"
+        },
+        "M04-T018": {
+          "label": 0,
+          "reason": "Font size and calendar date error"
+        },
+        "M04-T038": {
+          "label": 2,
+          "reason": "Patients like seeing doctor profile"
+        },
+        "M07-T027": {
+          "label": 0,
+          "reason": "Logo size on confirmation screen"
+        },
+        "M07-T039": {
+          "label": 0,
+          "reason": "Double bookings, unrelated"
+        },
+        "T-012": {
+          "label": 0,
+          "reason": "Refund delay"
+        },
+        "T-016": {
+          "label": 2,
+          "reason": "Wants language filter in doctor search"
+        },
+        "T-026": {
+          "label": 0,
+          "reason": "Confirmation without booking"
+        },
+        "T-029": {
+          "label": 2,
+          "reason": "Distance sorting in search not working"
+        },
+        "T-034": {
+          "label": 2,
+          "reason": "Wants gender filter for doctors"
+        },
+        "T-045": {
+          "label": 1,
+          "reason": "Waitlist request because doctors full"
+        },
+        "T-048": {
+          "label": 1,
+          "reason": "Location permission complaint, possibly related to search"
+        },
+        "T-049": {
+          "label": 0,
+          "reason": "Double charge billing"
+        }
+      }
+    },
+    "P10-Q1": {
+      "question": "What happens when a doctor is fully booked?",
+      "labels": {
+        "D09-P012": {
+          "label": 0,
+          "reason": "Family account consent questions, unrelated"
+        },
+        "D10-P013": {
+          "label": 0,
+          "reason": "Front desk rebooking order, not about full doctors"
+        },
+        "I05": {
+          "label": 2,
+          "reason": "Waitlist idea for a fully booked doctor"
+        },
+        "I06": {
+          "label": 0,
+          "reason": "Doctor search filters"
+        },
+        "M01-T004": {
+          "label": 0,
+          "reason": "General booking flow, no fully booked content"
+        },
+        "M01-T005": {
+          "label": 0,
+          "reason": "Interviewer question about last step"
+        },
+        "M01-T006": {
+          "label": 0,
+          "reason": "Slot no longer available error, race issue"
+        },
+        "M01-T008": {
+          "label": 0,
+          "reason": "Repeated slot error, not full doctor"
+        },
+        "M01-T016": {
+          "label": 0,
+          "reason": "Cancel and rebook loses slot"
+        },
+        "M01-T020": {
+          "label": 0,
+          "reason": "Doctor profiles praise"
+        },
+        "M01-T026": {
+          "label": 2,
+          "reason": "Checks daily for openings with Dr. Rao; wants notification"
+        },
+        "M02-T031": {
+          "label": 0,
+          "reason": "Question about doctor info"
+        },
+        "M02-T032": {
+          "label": 0,
+          "reason": "Small print readability"
+        },
+        "M03-T005": {
+          "label": 0,
+          "reason": "Booking for children question"
+        },
+        "M03-T006": {
+          "label": 0,
+          "reason": "Booking for dependents name in notes"
+        },
+        "M03-T010": {
+          "label": 0,
+          "reason": "Prescription mix-up"
+        },
+        "M03-T022": {
+          "label": 2,
+          "reason": "Pediatricians always full, no notice when gap opens"
+        },
+        "M03-T024": {
+          "label": 2,
+          "reason": "Checks daily for cancellations, wants a waiting list"
+        },
+        "M04-T012": {
+          "label": 0,
+          "reason": "Receptionist moves appointments manually"
+        },
+        "M04-T036": {
+          "label": 2,
+          "reason": "Receptionist notebook, rings next name on cancellation"
+        },
+        "M04-T038": {
+          "label": 0,
+          "reason": "Patients like profiles and confirmations"
+        },
+        "M08-T004": {
+          "label": 0,
+          "reason": "Double booking question"
+        },
+        "M08-T005": {
+          "label": 0,
+          "reason": "Double-booked patients"
+        },
+        "T-007": {
+          "label": 0,
+          "reason": "Slot error, not full doctor"
+        },
+        "T-011": {
+          "label": 2,
+          "reason": "Everything booked out, asks for waitlist"
+        },
+        "T-014": {
+          "label": 0,
+          "reason": "Missing reschedule option"
+        },
+        "T-016": {
+          "label": 0,
+          "reason": "Language filter request"
+        },
+        "T-019": {
+          "label": 0,
+          "reason": "Double booking complaint"
+        },
+        "T-024": {
+          "label": 1,
+          "reason": "Cancel only; next opening 3 weeks away, touches full availability"
+        },
+        "T-033": {
+          "label": 0,
+          "reason": "OTP issue"
+        },
+        "T-034": {
+          "label": 0,
+          "reason": "Gender filter"
+        },
+        "T-040": {
+          "label": 0,
+          "reason": "Booking for daughter issue"
+        },
+        "T-044": {
+          "label": 0,
+          "reason": "Cancel and lost slot"
+        },
+        "T-045": {
+          "label": 2,
+          "reason": "Every doctor full, requests waiting list"
+        },
+        "T-056": {
+          "label": 0,
+          "reason": "Confirmed booking vanished"
+        }
+      }
+    },
+    "P10-Q2": {
+      "question": "Do patients want a waitlist?",
+      "labels": {
+        "I05": {
+          "label": 1,
+          "reason": "Waitlist product idea; proposes feature but no evidence of patient demand"
+        },
+        "M01-T026": {
+          "label": 2,
+          "reason": "Patient wishes to be told when slot opens with doctor"
+        },
+        "M01-T027": {
+          "label": 1,
+          "reason": "Interviewer prompt about waitlist, no content"
+        },
+        "M01-T028": {
+          "label": 2,
+          "reason": "Patient confirms wanting waitlist for cancellations"
+        },
+        "M01-T039": {
+          "label": 0,
+          "reason": "Generic closing question"
+        },
+        "M01-T040": {
+          "label": 0,
+          "reason": "General positive comment, not waitlist"
+        },
+        "M02-T034": {
+          "label": 0,
+          "reason": "Font size request, unrelated"
+        },
+        "M03-T024": {
+          "label": 2,
+          "reason": "Patient wishes for a list to sit on for cancellations"
+        },
+        "M04-T015": {
+          "label": 0,
+          "reason": "Question about older patients, unrelated"
+        },
+        "M04-T025": {
+          "label": 0,
+          "reason": "Question about login problems, unrelated"
+        },
+        "M04-T030": {
+          "label": 0,
+          "reason": "Reminder/no-show issue, not waitlist"
+        },
+        "M04-T033": {
+          "label": 1,
+          "reason": "Interviewer question about waiting for cancellation, no answer content"
+        },
+        "M04-T034": {
+          "label": 2,
+          "reason": "Patients ask all the time; desk keeps paper list"
+        },
+        "M04-T036": {
+          "label": 1,
+          "reason": "Staff notebook workaround for cancellations; indirect demand"
+        },
+        "M04-T037": {
+          "label": 0,
+          "reason": "Generic question on what patients like"
+        },
+        "M04-T038": {
+          "label": 0,
+          "reason": "Likes doctor profile, unrelated"
+        },
+        "M07-T001": {
+          "label": 1,
+          "reason": "Agenda mention of waitlist idea only"
+        },
+        "M07-T016": {
+          "label": 0,
+          "reason": "Family accounts scoping"
+        },
+        "M07-T018": {
+          "label": 1,
+          "reason": "Says waitlist came up in support review; no detail"
+        },
+        "M07-T019": {
+          "label": 2,
+          "reason": "Waitlist demand across interviews, tickets, paper notebook"
+        },
+        "M07-T020": {
+          "label": 0,
+          "reason": "Technical implementation of waitlist, not demand"
+        },
+        "M07-T021": {
+          "label": 0,
+          "reason": "Scheduling decision, not demand"
+        },
+        "M08-T005": {
+          "label": 0,
+          "reason": "Double-booking issue, unrelated"
+        },
+        "M08-T033": {
+          "label": 2,
+          "reason": "Patients keep asking to join a list"
+        },
+        "M08-T034": {
+          "label": 2,
+          "reason": "About 35 chats a month asking; front desk notebook"
+        },
+        "M08-T035": {
+          "label": 0,
+          "reason": "Logging action, no evidence content"
+        },
+        "T-011": {
+          "label": 2,
+          "reason": "Patient asks for waitlist, would take cancellation"
+        },
+        "T-045": {
+          "label": 2,
+          "reason": "Patient requests waiting list option"
+        },
+        "T-048": {
+          "label": 0,
+          "reason": "Location permission complaint"
+        },
+        "T-049": {
+          "label": 0,
+          "reason": "Double billing complaint"
+        },
+        "T-053": {
+          "label": 2,
+          "reason": "Patient asks to join cancellation queue"
+        }
+      }
+    },
+    "P10-Q3": {
+      "question": "Can people get notified when an earlier slot opens up?",
+      "labels": {
+        "D09-P007": {
+          "label": 0,
+          "reason": "Family profiles requirement, unrelated"
+        },
+        "D10-P004": {
+          "label": 0,
+          "reason": "Front desk voicemail step, unrelated to notifications"
+        },
+        "I05": {
+          "label": 2,
+          "reason": "Waitlist idea with push when a slot opens"
+        },
+        "M01-T006": {
+          "label": 0,
+          "reason": "Slot unavailable error on confirm, different problem"
+        },
+        "M01-T016": {
+          "label": 1,
+          "reason": "Lost slot after cancel; context for wanting alerts but not notification"
+        },
+        "M01-T025": {
+          "label": 1,
+          "reason": "Interviewer question about when no slot; no content"
+        },
+        "M01-T026": {
+          "label": 2,
+          "reason": "Wishes app told her when slot opens with Dr. Rao"
+        },
+        "M01-T029": {
+          "label": 0,
+          "reason": "Question about booking for others"
+        },
+        "M01-T030": {
+          "label": 0,
+          "reason": "Booking for others reply"
+        },
+        "M01-T036": {
+          "label": 0,
+          "reason": "Reschedule button and disappearing slots"
+        },
+        "M02-T040": {
+          "label": 1,
+          "reason": "Phones to be squeezed in; no notification"
+        },
+        "M03-T020": {
+          "label": 0,
+          "reason": "Late vaccination reminder, different notification issue"
+        },
+        "M03-T022": {
+          "label": 2,
+          "reason": "Nobody tells you when a pediatric gap opens"
+        },
+        "M03-T024": {
+          "label": 2,
+          "reason": "Checks daily for cancellations, wants a waiting list"
+        },
+        "M03-T026": {
+          "label": 0,
+          "reason": "Slot unavailable on confirm"
+        },
+        "M04-T010": {
+          "label": 1,
+          "reason": "Cancel and rebook loses slot; not notification"
+        },
+        "M04-T019": {
+          "label": 0,
+          "reason": "Interviewer question about family booking"
+        },
+        "M04-T036": {
+          "label": 2,
+          "reason": "Receptionist manually rings next name when someone cancels; no system notification"
+        },
+        "M07-T005": {
+          "label": 0,
+          "reason": "Late reminder timing"
+        },
+        "M07-T020": {
+          "label": 2,
+          "reason": "Waitlist table and notify on cancel feasibility"
+        },
+        "M07-T034": {
+          "label": 0,
+          "reason": "Reschedule problem flagged"
+        },
+        "M07-T035": {
+          "label": 0,
+          "reason": "Cancel and lose slot, reschedule"
+        },
+        "M07-T036": {
+          "label": 0,
+          "reason": "Slot-hold problem on cancel"
+        },
+        "M07-T038": {
+          "label": 0,
+          "reason": "Double-tap concurrency issue"
+        },
+        "M08-T007": {
+          "label": 0,
+          "reason": "Slot lock engineering fix"
+        },
+        "M08-T013": {
+          "label": 0,
+          "reason": "Escalations for cancel-and-lose-slot"
+        },
+        "T-007": {
+          "label": 0,
+          "reason": "Slot error on tap"
+        },
+        "T-030": {
+          "label": 2,
+          "reason": "Asks to be notified on cancellation for earlier slot"
+        },
+        "T-035": {
+          "label": 0,
+          "reason": "Slots open then fail"
+        },
+        "T-053": {
+          "label": 2,
+          "reason": "Requests cancellation queue for earlier slots"
+        },
+        "T-056": {
+          "label": 0,
+          "reason": "Confirmed booking vanished"
+        }
+      }
+    },
+    "P11-Q1": {
+      "question": "How does the front desk know today's schedule?",
+      "labels": {
+        "D09-P003": {
+          "label": 0,
+          "reason": "Wrong chart opened in family accounts; not about schedule"
+        },
+        "D09-P009": {
+          "label": 1,
+          "reason": "Schedule shows patient's name; about content, not how desk learns schedule"
+        },
+        "D09-P013": {
+          "label": 1,
+          "reason": "Clinic schedule shows child's name; tangential to how desk knows schedule"
+        },
+        "D10-P001": {
+          "label": 0,
+          "reason": "SOP header metadata"
+        },
+        "D10-P002": {
+          "label": 2,
+          "reason": "SOP: log in to admin tool and open today's schedule"
+        },
+        "D10-P003": {
+          "label": 2,
+          "reason": "SOP: print day sheet; staff work from paper"
+        },
+        "D10-P004": {
+          "label": 1,
+          "reason": "Voicemail check for changes; related to schedule changes"
+        },
+        "D10-P005": {
+          "label": 0,
+          "reason": "Greeting patient, asking name"
+        },
+        "D10-P006": {
+          "label": 2,
+          "reason": "Search today's schedule by name; manual bookings when missing"
+        },
+        "D10-P014": {
+          "label": 0,
+          "reason": "Refund notes, not schedule"
+        },
+        "D10-P015": {
+          "label": 1,
+          "reason": "Reconcile day sheet against schedule; mentions schedule use"
+        },
+        "M01-T002": {
+          "label": 0,
+          "reason": "Patient's app usage timing"
+        },
+        "M01-T014": {
+          "label": 0,
+          "reason": "Patient lacks reschedule"
+        },
+        "M02-T016": {
+          "label": 1,
+          "reason": "Patient asks front desk to read screen; slight relevance"
+        },
+        "M02-T018": {
+          "label": 0,
+          "reason": "Notification timing"
+        },
+        "M03-T012": {
+          "label": 0,
+          "reason": "Records worry"
+        },
+        "M03-T024": {
+          "label": 0,
+          "reason": "Waitlist wish"
+        },
+        "M03-T044": {
+          "label": 0,
+          "reason": "Praise for receptionists"
+        },
+        "M04-T001": {
+          "label": 1,
+          "reason": "Interviewer prompt about front desk morning; no content"
+        },
+        "M04-T002": {
+          "label": 2,
+          "reason": "Front desk screen lacks app bookings; morning routine"
+        },
+        "M04-T004": {
+          "label": 1,
+          "reason": "Confirmations with nothing in the system; schedule gaps"
+        },
+        "M04-T012": {
+          "label": 1,
+          "reason": "Moving bookings in admin screen; reschedule workaround"
+        },
+        "M04-T014": {
+          "label": 0,
+          "reason": "Phone call volume"
+        },
+        "M04-T018": {
+          "label": 0,
+          "reason": "Font size complaint"
+        },
+        "M04-T034": {
+          "label": 2,
+          "reason": "Desk keeps paper list; nothing in the app"
+        },
+        "M04-T036": {
+          "label": 1,
+          "reason": "Notebook for cancellations waitlist"
+        },
+        "M07-T019": {
+          "label": 1,
+          "reason": "Front desk keeps paper notebook; brief"
+        },
+        "M07-T020": {
+          "label": 0,
+          "reason": "Waitlist technical design"
+        },
+        "M08-T015": {
+          "label": 1,
+          "reason": "Question about front desk workaround; no content"
+        },
+        "M08-T016": {
+          "label": 1,
+          "reason": "Admin tool workaround for reschedule"
+        },
+        "M08-T020": {
+          "label": 2,
+          "reason": "Clinic can't get printable weekly schedule from portal"
+        },
+        "M08-T032": {
+          "label": 0,
+          "reason": "Goes to product; vague"
+        },
+        "M08-T034": {
+          "label": 1,
+          "reason": "Staff keep a notebook; chat volume"
+        }
+      }
+    },
+    "P11-Q2": {
+      "question": "Why do receptionists rely on paper printouts?",
+      "labels": {
+        "D09-P002": {
+          "label": 0,
+          "reason": "Family account booking limitation, not paper use"
+        },
+        "D09-P003": {
+          "label": 0,
+          "reason": "Wrong chart near-misses, not paper reliance"
+        },
+        "D10-P003": {
+          "label": 2,
+          "reason": "Day sheet printed because no live view on tablet"
+        },
+        "D10-P004": {
+          "label": 0,
+          "reason": "Voicemail check step"
+        },
+        "D10-P005": {
+          "label": 0,
+          "reason": "Greeting patient step"
+        },
+        "D10-P007": {
+          "label": 2,
+          "reason": "Paper intake form because app doesn't collect history/consent"
+        },
+        "D10-P008": {
+          "label": 1,
+          "reason": "Manual typing of paper form; consequence of paper, not why"
+        },
+        "M02-T006": {
+          "label": 0,
+          "reason": "Vague short reply from patient"
+        },
+        "M02-T036": {
+          "label": 0,
+          "reason": "Patient viewing PDF test results"
+        },
+        "M03-T044": {
+          "label": 0,
+          "reason": "Praise for receptionists, no paper"
+        },
+        "M04-T004": {
+          "label": 1,
+          "reason": "Bookings missing in system; context for workaround but no paper"
+        },
+        "M04-T006": {
+          "label": 0,
+          "reason": "Handling missing bookings, no paper"
+        },
+        "M04-T016": {
+          "label": 0,
+          "reason": "Patients can't read screen"
+        },
+        "M04-T018": {
+          "label": 0,
+          "reason": "Small font issue"
+        },
+        "M04-T030": {
+          "label": 0,
+          "reason": "Reminders not received"
+        },
+        "M04-T034": {
+          "label": 2,
+          "reason": "Paper list at desk because app lacks waitlist"
+        },
+        "M04-T035": {
+          "label": 1,
+          "reason": "Interviewer question about paper list"
+        },
+        "M04-T036": {
+          "label": 2,
+          "reason": "Notebook used for cancellations/waitlist instead of system"
+        },
+        "M07-T004": {
+          "label": 0,
+          "reason": "Reminder batch delays"
+        },
+        "M07-T018": {
+          "label": 1,
+          "reason": "Waitlist prompt, no detail"
+        },
+        "M07-T019": {
+          "label": 2,
+          "reason": "Front desk keeps paper notebook for waitlist"
+        },
+        "M07-T020": {
+          "label": 0,
+          "reason": "Waitlist technical design"
+        },
+        "M08-T002": {
+          "label": 0,
+          "reason": "Bookings not showing at front desk"
+        },
+        "M08-T015": {
+          "label": 1,
+          "reason": "Question about front desk workaround"
+        },
+        "M08-T020": {
+          "label": 2,
+          "reason": "Clinic manager can't get printable weekly schedule from portal"
+        },
+        "M08-T024": {
+          "label": 1,
+          "reason": "Printable schedule format wishes, screenshots unprofessional"
+        },
+        "M08-T027": {
+          "label": 0,
+          "reason": "Prioritisation decision for feature request"
+        },
+        "M08-T034": {
+          "label": 2,
+          "reason": "Front desk staff keep a notebook"
+        }
+      }
+    },
+    "P11-Q3": {
+      "question": "Does the admin tool show appointments in real time?",
+      "labels": {
+        "D09-P004": {
+          "label": 0,
+          "reason": "Shared logins in family accounts; not about admin real-time view"
+        },
+        "D09-P008": {
+          "label": 0,
+          "reason": "Booking profile selection prompt; unrelated"
+        },
+        "D09-P013": {
+          "label": 1,
+          "reason": "Clinic schedule shows child's name; mentions schedule but not timing"
+        },
+        "D10-P002": {
+          "label": 1,
+          "reason": "Opening today's schedule in admin tool; no real-time info"
+        },
+        "D10-P003": {
+          "label": 2,
+          "reason": "States tool has no live view on waiting-room tablet; staff use paper"
+        },
+        "D10-P006": {
+          "label": 2,
+          "reason": "Confirmed bookings missing from admin schedule; not reflecting in real time"
+        },
+        "D10-P012": {
+          "label": 0,
+          "reason": "No reschedule option workaround; not about real-time display"
+        },
+        "D10-P015": {
+          "label": 1,
+          "reason": "Reconciling day sheet against schedule; tangential"
+        },
+        "D10-P016": {
+          "label": 0,
+          "reason": "Logging out and locking drawer"
+        },
+        "M01-T006": {
+          "label": 1,
+          "reason": "Patient app slot availability stale; patient side, hints at sync issue"
+        },
+        "M01-T010": {
+          "label": 0,
+          "reason": "Delayed SMS reminder"
+        },
+        "M01-T014": {
+          "label": 0,
+          "reason": "No way to reschedule"
+        },
+        "M01-T026": {
+          "label": 0,
+          "reason": "Wants slot-open notifications"
+        },
+        "M01-T036": {
+          "label": 0,
+          "reason": "Reschedule button and disappearing slots wish"
+        },
+        "M01-T038": {
+          "label": 0,
+          "reason": "Reminder timing"
+        },
+        "M02-T006": {
+          "label": 0,
+          "reason": "Vague short reply"
+        },
+        "M03-T026": {
+          "label": 1,
+          "reason": "Slot unavailable after selecting; patient app availability staleness"
+        },
+        "M04-T004": {
+          "label": 2,
+          "reason": "Confirmed bookings missing from reception system"
+        },
+        "M04-T012": {
+          "label": 0,
+          "reason": "Receptionist moves appointments in admin screen"
+        },
+        "M04-T014": {
+          "label": 0,
+          "reason": "Phone calls for rescheduling"
+        },
+        "M04-T034": {
+          "label": 1,
+          "reason": "Paper list at desk because nothing in app; waitlist-ish, unclear"
+        },
+        "M04-T036": {
+          "label": 0,
+          "reason": "Notebook waitlist for cancellations"
+        },
+        "M07-T005": {
+          "label": 0,
+          "reason": "Reminder delay"
+        },
+        "M07-T006": {
+          "label": 0,
+          "reason": "Time zone in reminders"
+        },
+        "M08-T002": {
+          "label": 2,
+          "reason": "31 bookings this month not showing at front desk"
+        },
+        "M08-T005": {
+          "label": 0,
+          "reason": "Double bookings"
+        },
+        "M08-T015": {
+          "label": 0,
+          "reason": "Question about workaround; no content"
+        },
+        "M08-T016": {
+          "label": 0,
+          "reason": "Admin tool reschedule workaround"
+        },
+        "T-007": {
+          "label": 1,
+          "reason": "Patient sees stale slot availability; not admin tool"
+        },
+        "T-019": {
+          "label": 0,
+          "reason": "Double booking complaint"
+        },
+        "T-035": {
+          "label": 1,
+          "reason": "Slots show open then fail; patient side stale availability"
+        },
+        "T-038": {
+          "label": 0,
+          "reason": "Reminder time zone"
+        },
+        "T-052": {
+          "label": 0,
+          "reason": "Can't change booking time"
+        }
+      }
+    },
+    "NA-Q1": {
+      "question": "Do patients want video consultations instead of coming in?",
+      "labels": {
+        "D10-P011": {
+          "label": 0,
+          "reason": "Front desk arrival step, not video"
+        },
+        "I05": {
+          "label": 0,
+          "reason": "Waitlist idea"
+        },
+        "I06": {
+          "label": 0,
+          "reason": "Doctor search filters idea"
+        },
+        "M01-T004": {
+          "label": 0,
+          "reason": "Booking flow description"
+        },
+        "M01-T015": {
+          "label": 0,
+          "reason": "Generic interviewer question"
+        },
+        "M01-T017": {
+          "label": 0,
+          "reason": "Asks about calling clinic, not video"
+        },
+        "M01-T018": {
+          "label": 0,
+          "reason": "Cancel and rebook complaint"
+        },
+        "M01-T026": {
+          "label": 0,
+          "reason": "Wants slot opening notification"
+        },
+        "M01-T028": {
+          "label": 0,
+          "reason": "Waitlist desire"
+        },
+        "M01-T039": {
+          "label": 0,
+          "reason": "Generic closing question"
+        },
+        "M01-T040": {
+          "label": 1,
+          "reason": "App quicker than calling; channel preference but not video"
+        },
+        "M02-T006": {
+          "label": 0,
+          "reason": "Short vague reply"
+        },
+        "M02-T012": {
+          "label": 0,
+          "reason": "Calendar usability issue"
+        },
+        "M02-T026": {
+          "label": 0,
+          "reason": "Cannot reschedule"
+        },
+        "M02-T030": {
+          "label": 0,
+          "reason": "Likes past visits view"
+        },
+        "M02-T034": {
+          "label": 0,
+          "reason": "Font size request"
+        },
+        "M02-T036": {
+          "label": 0,
+          "reason": "Test results PDF"
+        },
+        "M02-T040": {
+          "label": 1,
+          "reason": "Prefers ringing the clinic over app; not video"
+        },
+        "M03-T007": {
+          "label": 0,
+          "reason": "Generic question about clinic"
+        },
+        "M03-T008": {
+          "label": 0,
+          "reason": "Wrong patient record mix-up"
+        },
+        "M03-T010": {
+          "label": 0,
+          "reason": "Family profile mix-up"
+        },
+        "M03-T016": {
+          "label": 0,
+          "reason": "Family profiles suggestion"
+        },
+        "M03-T033": {
+          "label": 0,
+          "reason": "Phone line question"
+        },
+        "M03-T034": {
+          "label": 0,
+          "reason": "Uses phone when app fails"
+        },
+        "M04-T004": {
+          "label": 0,
+          "reason": "Bookings missing in system"
+        },
+        "M04-T010": {
+          "label": 0,
+          "reason": "Reschedule problem"
+        },
+        "M04-T014": {
+          "label": 0,
+          "reason": "Phone calls for reschedule"
+        },
+        "M04-T015": {
+          "label": 0,
+          "reason": "Question about older patients"
+        },
+        "M04-T016": {
+          "label": 0,
+          "reason": "Older patients can't read screen"
+        },
+        "M04-T025": {
+          "label": 0,
+          "reason": "Login question"
+        },
+        "M04-T026": {
+          "label": 0,
+          "reason": "OTP problems"
+        },
+        "M04-T030": {
+          "label": 0,
+          "reason": "Reminder timing, no-shows"
+        },
+        "M04-T033": {
+          "label": 0,
+          "reason": "Waitlist question"
+        },
+        "M04-T034": {
+          "label": 0,
+          "reason": "Paper waitlist"
+        },
+        "M04-T037": {
+          "label": 0,
+          "reason": "Generic likes question"
+        },
+        "M04-T038": {
+          "label": 0,
+          "reason": "Likes profile and confirmation"
+        },
+        "M04-T040": {
+          "label": 1,
+          "reason": "Wants fewer phone calls; not video"
+        },
+        "M07-T014": {
+          "label": 0,
+          "reason": "Chart mix-up"
+        },
+        "M07-T029": {
+          "label": 0,
+          "reason": "Other clinics asked"
+        },
+        "M08-T002": {
+          "label": 0,
+          "reason": "Missing bookings count"
+        },
+        "M08-T005": {
+          "label": 0,
+          "reason": "Double bookings"
+        },
+        "M08-T013": {
+          "label": 0,
+          "reason": "Cancel-and-lose-slot escalations"
+        },
+        "M08-T014": {
+          "label": 0,
+          "reason": "Threatened to leave"
+        },
+        "M08-T021": {
+          "label": 0,
+          "reason": "Clinics asked question"
+        },
+        "M08-T022": {
+          "label": 0,
+          "reason": "Clinic emails upset"
+        },
+        "M08-T033": {
+          "label": 0,
+          "reason": "Waitlist requests"
+        },
+        "T-001": {
+          "label": 0,
+          "reason": "Late reminder SMS"
+        },
+        "T-033": {
+          "label": 0,
+          "reason": "OTP delay"
+        },
+        "T-048": {
+          "label": 0,
+          "reason": "Location permission complaint"
+        },
+        "T-049": {
+          "label": 0,
+          "reason": "Double billing"
+        }
+      }
+    },
+    "NA-Q2": {
+      "question": "Is there demand for a loyalty or rewards programme?",
+      "labels": {
+        "M01-T027": {
+          "label": 0,
+          "reason": "Waitlist clarification question, not loyalty"
+        },
+        "M01-T028": {
+          "label": 0,
+          "reason": "Waitlist demand, not loyalty or rewards"
+        },
+        "M01-T032": {
+          "label": 0,
+          "reason": "Bare 'No', unclear"
+        },
+        "M01-T040": {
+          "label": 0,
+          "reason": "General statement of continued use, no rewards mention"
+        },
+        "M02-T005": {
+          "label": 0,
+          "reason": "Vague interviewer prompt"
+        },
+        "M02-T030": {
+          "label": 0,
+          "reason": "Likes past visit history, not rewards"
+        },
+        "M03-T040": {
+          "label": 0,
+          "reason": "Family profiles request"
+        },
+        "M03-T041": {
+          "label": 0,
+          "reason": "Interviewer asks about paid features, not loyalty"
+        },
+        "M03-T042": {
+          "label": 1,
+          "reason": "Willingness to pay for a feature; nearby monetisation signal, not loyalty"
+        },
+        "M03-T043": {
+          "label": 0,
+          "reason": "Generic interviewer prompt"
+        },
+        "M03-T044": {
+          "label": 0,
+          "reason": "Receptionist praise, app complaint"
+        },
+        "M04-T019": {
+          "label": 0,
+          "reason": "Question about family bookings"
+        },
+        "M04-T024": {
+          "label": 0,
+          "reason": "Vague reply, no context"
+        },
+        "M04-T029": {
+          "label": 0,
+          "reason": "Reminders prompt"
+        },
+        "M04-T031": {
+          "label": 0,
+          "reason": "Vague prompt"
+        },
+        "M04-T034": {
+          "label": 0,
+          "reason": "Paper waitlist at desk, not loyalty"
+        },
+        "M04-T037": {
+          "label": 0,
+          "reason": "Interviewer asks what patients like, no rewards content"
+        },
+        "M04-T038": {
+          "label": 0,
+          "reason": "Doctor profiles and confirmations liked"
+        },
+        "M07-T001": {
+          "label": 0,
+          "reason": "Agenda: reminders, family accounts, waitlist"
+        },
+        "M07-T003": {
+          "label": 0,
+          "reason": "Vague 'Why?'"
+        },
+        "M07-T007": {
+          "label": 0,
+          "reason": "Support tickets on other topics"
+        },
+        "M07-T018": {
+          "label": 0,
+          "reason": "Waitlist discussion"
+        },
+        "M07-T019": {
+          "label": 0,
+          "reason": "Waitlist evidence sources"
+        },
+        "M07-T026": {
+          "label": 0,
+          "reason": "Contract question about another request"
+        },
+        "M07-T027": {
+          "label": 0,
+          "reason": "Loud client request, logo size"
+        },
+        "M07-T029": {
+          "label": 0,
+          "reason": "Asks how many clinics requested, unspecified"
+        },
+        "M07-T031": {
+          "label": 0,
+          "reason": "Prioritisation vs reminders"
+        },
+        "M07-T032": {
+          "label": 0,
+          "reason": "Unhappy client comment"
+        },
+        "M08-T008": {
+          "label": 0,
+          "reason": "OTP support chats"
+        },
+        "M08-T012": {
+          "label": 0,
+          "reason": "Administrative remark"
+        },
+        "M08-T021": {
+          "label": 0,
+          "reason": "Clinic request count, unspecified"
+        },
+        "M08-T027": {
+          "label": 0,
+          "reason": "Feature request with one requester, unspecified"
+        },
+        "M08-T032": {
+          "label": 0,
+          "reason": "Routing to product, unspecified"
+        },
+        "M08-T033": {
+          "label": 0,
+          "reason": "Waitlist demand"
+        },
+        "M08-T034": {
+          "label": 0,
+          "reason": "Waitlist chat count"
+        },
+        "M08-T037": {
+          "label": 0,
+          "reason": "Meeting close"
+        },
+        "T-048": {
+          "label": 0,
+          "reason": "Location permission complaint"
+        },
+        "T-055": {
+          "label": 0,
+          "reason": "Pediatrics section question"
+        }
+      }
+    },
+    "NA-Q3": {
+      "question": "Are patients asking for medicines to be delivered from a pharmacy?",
+      "labels": {
+        "M01-T017": {
+          "label": 0,
+          "reason": "Interviewer question about calling the clinic; unrelated"
+        },
+        "M01-T038": {
+          "label": 0,
+          "reason": "Reminder timing; not medicine delivery"
+        },
+        "M02-T010": {
+          "label": 0,
+          "reason": "Screen readability"
+        },
+        "M02-T018": {
+          "label": 0,
+          "reason": "Late reminder message"
+        },
+        "M02-T028": {
+          "label": 0,
+          "reason": "Rescheduling by phone"
+        },
+        "M02-T031": {
+          "label": 0,
+          "reason": "Doctor information question"
+        },
+        "M03-T007": {
+          "label": 0,
+          "reason": "Vague interviewer question"
+        },
+        "M03-T010": {
+          "label": 0,
+          "reason": "Prescribing mention, no delivery request"
+        },
+        "M03-T019": {
+          "label": 0,
+          "reason": "Reminder timing question"
+        },
+        "M03-T020": {
+          "label": 0,
+          "reason": "Late vaccination reminder"
+        },
+        "M03-T033": {
+          "label": 0,
+          "reason": "Phone line question"
+        },
+        "M03-T037": {
+          "label": 0,
+          "reason": "Finding doctors"
+        },
+        "M03-T038": {
+          "label": 0,
+          "reason": "Pediatrician choice"
+        },
+        "M04-T004": {
+          "label": 0,
+          "reason": "Bookings missing from system"
+        },
+        "M04-T015": {
+          "label": 0,
+          "reason": "Older patients question"
+        },
+        "M04-T016": {
+          "label": 0,
+          "reason": "Older patients can't read screen"
+        },
+        "M04-T025": {
+          "label": 0,
+          "reason": "Login problems question"
+        },
+        "M04-T026": {
+          "label": 0,
+          "reason": "Login code issues"
+        },
+        "M04-T030": {
+          "label": 0,
+          "reason": "Reminder complaints"
+        },
+        "M04-T032": {
+          "label": 0,
+          "reason": "No-show vague"
+        },
+        "M04-T033": {
+          "label": 0,
+          "reason": "Waitlist question"
+        },
+        "M04-T034": {
+          "label": 0,
+          "reason": "Cancellation waitlist"
+        },
+        "M04-T037": {
+          "label": 0,
+          "reason": "What patients like"
+        },
+        "M04-T038": {
+          "label": 0,
+          "reason": "Doctor profile likes"
+        },
+        "M07-T013": {
+          "label": 0,
+          "reason": "Wrong-record issue"
+        },
+        "M07-T029": {
+          "label": 0,
+          "reason": "Unclear how many clinics asked"
+        },
+        "M07-T037": {
+          "label": 0,
+          "reason": "Booking errors"
+        },
+        "M08-T002": {
+          "label": 0,
+          "reason": "Bookings not showing"
+        },
+        "M08-T005": {
+          "label": 0,
+          "reason": "Double bookings"
+        },
+        "M08-T014": {
+          "label": 0,
+          "reason": "Threatened to leave"
+        },
+        "M08-T021": {
+          "label": 0,
+          "reason": "Unclear how many clinics asked"
+        },
+        "M08-T022": {
+          "label": 0,
+          "reason": "One clinic upset"
+        },
+        "M08-T025": {
+          "label": 0,
+          "reason": "Has patient raised it; unclear"
+        },
+        "M08-T026": {
+          "label": 0,
+          "reason": "Not a patient thing"
+        },
+        "M08-T029": {
+          "label": 0,
+          "reason": "Escalation of one clinic"
+        },
+        "M08-T033": {
+          "label": 0,
+          "reason": "Waitlist requests"
+        },
+        "T-008": {
+          "label": 0,
+          "reason": "Adding family members"
+        },
+        "T-009": {
+          "label": 0,
+          "reason": "Reminder time mismatch"
+        },
+        "T-019": {
+          "label": 0,
+          "reason": "Double booking"
+        },
+        "T-020": {
+          "label": 1,
+          "reason": "Prescription PDF download; nearby topic, not delivery"
+        },
+        "T-045": {
+          "label": 0,
+          "reason": "Waiting list request"
+        },
+        "T-048": {
+          "label": 0,
+          "reason": "Location permission"
+        },
+        "T-054": {
+          "label": 0,
+          "reason": "Doctor photo"
+        },
+        "T-055": {
+          "label": 0,
+          "reason": "Pediatrics section"
+        },
+        "T-060": {
+          "label": 0,
+          "reason": "Tamil language"
+        }
+      }
+    },
+    "NA-Q4": {
+      "question": "Does the app drain the phone battery?",
+      "labels": {
+        "M01-T002": {
+          "label": 0,
+          "reason": "When she uses the app; nothing on battery"
+        },
+        "M01-T012": {
+          "label": 0,
+          "reason": "Distrust of reminders"
+        },
+        "M01-T022": {
+          "label": 0,
+          "reason": "OTP delay on wifi"
+        },
+        "M01-T024": {
+          "label": 0,
+          "reason": "OTP workaround"
+        },
+        "M01-T031": {
+          "label": 0,
+          "reason": "Interviewer question on phone sharing"
+        },
+        "M02-T003": {
+          "label": 0,
+          "reason": "Onboarding question"
+        },
+        "M02-T004": {
+          "label": 0,
+          "reason": "How he got the app"
+        },
+        "M02-T006": {
+          "label": 0,
+          "reason": "Short reply, unclear"
+        },
+        "M02-T008": {
+          "label": 0,
+          "reason": "Text size ignored"
+        },
+        "M02-T020": {
+          "label": 0,
+          "reason": "Writes dates in diary"
+        },
+        "M02-T024": {
+          "label": 0,
+          "reason": "Logout issue"
+        },
+        "M02-T036": {
+          "label": 0,
+          "reason": "Test results PDF"
+        },
+        "M02-T040": {
+          "label": 0,
+          "reason": "Phones clinic instead"
+        },
+        "M03-T003": {
+          "label": 0,
+          "reason": "Interviewer question, no battery content"
+        },
+        "M03-T004": {
+          "label": 0,
+          "reason": "One account per phone number"
+        },
+        "M03-T014": {
+          "label": 0,
+          "reason": "Family members without phones"
+        },
+        "M03-T032": {
+          "label": 0,
+          "reason": "Code delay after phone change"
+        },
+        "M03-T034": {
+          "label": 0,
+          "reason": "Vague reply"
+        },
+        "M03-T035": {
+          "label": 0,
+          "reason": "Payment question"
+        },
+        "M03-T036": {
+          "label": 0,
+          "reason": "Card payment fine"
+        },
+        "M03-T044": {
+          "label": 0,
+          "reason": "Praise for receptionists"
+        },
+        "M04-T016": {
+          "label": 0,
+          "reason": "Patients can't read the screen"
+        },
+        "M04-T034": {
+          "label": 0,
+          "reason": "Paper list at desk"
+        },
+        "M04-T039": {
+          "label": 0,
+          "reason": "Interviewer wish question"
+        },
+        "M04-T040": {
+          "label": 0,
+          "reason": "Wants fewer phone calls"
+        },
+        "M07-T002": {
+          "label": 0,
+          "reason": "SMS reminder delays"
+        },
+        "M07-T040": {
+          "label": 0,
+          "reason": "Bug writeup, unrelated"
+        },
+        "M08-T016": {
+          "label": 0,
+          "reason": "No reschedule in the app"
+        },
+        "T-008": {
+          "label": 0,
+          "reason": "Can't add kids"
+        },
+        "T-010": {
+          "label": 0,
+          "reason": "Crash on rotation, not battery"
+        },
+        "T-020": {
+          "label": 0,
+          "reason": "PDF download problem"
+        },
+        "T-023": {
+          "label": 0,
+          "reason": "Reminder at 2am"
+        },
+        "T-027": {
+          "label": 0,
+          "reason": "Delayed push notification"
+        },
+        "T-031": {
+          "label": 1,
+          "reason": "Slow on old phone; performance but not battery"
+        },
+        "T-033": {
+          "label": 0,
+          "reason": "OTP delay"
+        },
+        "T-039": {
+          "label": 0,
+          "reason": "Phone number not clickable"
+        }
+      }
+    },
+    "NA-Q5": {
+      "question": "Can wheelchair users get into the clinics easily?",
+      "labels": {
+        "D09-P006": {
+          "label": 0,
+          "reason": "Family account user types, unrelated to wheelchair access"
+        },
+        "D09-P013": {
+          "label": 0,
+          "reason": "Parent booking for child, not accessibility"
+        },
+        "D10-P001": {
+          "label": 0,
+          "reason": "SOP ownership header"
+        },
+        "D10-P002": {
+          "label": 0,
+          "reason": "Front desk login step"
+        },
+        "D10-P004": {
+          "label": 0,
+          "reason": "Voicemail step"
+        },
+        "D10-P007": {
+          "label": 0,
+          "reason": "Paper intake form, not physical access"
+        },
+        "D10-P008": {
+          "label": 0,
+          "reason": "Manual data entry of form"
+        },
+        "D10-P009": {
+          "label": 0,
+          "reason": "Insurance card copying"
+        },
+        "M01-T001": {
+          "label": 0,
+          "reason": "Interview opener on booking"
+        },
+        "M01-T004": {
+          "label": 0,
+          "reason": "Booking flow, not accessibility"
+        },
+        "M01-T008": {
+          "label": 0,
+          "reason": "Booking error complaint"
+        },
+        "M01-T017": {
+          "label": 0,
+          "reason": "Question about calling clinic"
+        },
+        "M01-T018": {
+          "label": 0,
+          "reason": "Cancel and rebook complaint"
+        },
+        "M01-T020": {
+          "label": 0,
+          "reason": "Doctor profiles praise"
+        },
+        "M02-T006": {
+          "label": 0,
+          "reason": "Vague reply about reading"
+        },
+        "M02-T014": {
+          "label": 0,
+          "reason": "Missed appointment, not physical access"
+        },
+        "M02-T016": {
+          "label": 0,
+          "reason": "Help reading screen, not wheelchair access"
+        },
+        "M02-T028": {
+          "label": 0,
+          "reason": "Rescheduling via phone"
+        },
+        "M02-T030": {
+          "label": 0,
+          "reason": "Past visits feature"
+        },
+        "M02-T040": {
+          "label": 0,
+          "reason": "Phone rescheduling"
+        },
+        "M03-T007": {
+          "label": 0,
+          "reason": "Interviewer question about clinic, no content"
+        },
+        "M03-T008": {
+          "label": 0,
+          "reason": "Chart mix-up at clinic"
+        },
+        "M03-T033": {
+          "label": 0,
+          "reason": "Question about phone line"
+        },
+        "M03-T042": {
+          "label": 0,
+          "reason": "Family profiles wish"
+        },
+        "M04-T015": {
+          "label": 0,
+          "reason": "Question on older patients"
+        },
+        "M04-T016": {
+          "label": 0,
+          "reason": "Screen readability for older patients, not wheelchair access"
+        },
+        "M04-T018": {
+          "label": 0,
+          "reason": "Font size complaint"
+        },
+        "M07-T014": {
+          "label": 0,
+          "reason": "Chart mix-up"
+        },
+        "M07-T025": {
+          "label": 0,
+          "reason": "Brand colour request"
+        },
+        "M07-T026": {
+          "label": 0,
+          "reason": "Contract question"
+        },
+        "M07-T029": {
+          "label": 0,
+          "reason": "Question on clinics asking"
+        },
+        "M07-T039": {
+          "label": 0,
+          "reason": "Double bookings"
+        },
+        "M08-T014": {
+          "label": 0,
+          "reason": "Threats to leave, vague"
+        },
+        "M08-T015": {
+          "label": 0,
+          "reason": "Workaround question"
+        },
+        "M08-T020": {
+          "label": 0,
+          "reason": "Schedule export request"
+        },
+        "M08-T021": {
+          "label": 0,
+          "reason": "Question on clinics asking"
+        },
+        "M08-T022": {
+          "label": 0,
+          "reason": "Single clinic complaint on export"
+        },
+        "M08-T029": {
+          "label": 0,
+          "reason": "Escalation comment"
+        },
+        "M08-T030": {
+          "label": 0,
+          "reason": "Chart mix-ups"
+        },
+        "T-015": {
+          "label": 0,
+          "reason": "Late reminder"
+        },
+        "T-029": {
+          "label": 0,
+          "reason": "Search distance sorting"
+        },
+        "T-039": {
+          "label": 0,
+          "reason": "Phone number not clickable"
+        },
+        "T-045": {
+          "label": 0,
+          "reason": "Waiting list request"
+        },
+        "T-053": {
+          "label": 0,
+          "reason": "Cancellation queue request"
+        }
+      }
+    }
+  },
+  "dataset": "retrieval_v1",
+  "built_on": "clinic_mixed_v1.1",
+  "judge_model": "claude-sonnet-5-5",
+  "prompt": "relevance_judge_v2",
+  "pool": {
+    "depth": 10,
+    "configurations": [
+      "plain/keyword",
+      "plain/vector",
+      "plain/hybrid",
+      "plain/hybrid_rerank/rerank-2.5",
+      "plain/hybrid_rerank/rerank-3",
+      "qa/keyword",
+      "qa/vector",
+      "qa/hybrid",
+      "qa/hybrid_rerank/rerank-2.5",
+      "qa/hybrid_rerank/rerank-3",
+      "contextual/keyword",
+      "contextual/vector",
+      "contextual/hybrid",
+      "contextual/hybrid_rerank/rerank-2.5",
+      "contextual/hybrid_rerank/rerank-3"
+    ]
+  },
+  "relevant_label": 2,
+  "status": "pending_human_audit",
+  "compared_to": "qrels.json",
+  "labelled_at": "2026-12-01",
+  "changes_vs_v1": {
+    "pairs_v2": 1276,
+    "pairs_in_both": 991,
+    "label_changed": 59,
+    "new_pairs": 285,
+    "relevant_flipped": 18,
+    "became_relevant": 7,
+    "stopped_being_relevant": 11
+  }
+}

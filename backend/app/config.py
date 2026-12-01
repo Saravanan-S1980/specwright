@@ -34,6 +34,10 @@ class Settings:
     # Embeddings are cached on disk so re-running an eval doesn't pay twice.
     # Relative to where you run from, like traces/. Gitignored.
     embed_cache_dir: str = os.getenv("SPECWRIGHT_EMBED_CACHE", ".cache/embeddings")
+    # Contextual chunks (Session 15c): a one-off Haiku call per chunk. Cached on
+    # disk too, so changing nothing means paying nothing. Gitignored with .cache/.
+    context_cache_dir: str = os.getenv("SPECWRIGHT_CONTEXT_CACHE", ".cache/contexts")
+    context_prompt: str = os.getenv("SPECWRIGHT_CONTEXT_PROMPT", "contextualize_v1")
 
 
 # USD per million tokens, (input, output). Prices live here so cost tracking in
@@ -61,10 +65,24 @@ def voyage_cost_usd(model: str, tokens: int) -> float:
     return tokens / 1e6 * VOYAGE_PRICES.get(model, 0.0)
 
 
-def cost_usd(model: str, input_tokens: int, output_tokens: int) -> float:
-    """Dollar cost of one call. An unknown model costs 0.0, so the table is easy to spot as stale."""
+# Prompt caching prices are multiples of the normal input price (Anthropic's
+# published rule for the 5-minute cache): writing to the cache costs 25% more,
+# reading from it costs 90% less.
+CACHE_WRITE_MULTIPLIER = 1.25
+CACHE_READ_MULTIPLIER = 0.10
+
+
+def cost_usd(model: str, input_tokens: int, output_tokens: int,
+             cache_read_tokens: int = 0, cache_write_tokens: int = 0) -> float:
+    """Dollar cost of one call. An unknown model costs 0.0, so the table is easy to spot as stale.
+
+    `input_tokens` is what the API reports as uncached input. Cache reads and
+    writes are reported separately and priced as multiples of the input price.
+    """
     price_in, price_out = PRICES.get(model, (0.0, 0.0))
-    return input_tokens / 1e6 * price_in + output_tokens / 1e6 * price_out
+    return (input_tokens / 1e6 * price_in + output_tokens / 1e6 * price_out
+            + cache_read_tokens / 1e6 * price_in * CACHE_READ_MULTIPLIER
+            + cache_write_tokens / 1e6 * price_in * CACHE_WRITE_MULTIPLIER)
 
 
 settings = Settings()

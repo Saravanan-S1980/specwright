@@ -19,3 +19,14 @@ The answer-key labels above made correct results look wrong, so there's a second
 **Status: audited** (2026-12-01). Agreement with the owner on "is it a 2?" was 90%, Cohen's kappa 0.706, recorded under `audit` in `qrels.json`. If any question is re-judged, `label_relevance.py` sets the status back to `pending_human_audit`.
 
 Never compare numbers across the two label sets. They measure against different answers.
+
+## Pooled labels v2 (Session 15c)
+
+A second label set, because the pool had to grow to include the new `contextual` chunking, and because rubric v2 needed its first trial.
+
+- `qrels_v2.json`: the top 10 from all 15 configurations (3 chunkings x keyword, vector, hybrid, hybrid + `rerank-2.5`, hybrid + `rerank-3`), de-duplicated, 1,276 pairs, judged with `backend/app/prompts/relevance_judge_v2.md`. It adds "answer from the point of view of the person the question asks about". 745 pairs are 0, 261 are 1, 270 are 2. `changes_vs_v1` in the file counts what moved: of the 991 pairs v1 also judged, 59 changed label, and 18 flipped on "is it a 2?" (7 became relevant, 11 stopped). `qrels.json` (v1) is unchanged.
+- `audit_v2.md`: 20 judgments (seed 1520) for a human to check, 10 of them labels that changed from v1 or are new, 10 unchanged. **The judge's label is not on the sheet**, so you decide first. The labels are in `audit_v2_key.json`; open it after. Score it with `python evals/audit_agreement.py --labels v2`, which also splits agreement by changed, new and unchanged rows. Because half the sample is the harder, changed rows, its kappa isn't comparable with v1's 0.706.
+
+**Status: pending human audit.** See ADR 0019.
+
+Known gap: pooling can only label what some system returned. D10-P008 ("Type the form into the patient record by hand") answers P7-Q2 but never reached a top 10, so it has no label and counts as not relevant.

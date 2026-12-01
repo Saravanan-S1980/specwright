@@ -5,13 +5,16 @@ items of clinic_mixed_v1.1): keyword, vector, hybrid, hybrid + rerank.
 
 Run from the repo root:
   python evals/run_retrieval_evals.py [--rerank-models rerank-2.5,rerank-3]
-      [--chunking qa|plain] [--labels pooled|answer_key]
+      [--chunking plain|qa|contextual] [--labels pooled_v2|pooled|answer_key]
 
 --chunking plain is the Session 15 index; qa adds question context to
-transcript answers and leaves out interviewer and very short turns.
---labels pooled reads qrels.json (judge label 2 = relevant); answer_key uses
-the planted problems' evidence IDs, as Session 15 did. Never compare numbers
-across label sets: they measure against different answers.
+transcript answers and leaves out interviewer and very short turns;
+contextual is qa plus a model-written line placing each chunk in its document
+(needs SPECWRIGHT_API_KEY the first time; the lines are cached on disk).
+--labels pooled_v2 reads qrels_v2.json (Session 15c, rubric v2), pooled reads
+qrels.json (Session 15b, rubric v1), answer_key uses the planted problems'
+evidence IDs, as Session 15 did. Judge label 2 = relevant. Never compare
+numbers across label sets: they measure against different answers.
 
 It calls Voyage, so it needs VOYAGE_API_KEY. Document embeddings are cached in
 .cache/embeddings, so only the first run pays to embed the evidence.
@@ -45,6 +48,11 @@ from run_evals import load_evidence, with_ext  # noqa: E402
 
 DATASET_DIR = ROOT / "evals" / "datasets" / "retrieval_v1"
 QRELS_PATH = DATASET_DIR / "qrels.json"
+QRELS_V2_PATH = DATASET_DIR / "qrels_v2.json"
+# Questions reported on their own, because one average hides them. P7-Q2 is
+# "where does the front desk enter the same data twice?", the failure that
+# started Session 15c.
+FOCUS_QUESTIONS = ("P7-Q2",)
 RESULTS_DIR = ROOT / "evals" / "results"
 GATE_MODE = Mode.hybrid_rerank
 GATE_PRECISION_AT_5 = 0.85
@@ -145,10 +153,12 @@ def load_labels(questions: list[dict], labels: str) -> tuple[dict[str, set[str]]
 
     answer_key: the planted problem's evidence IDs (Session 15).
     pooled:     items the judge labelled 2 in qrels.json (Session 15b).
+    pooled_v2:  items the judge labelled 2 in qrels_v2.json (Session 15c).
     """
     if labels == "answer_key":
         return {q["id"]: set(q["relevant_ids"]) for q in questions}, None
-    qrels = json.loads(QRELS_PATH.read_text(encoding="utf-8"))
+    path = QRELS_V2_PATH if labels == "pooled_v2" else QRELS_PATH
+    qrels = json.loads(path.read_text(encoding="utf-8"))
     relevant, judged = {}, {}
     for q in questions:
         entry = qrels["questions"].get(q["id"], {"labels": {}})
@@ -172,6 +182,11 @@ def run(rerank_models: list[str], chunking: Chunking, labels: str) -> dict:
              "embed_tokens_billed": embedder.usage.embed_tokens,
              "cost_usd": round(voyage_cost_usd(embedder.model, embedder.usage.embed_tokens), 5),
              "items": len(evidence), "searchable": len(index.chunks)}
+    if chunking is Chunking.contextual:
+        # The one-off cost of writing the context lines, counted from the original
+        # calls even when this run read them from the disk cache.
+        build["contextualize"] = {"model": index.contextualizer.model,
+                                  **index.contextualizer.usage.summary(index.contextualizer.model)}
 
     questions = data["questions"]
     relevant, judged = load_labels(questions, labels)
@@ -266,8 +281,9 @@ def run(rerank_models: list[str], chunking: Chunking, labels: str) -> dict:
 
 def render(result: dict) -> str:
     g = result["gate"]
-    label_note = ("pooled labels (judge label 2 = relevant, see qrels.json)" if result["labels"] == "pooled"
-                  else "answer-key labels (a problem's evidence IDs)")
+    label_note = {"pooled": "pooled labels (judge label 2 = relevant, see qrels.json)",
+                  "pooled_v2": "pooled labels v2 (judge label 2 = relevant, rubric v2, see qrels_v2.json)",
+                  "answer_key": "answer-key labels (a problem's evidence IDs)"}[result["labels"]]
     lines = [
         f"# Retrieval eval: {result['dataset']} on {result['built_on']}",
         "",
@@ -277,6 +293,16 @@ def render(result: dict) -> str:
         f"Index build: {result['index_build']['items']} items, {result['index_build']['searchable']} searchable, "
         f"in {result['index_build']['seconds']}s, {result['index_build']['embed_tokens_billed']} tokens billed this run "
         f"(0 means every vector came from the cache).",
+    ]
+    c = result["index_build"].get("contextualize")
+    if c:
+        lines.append(
+            f"Context lines (`{c['model']}`): {c['chunks']} chunks, {c['live_calls']} written this run, "
+            f"{c['disk_hits']} read from the disk cache. One-off cost ${c['cost_usd']:.4f} "
+            f"(${c['cost_without_caching_usd']:.4f} without prompt caching, saving ${c['savings_usd']:.4f}). "
+            f"Tokens: {c['input_tokens']} uncached input, {c['cache_write_tokens']} cache write, "
+            f"{c['cache_read_tokens']} cache read, {c['output_tokens']} output.")
+    lines += [
         "",
         f"A perfect retriever scores {result['precision@5_ceiling']} on precision@5 with these labels "
         f"(some questions have fewer than 5 relevant items). Capped precision@5 divides by "
@@ -310,6 +336,14 @@ def render(result: dict) -> str:
         c = m["cutoff_check"]
         lines.append(f"| {name} | {a['min']} | {a['median']} | {na} | "
                      f"{c['answerable_above']} of {c['answerable_total']} (cut-off {c['cutoff']}) |")
+    lines += ["", "## Questions reported on their own", "",
+              "| Question | Mode | precision@5 | hit@5 | MRR | Top 5 |", "| --- | --- | --- | --- | --- | --- |"]
+    for qid in FOCUS_QUESTIONS:
+        for name, m in result["modes"].items():
+            r = next((x for x in m["questions"] if x["id"] == qid and "mrr" in x), None)
+            if r:
+                lines.append(f"| {qid} \"{r['question']}\" | {name} | {r['precision@5']:.1f} | "
+                             f"{r['hit@5']:.0f} | {r['mrr']:.2f} | {', '.join(r['top5'])} |")
     lines += ["", f"## Weakest questions ({g['mode']}, precision@5 below 0.6)", ""]
     for r in result["modes"][g["mode"]]["questions"]:
         if "precision@5" in r and r["precision@5"] < 0.6:
@@ -322,10 +356,12 @@ def main() -> None:
     parser.add_argument("--rerank-models", default=settings.rerank_model,
                         help="comma-separated; the first one is gated (default: config's reranker)")
     parser.add_argument("--chunking", choices=[c.value for c in Chunking], default=Chunking.qa.value)
-    parser.add_argument("--labels", choices=["pooled", "answer_key"], default="pooled")
+    parser.add_argument("--labels", choices=["pooled_v2", "pooled", "answer_key"], default="pooled_v2")
     args = parser.parse_args()
     if not settings.voyage_api_key:
         sys.exit("VOYAGE_API_KEY is not set.")
+    if args.chunking == Chunking.contextual.value and not settings.api_key:
+        sys.exit("Contextual chunking needs SPECWRIGHT_API_KEY (or a full disk cache in .cache/contexts).")
     models = [m.strip() for m in args.rerank_models.split(",") if m.strip()]
     result = run(models, Chunking(args.chunking), args.labels)
     RESULTS_DIR.mkdir(exist_ok=True)

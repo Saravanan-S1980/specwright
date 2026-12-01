@@ -20,6 +20,7 @@ import copy
 import json
 import logging
 import time
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, TypeVar
 
@@ -169,3 +170,71 @@ def call_structured(model: str, system: str, user: str, output_model: type[T]) -
 
     raise StructuredOutputError(f"no valid {output_model.__name__} after "
                                 f"{MAX_ATTEMPTS} attempts: {last_error}")
+
+
+@dataclass
+class TextResult:
+    """A plain-text answer plus what the call used, split the way the API bills it."""
+
+    text: str
+    input_tokens: int  # uncached input, full price
+    output_tokens: int
+    cache_read_tokens: int  # served from the cache: 10% of the input price
+    cache_write_tokens: int  # written to the cache: 125% of the input price
+
+    def cost(self, model: str) -> float:
+        return cost_usd(model, self.input_tokens, self.output_tokens,
+                        self.cache_read_tokens, self.cache_write_tokens)
+
+
+def call_text_with_document(model: str, system: str, document: str, question: str,
+                            max_tokens: int = 300) -> TextResult:
+    """Ask a short free-text question about a long document, caching the document.
+
+    Prompt caching in one paragraph: the API remembers the start of a prompt for
+    about five minutes. If the next request begins with exactly the same text,
+    that part is read from the cache at 10% of the normal price instead of being
+    processed again. So the document goes first, marked with `cache_control`,
+    and only `question` changes between calls. System prompt and document are
+    both before the marker, so both are cached. See ADR 0019.
+
+    Used by the contextual chunking step: one call per chunk, same document.
+    """
+    client = _get_client()
+    start = time.perf_counter()
+    response = client.messages.create(
+        model=model,
+        max_tokens=max_tokens,
+        system=system,
+        # Thinking off and effort low: this is a one-sentence label, not a puzzle.
+        thinking={"type": "disabled"},
+        output_config={"effort": "low"},
+        messages=[{"role": "user", "content": [
+            {"type": "text", "text": document, "cache_control": {"type": "ephemeral"}},
+            {"type": "text", "text": question},
+        ]}],
+    )
+    latency_ms = round((time.perf_counter() - start) * 1000)
+    usage = response.usage
+    result = TextResult(
+        text="".join(b.text for b in response.content if b.type == "text").strip(),
+        input_tokens=usage.input_tokens,
+        output_tokens=usage.output_tokens,
+        # The cache fields are None on responses that don't use caching.
+        cache_read_tokens=getattr(usage, "cache_read_input_tokens", 0) or 0,
+        cache_write_tokens=getattr(usage, "cache_creation_input_tokens", 0) or 0,
+    )
+    _write_trace({
+        "ts": time.time(),
+        "model": model,
+        "output_model": "text",
+        "attempt": 1,
+        "input_tokens": result.input_tokens,
+        "output_tokens": result.output_tokens,
+        "cache_read_tokens": result.cache_read_tokens,
+        "cache_write_tokens": result.cache_write_tokens,
+        "cost_usd": round(result.cost(model), 6),
+        "latency_ms": latency_ms,
+        "stop_reason": response.stop_reason,
+    })
+    return result

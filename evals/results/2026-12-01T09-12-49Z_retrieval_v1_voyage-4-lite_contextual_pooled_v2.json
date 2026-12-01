@@ -1,0 +1,2656 @@
+{
+  "dataset": "retrieval_v1",
+  "built_on": "clinic_mixed_v1.1",
+  "embed_model": "voyage-4-lite",
+  "rerank_models": [
+    "rerank-2.5"
+  ],
+  "chunking": "contextual",
+  "labels": "pooled_v2",
+  "answerable_questions": 33,
+  "no_answer_questions": 5,
+  "answerable_without_relevant_items": [],
+  "no_answer_with_relevant_items": [],
+  "index_build": {
+    "seconds": 0.09,
+    "embed_tokens_billed": 0,
+    "cost_usd": 0.0,
+    "items": 350,
+    "searchable": 245,
+    "contextualize": {
+      "model": "claude-haiku-5-5",
+      "chunks": 245,
+      "live_calls": 0,
+      "disk_hits": 245,
+      "input_tokens": 17372,
+      "output_tokens": 23024,
+      "cache_read_tokens": 506796,
+      "cache_write_tokens": 16944,
+      "cost_usd": 0.02044,
+      "cost_without_caching_usd": 0.06562,
+      "savings_usd": 0.04519
+    }
+  },
+  "precision@5_ceiling": 0.897,
+  "query_embed_ms_mean": 127.0,
+  "modes": {
+    "keyword": {
+      "metrics": {
+        "hit@5": 0.788,
+        "precision@5": 0.412,
+        "capped_precision@5": 0.463,
+        "recall@20": 0.535,
+        "mrr": 0.62
+      },
+      "latency_ms_median": 0.2,
+      "latency_ms_p95": 0.4,
+      "cost_usd_per_1000_queries": 0.0,
+      "rerank_tokens": 0,
+      "unjudged_in_top5": 0,
+      "answerable_top_score": {
+        "min": 3.8144,
+        "median": 8.5146
+      },
+      "no_answer_top_scores": {
+        "NA-Q1": 8.8971,
+        "NA-Q2": 4.5767,
+        "NA-Q3": 5.7427,
+        "NA-Q4": 3.834,
+        "NA-Q5": 6.782
+      },
+      "cutoff_check": {
+        "cutoff": 8.8971,
+        "answerable_above": 16,
+        "answerable_total": 33
+      },
+      "questions": [
+        {
+          "id": "P1-Q1",
+          "question": "Why do patients miss appointments?",
+          "top5": [
+            "M04-T032",
+            "M08-T005",
+            "M04-T022",
+            "M04-T020",
+            "M08-T016"
+          ],
+          "top_score": 7.258,
+          "hit@5": 0.0,
+          "precision@5": 0.0,
+          "capped_precision@5": 0.0,
+          "recall@20": 0.25,
+          "mrr": 0.08333333333333333
+        },
+        {
+          "id": "P1-Q2",
+          "question": "Are our appointment reminders reaching people in time?",
+          "top5": [
+            "T-038",
+            "T-015",
+            "D09-P005",
+            "M03-T020",
+            "M03-T018"
+          ],
+          "top_score": 7.5712,
+          "hit@5": 1.0,
+          "precision@5": 0.4,
+          "capped_precision@5": 0.4,
+          "recall@20": 0.6666666666666666,
+          "mrr": 0.5
+        },
+        {
+          "id": "P1-Q3",
+          "question": "What goes wrong with SMS notifications before a visit?",
+          "top5": [
+            "M01-T010",
+            "T-009",
+            "M03-T010",
+            "T-001",
+            "T-057"
+          ],
+          "top_score": 9.5895,
+          "hit@5": 1.0,
+          "precision@5": 0.8,
+          "capped_precision@5": 0.8,
+          "recall@20": 0.42857142857142855,
+          "mrr": 1.0
+        },
+        {
+          "id": "P2-Q1",
+          "question": "Can patients move their appointment to another day?",
+          "top5": [
+            "T-004",
+            "M02-T026",
+            "T-015",
+            "M04-T014",
+            "T-024"
+          ],
+          "top_score": 7.5043,
+          "hit@5": 1.0,
+          "precision@5": 0.6,
+          "capped_precision@5": 0.6,
+          "recall@20": 0.3333333333333333,
+          "mrr": 1.0
+        },
+        {
+          "id": "P2-Q2",
+          "question": "Why do people cancel instead of changing the booking time?",
+          "top5": [
+            "M02-T026",
+            "D10-P012",
+            "M01-T014",
+            "T-044",
+            "T-033"
+          ],
+          "top_score": 12.1161,
+          "hit@5": 1.0,
+          "precision@5": 0.8,
+          "capped_precision@5": 0.8,
+          "recall@20": 0.7692307692307693,
+          "mrr": 1.0
+        },
+        {
+          "id": "P2-Q3",
+          "question": "What happens when someone needs a different time slot?",
+          "top5": [
+            "T-044",
+            "T-019",
+            "M08-T007",
+            "M01-T006",
+            "D10-P013"
+          ],
+          "top_score": 8.5146,
+          "hit@5": 1.0,
+          "precision@5": 0.4,
+          "capped_precision@5": 0.4,
+          "recall@20": 0.46153846153846156,
+          "mrr": 1.0
+        },
+        {
+          "id": "P3-Q1",
+          "question": "Can a parent book a visit for their child?",
+          "top5": [
+            "D09-P013",
+            "M04-T020",
+            "T-021",
+            "M07-T014",
+            "D09-P002"
+          ],
+          "top_score": 16.6524,
+          "hit@5": 1.0,
+          "precision@5": 0.8,
+          "capped_precision@5": 0.8,
+          "recall@20": 0.75,
+          "mrr": 1.0
+        },
+        {
+          "id": "P3-Q2",
+          "question": "What problems do people have managing care for relatives?",
+          "top5": [
+            "M04-T010",
+            "M07-T038",
+            "M03-T036",
+            "D09-P011",
+            "M04-T026"
+          ],
+          "top_score": 5.0477,
+          "hit@5": 0.0,
+          "precision@5": 0.0,
+          "capped_precision@5": 0.0,
+          "recall@20": 0.07142857142857142,
+          "mrr": 0.05263157894736842
+        },
+        {
+          "id": "P3-Q3",
+          "question": "Do we support family accounts or dependants?",
+          "top5": [
+            "M07-T011",
+            "M07-T015",
+            "M07-T001",
+            "D09-P011",
+            "M07-T012"
+          ],
+          "top_score": 6.0963,
+          "hit@5": 1.0,
+          "precision@5": 0.4,
+          "capped_precision@5": 0.4,
+          "recall@20": 0.4375,
+          "mrr": 0.25
+        },
+        {
+          "id": "P4-Q1",
+          "question": "Why do bookings disappear after people confirm them?",
+          "top5": [
+            "M04-T042",
+            "M01-T036",
+            "M04-T008",
+            "M08-T003",
+            "M01-T006"
+          ],
+          "top_score": 7.6682,
+          "hit@5": 1.0,
+          "precision@5": 0.4,
+          "capped_precision@5": 0.4,
+          "recall@20": 0.5,
+          "mrr": 0.3333333333333333
+        },
+        {
+          "id": "P4-Q2",
+          "question": "Are we double-booking doctors?",
+          "top5": [
+            "T-019",
+            "M08-T005",
+            "M01-T034",
+            "M03-T038",
+            "M08-T009"
+          ],
+          "top_score": 5.3821,
+          "hit@5": 1.0,
+          "precision@5": 0.4,
+          "capped_precision@5": 0.4,
+          "recall@20": 0.3333333333333333,
+          "mrr": 1.0
+        },
+        {
+          "id": "P4-Q3",
+          "question": "What errors happen at the booking confirmation step?",
+          "top5": [
+            "D10-P006",
+            "M07-T037",
+            "M01-T004",
+            "M07-T038",
+            "T-026"
+          ],
+          "top_score": 8.337,
+          "hit@5": 1.0,
+          "precision@5": 0.4,
+          "capped_precision@5": 0.4,
+          "recall@20": 0.36363636363636365,
+          "mrr": 0.25
+        },
+        {
+          "id": "P5-Q1",
+          "question": "Why can't people log in?",
+          "top5": [
+            "M08-T027",
+            "M08-T035",
+            "T-008",
+            "M03-T018",
+            "M08-T013"
+          ],
+          "top_score": 5.1591,
+          "hit@5": 0.0,
+          "precision@5": 0.0,
+          "capped_precision@5": 0.0,
+          "recall@20": 0.3,
+          "mrr": 0.08333333333333333
+        },
+        {
+          "id": "P5-Q2",
+          "question": "Do one-time passwords arrive too late?",
+          "top5": [
+            "T-046",
+            "M03-T024",
+            "M07-T004",
+            "T-033",
+            "T-057"
+          ],
+          "top_score": 6.852,
+          "hit@5": 1.0,
+          "precision@5": 0.2,
+          "capped_precision@5": 0.2,
+          "recall@20": 0.5,
+          "mrr": 0.25
+        },
+        {
+          "id": "P5-Q3",
+          "question": "What do users say about the verification code?",
+          "top5": [
+            "M02-T022",
+            "M03-T032",
+            "D09-P006",
+            "T-053",
+            "T-017"
+          ],
+          "top_score": 9.2214,
+          "hit@5": 1.0,
+          "precision@5": 0.6,
+          "capped_precision@5": 0.6,
+          "recall@20": 0.5384615384615384,
+          "mrr": 1.0
+        },
+        {
+          "id": "P6-Q1",
+          "question": "Is the app hard to read for elderly users?",
+          "top5": [
+            "M04-T016",
+            "M02-T034",
+            "D09-P006",
+            "D09-P002",
+            "M02-T006"
+          ],
+          "top_score": 11.0922,
+          "hit@5": 1.0,
+          "precision@5": 0.4,
+          "capped_precision@5": 0.4,
+          "recall@20": 0.7777777777777778,
+          "mrr": 1.0
+        },
+        {
+          "id": "P6-Q2",
+          "question": "What do older patients say about font size and contrast?",
+          "top5": [
+            "M04-T018",
+            "M02-T008",
+            "M04-T016",
+            "M04-T038",
+            "M02-T034"
+          ],
+          "top_score": 14.0785,
+          "hit@5": 1.0,
+          "precision@5": 0.8,
+          "capped_precision@5": 0.8,
+          "recall@20": 0.5,
+          "mrr": 1.0
+        },
+        {
+          "id": "P6-Q3",
+          "question": "Is the app accessible for people with poor eyesight?",
+          "top5": [
+            "D09-P011",
+            "D09-P005",
+            "M03-T016",
+            "M01-T030",
+            "M07-T037"
+          ],
+          "top_score": 3.8144,
+          "hit@5": 0.0,
+          "precision@5": 0.0,
+          "capped_precision@5": 0.0,
+          "recall@20": 0.0,
+          "mrr": 0.0
+        },
+        {
+          "id": "P7-Q1",
+          "question": "What do receptionists type by hand?",
+          "top5": [
+            "D10-P007",
+            "M03-T044",
+            "D10-P008",
+            "T-042",
+            "D10-P006"
+          ],
+          "top_score": 8.4582,
+          "hit@5": 1.0,
+          "precision@5": 0.4,
+          "capped_precision@5": 0.6666666666666666,
+          "recall@20": 1.0,
+          "mrr": 0.3333333333333333
+        },
+        {
+          "id": "P7-Q2",
+          "question": "Where does the front desk enter the same data twice?",
+          "top5": [
+            "T-002",
+            "M04-T008",
+            "T-021",
+            "M08-T003",
+            "T-036"
+          ],
+          "top_score": 9.3052,
+          "hit@5": 0.0,
+          "precision@5": 0.0,
+          "capped_precision@5": 0.0,
+          "recall@20": 0.5,
+          "mrr": 0.07692307692307693
+        },
+        {
+          "id": "P7-Q3",
+          "question": "How is insurance information captured at check-in?",
+          "top5": [
+            "D10-P009",
+            "D10-P011",
+            "M02-T032",
+            "D10-P005",
+            "D10-P002"
+          ],
+          "top_score": 11.2409,
+          "hit@5": 1.0,
+          "precision@5": 0.2,
+          "capped_precision@5": 1.0,
+          "recall@20": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "P8-Q1",
+          "question": "Are patients being charged twice?",
+          "top5": [
+            "T-002",
+            "T-049",
+            "M08-T004",
+            "M02-T030",
+            "M04-T008"
+          ],
+          "top_score": 17.2352,
+          "hit@5": 1.0,
+          "precision@5": 0.4,
+          "capped_precision@5": 0.5,
+          "recall@20": 0.75,
+          "mrr": 1.0
+        },
+        {
+          "id": "P8-Q2",
+          "question": "How long do refunds take?",
+          "top5": [
+            "M03-T032",
+            "D10-P014",
+            "M02-T002",
+            "T-031",
+            "M08-T009"
+          ],
+          "top_score": 7.8523,
+          "hit@5": 0.0,
+          "precision@5": 0.0,
+          "capped_precision@5": 0.0,
+          "recall@20": 0.0,
+          "mrr": 0.0
+        },
+        {
+          "id": "P8-Q3",
+          "question": "What billing and payment complaints do we get?",
+          "top5": [
+            "T-025",
+            "T-002",
+            "T-022",
+            "D10-P014",
+            "M01-T044"
+          ],
+          "top_score": 11.5966,
+          "hit@5": 1.0,
+          "precision@5": 0.4,
+          "capped_precision@5": 0.4,
+          "recall@20": 0.42857142857142855,
+          "mrr": 0.5
+        },
+        {
+          "id": "P9-Q1",
+          "question": "Can patients filter doctors by language or gender?",
+          "top5": [
+            "I06",
+            "T-016",
+            "T-060",
+            "T-034",
+            "M08-T005"
+          ],
+          "top_score": 14.9286,
+          "hit@5": 1.0,
+          "precision@5": 0.6,
+          "capped_precision@5": 1.0,
+          "recall@20": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "P9-Q2",
+          "question": "How do people search for a doctor near them?",
+          "top5": [
+            "I06",
+            "T-016",
+            "M07-T034",
+            "T-029",
+            "D10-P006"
+          ],
+          "top_score": 10.7146,
+          "hit@5": 1.0,
+          "precision@5": 0.6,
+          "capped_precision@5": 0.6,
+          "recall@20": 0.8333333333333334,
+          "mrr": 1.0
+        },
+        {
+          "id": "P9-Q3",
+          "question": "What do users want from the find-a-doctor screen?",
+          "top5": [
+            "D09-P006",
+            "T-048",
+            "M01-T040",
+            "T-049",
+            "M07-T039"
+          ],
+          "top_score": 6.782,
+          "hit@5": 0.0,
+          "precision@5": 0.0,
+          "capped_precision@5": 0.0,
+          "recall@20": 0.0,
+          "mrr": 0.0
+        },
+        {
+          "id": "P10-Q1",
+          "question": "What happens when a doctor is fully booked?",
+          "top5": [
+            "I05",
+            "M03-T024",
+            "M03-T010",
+            "T-045",
+            "T-056"
+          ],
+          "top_score": 14.9121,
+          "hit@5": 1.0,
+          "precision@5": 0.6,
+          "capped_precision@5": 0.6,
+          "recall@20": 0.5714285714285714,
+          "mrr": 1.0
+        },
+        {
+          "id": "P10-Q2",
+          "question": "Do patients want a waitlist?",
+          "top5": [
+            "M08-T033",
+            "T-048",
+            "M01-T040",
+            "T-049",
+            "M04-T036"
+          ],
+          "top_score": 5.8602,
+          "hit@5": 1.0,
+          "precision@5": 0.2,
+          "capped_precision@5": 0.2,
+          "recall@20": 0.5,
+          "mrr": 1.0
+        },
+        {
+          "id": "P10-Q3",
+          "question": "Can people get notified when an earlier slot opens up?",
+          "top5": [
+            "T-030",
+            "M01-T026",
+            "I05",
+            "M03-T024",
+            "T-053"
+          ],
+          "top_score": 11.3585,
+          "hit@5": 1.0,
+          "precision@5": 1.0,
+          "capped_precision@5": 1.0,
+          "recall@20": 0.875,
+          "mrr": 1.0
+        },
+        {
+          "id": "P11-Q1",
+          "question": "How does the front desk know today's schedule?",
+          "top5": [
+            "D10-P006",
+            "D10-P002",
+            "M04-T012",
+            "D10-P003",
+            "M08-T032"
+          ],
+          "top_score": 12.716,
+          "hit@5": 1.0,
+          "precision@5": 0.6,
+          "capped_precision@5": 0.6,
+          "recall@20": 0.5,
+          "mrr": 1.0
+        },
+        {
+          "id": "P11-Q2",
+          "question": "Why do receptionists rely on paper printouts?",
+          "top5": [
+            "M03-T044",
+            "D10-P003",
+            "M04-T036",
+            "M07-T019",
+            "D10-P007"
+          ],
+          "top_score": 7.4892,
+          "hit@5": 1.0,
+          "precision@5": 0.8,
+          "capped_precision@5": 0.8,
+          "recall@20": 0.7142857142857143,
+          "mrr": 0.5
+        },
+        {
+          "id": "P11-Q3",
+          "question": "Does the admin tool show appointments in real time?",
+          "top5": [
+            "M08-T016",
+            "D10-P012",
+            "D10-P016",
+            "D10-P006",
+            "D10-P003"
+          ],
+          "top_score": 10.9778,
+          "hit@5": 1.0,
+          "precision@5": 0.4,
+          "capped_precision@5": 0.5,
+          "recall@20": 1.0,
+          "mrr": 0.25
+        },
+        {
+          "id": "NA-Q1",
+          "question": "Do patients want video consultations instead of coming in?",
+          "top5": [
+            "T-033",
+            "T-048",
+            "M01-T040",
+            "M04-T014",
+            "T-049"
+          ],
+          "top_score": 8.8971
+        },
+        {
+          "id": "NA-Q2",
+          "question": "Is there demand for a loyalty or rewards programme?",
+          "top5": [
+            "M07-T026",
+            "M07-T032",
+            "M07-T027",
+            "M07-T031"
+          ],
+          "top_score": 4.5767
+        },
+        {
+          "id": "NA-Q3",
+          "question": "Are patients asking for medicines to be delivered from a pharmacy?",
+          "top5": [
+            "M08-T033",
+            "T-008",
+            "M07-T013",
+            "T-060",
+            "T-019"
+          ],
+          "top_score": 5.7427
+        },
+        {
+          "id": "NA-Q4",
+          "question": "Does the app drain the phone battery?",
+          "top5": [
+            "T-039",
+            "M02-T004",
+            "M03-T014",
+            "T-031",
+            "M02-T020"
+          ],
+          "top_score": 3.834
+        },
+        {
+          "id": "NA-Q5",
+          "question": "Can wheelchair users get into the clinics easily?",
+          "top5": [
+            "D09-P006",
+            "M03-T042",
+            "M07-T039",
+            "M08-T021",
+            "M07-T029"
+          ],
+          "top_score": 6.782
+        }
+      ]
+    },
+    "vector": {
+      "metrics": {
+        "hit@5": 0.939,
+        "precision@5": 0.673,
+        "capped_precision@5": 0.739,
+        "recall@20": 0.874,
+        "mrr": 0.897
+      },
+      "latency_ms_median": 127.1,
+      "latency_ms_p95": 127.3,
+      "cost_usd_per_1000_queries": 0.0002,
+      "rerank_tokens": 0,
+      "unjudged_in_top5": 0,
+      "answerable_top_score": {
+        "min": 0.3768,
+        "median": 0.5405
+      },
+      "no_answer_top_scores": {
+        "NA-Q1": 0.4716,
+        "NA-Q2": 0.3132,
+        "NA-Q3": 0.4257,
+        "NA-Q4": 0.3694,
+        "NA-Q5": 0.4062
+      },
+      "cutoff_check": {
+        "cutoff": 0.4716,
+        "answerable_above": 29,
+        "answerable_total": 33
+      },
+      "questions": [
+        {
+          "id": "P1-Q1",
+          "question": "Why do patients miss appointments?",
+          "top5": [
+            "M04-T030",
+            "T-015",
+            "M08-T014",
+            "M04-T032",
+            "M08-T013"
+          ],
+          "top_score": 0.5866,
+          "hit@5": 1.0,
+          "precision@5": 0.4,
+          "capped_precision@5": 0.5,
+          "recall@20": 0.5,
+          "mrr": 1.0
+        },
+        {
+          "id": "P1-Q2",
+          "question": "Are our appointment reminders reaching people in time?",
+          "top5": [
+            "M07-T005",
+            "M01-T010",
+            "M01-T038",
+            "M02-T018",
+            "T-001"
+          ],
+          "top_score": 0.6321,
+          "hit@5": 1.0,
+          "precision@5": 1.0,
+          "capped_precision@5": 1.0,
+          "recall@20": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "P1-Q3",
+          "question": "What goes wrong with SMS notifications before a visit?",
+          "top5": [
+            "T-001",
+            "M01-T010",
+            "T-057",
+            "M07-T002",
+            "M07-T005"
+          ],
+          "top_score": 0.4926,
+          "hit@5": 1.0,
+          "precision@5": 1.0,
+          "capped_precision@5": 1.0,
+          "recall@20": 0.8571428571428571,
+          "mrr": 1.0
+        },
+        {
+          "id": "P2-Q1",
+          "question": "Can patients move their appointment to another day?",
+          "top5": [
+            "T-024",
+            "T-004",
+            "M02-T028",
+            "D10-P012",
+            "M08-T016"
+          ],
+          "top_score": 0.6467,
+          "hit@5": 1.0,
+          "precision@5": 1.0,
+          "capped_precision@5": 1.0,
+          "recall@20": 0.9333333333333333,
+          "mrr": 1.0
+        },
+        {
+          "id": "P2-Q2",
+          "question": "Why do people cancel instead of changing the booking time?",
+          "top5": [
+            "T-052",
+            "M07-T036",
+            "M04-T012",
+            "M01-T016",
+            "M01-T014"
+          ],
+          "top_score": 0.5758,
+          "hit@5": 1.0,
+          "precision@5": 0.6,
+          "capped_precision@5": 0.6,
+          "recall@20": 0.8461538461538461,
+          "mrr": 1.0
+        },
+        {
+          "id": "P2-Q3",
+          "question": "What happens when someone needs a different time slot?",
+          "top5": [
+            "M01-T016",
+            "M07-T036",
+            "D10-P012",
+            "M04-T012",
+            "M07-T035"
+          ],
+          "top_score": 0.5573,
+          "hit@5": 1.0,
+          "precision@5": 1.0,
+          "capped_precision@5": 1.0,
+          "recall@20": 0.9230769230769231,
+          "mrr": 1.0
+        },
+        {
+          "id": "P3-Q1",
+          "question": "Can a parent book a visit for their child?",
+          "top5": [
+            "D09-P013",
+            "T-032",
+            "T-021",
+            "M08-T031",
+            "M03-T006"
+          ],
+          "top_score": 0.5805,
+          "hit@5": 1.0,
+          "precision@5": 0.8,
+          "capped_precision@5": 0.8,
+          "recall@20": 0.8333333333333334,
+          "mrr": 1.0
+        },
+        {
+          "id": "P3-Q2",
+          "question": "What problems do people have managing care for relatives?",
+          "top5": [
+            "M02-T016",
+            "M03-T012",
+            "M03-T008",
+            "M03-T018",
+            "M03-T014"
+          ],
+          "top_score": 0.3768,
+          "hit@5": 1.0,
+          "precision@5": 1.0,
+          "capped_precision@5": 1.0,
+          "recall@20": 0.6428571428571429,
+          "mrr": 1.0
+        },
+        {
+          "id": "P3-Q3",
+          "question": "Do we support family accounts or dependants?",
+          "top5": [
+            "T-032",
+            "D09-P006",
+            "D09-P011",
+            "D09-P007",
+            "M03-T014"
+          ],
+          "top_score": 0.5079,
+          "hit@5": 1.0,
+          "precision@5": 0.8,
+          "capped_precision@5": 0.8,
+          "recall@20": 0.9375,
+          "mrr": 0.5
+        },
+        {
+          "id": "P4-Q1",
+          "question": "Why do bookings disappear after people confirm them?",
+          "top5": [
+            "M07-T036",
+            "T-056",
+            "M01-T006",
+            "T-052",
+            "M07-T040"
+          ],
+          "top_score": 0.5469,
+          "hit@5": 1.0,
+          "precision@5": 0.2,
+          "capped_precision@5": 0.2,
+          "recall@20": 1.0,
+          "mrr": 0.5
+        },
+        {
+          "id": "P4-Q2",
+          "question": "Are we double-booking doctors?",
+          "top5": [
+            "M08-T005",
+            "T-019",
+            "M08-T004",
+            "M07-T039",
+            "M07-T040"
+          ],
+          "top_score": 0.6304,
+          "hit@5": 1.0,
+          "precision@5": 0.8,
+          "capped_precision@5": 0.8,
+          "recall@20": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "P4-Q3",
+          "question": "What errors happen at the booking confirmation step?",
+          "top5": [
+            "M07-T038",
+            "M01-T008",
+            "M03-T028",
+            "M07-T039",
+            "M03-T026"
+          ],
+          "top_score": 0.5241,
+          "hit@5": 1.0,
+          "precision@5": 0.8,
+          "capped_precision@5": 0.8,
+          "recall@20": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "P5-Q1",
+          "question": "Why can't people log in?",
+          "top5": [
+            "M04-T026",
+            "T-017",
+            "M02-T024",
+            "T-042",
+            "M03-T032"
+          ],
+          "top_score": 0.4617,
+          "hit@5": 1.0,
+          "precision@5": 1.0,
+          "capped_precision@5": 1.0,
+          "recall@20": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "P5-Q2",
+          "question": "Do one-time passwords arrive too late?",
+          "top5": [
+            "T-059",
+            "M08-T009",
+            "M08-T011",
+            "T-046",
+            "M08-T010"
+          ],
+          "top_score": 0.5603,
+          "hit@5": 1.0,
+          "precision@5": 0.4,
+          "capped_precision@5": 0.4,
+          "recall@20": 0.8,
+          "mrr": 1.0
+        },
+        {
+          "id": "P5-Q3",
+          "question": "What do users say about the verification code?",
+          "top5": [
+            "M02-T022",
+            "M03-T032",
+            "T-046",
+            "M08-T009",
+            "M08-T012"
+          ],
+          "top_score": 0.4736,
+          "hit@5": 1.0,
+          "precision@5": 0.6,
+          "capped_precision@5": 0.6,
+          "recall@20": 0.9230769230769231,
+          "mrr": 1.0
+        },
+        {
+          "id": "P6-Q1",
+          "question": "Is the app hard to read for elderly users?",
+          "top5": [
+            "M04-T018",
+            "M04-T016",
+            "M02-T006",
+            "M02-T008",
+            "M02-T032"
+          ],
+          "top_score": 0.5653,
+          "hit@5": 1.0,
+          "precision@5": 0.8,
+          "capped_precision@5": 0.8,
+          "recall@20": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "P6-Q2",
+          "question": "What do older patients say about font size and contrast?",
+          "top5": [
+            "M02-T034",
+            "M04-T018",
+            "M02-T010",
+            "M02-T008",
+            "M02-T044"
+          ],
+          "top_score": 0.5976,
+          "hit@5": 1.0,
+          "precision@5": 1.0,
+          "capped_precision@5": 1.0,
+          "recall@20": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "P6-Q3",
+          "question": "Is the app accessible for people with poor eyesight?",
+          "top5": [
+            "M02-T006",
+            "M02-T008",
+            "M02-T010",
+            "M04-T018",
+            "M02-T032"
+          ],
+          "top_score": 0.5196,
+          "hit@5": 1.0,
+          "precision@5": 0.8,
+          "capped_precision@5": 0.8,
+          "recall@20": 1.0,
+          "mrr": 0.5
+        },
+        {
+          "id": "P7-Q1",
+          "question": "What do receptionists type by hand?",
+          "top5": [
+            "D10-P008",
+            "D10-P003",
+            "M04-T028",
+            "M04-T036",
+            "M04-T006"
+          ],
+          "top_score": 0.3938,
+          "hit@5": 1.0,
+          "precision@5": 0.2,
+          "capped_precision@5": 0.3333333333333333,
+          "recall@20": 0.3333333333333333,
+          "mrr": 1.0
+        },
+        {
+          "id": "P7-Q2",
+          "question": "Where does the front desk enter the same data twice?",
+          "top5": [
+            "M08-T003",
+            "M04-T008",
+            "M07-T040",
+            "M08-T005",
+            "M07-T039"
+          ],
+          "top_score": 0.4545,
+          "hit@5": 0.0,
+          "precision@5": 0.0,
+          "capped_precision@5": 0.0,
+          "recall@20": 1.0,
+          "mrr": 0.1
+        },
+        {
+          "id": "P7-Q3",
+          "question": "How is insurance information captured at check-in?",
+          "top5": [
+            "D10-P009",
+            "D10-P007",
+            "D10-P011",
+            "D10-P008",
+            "D10-P005"
+          ],
+          "top_score": 0.5869,
+          "hit@5": 1.0,
+          "precision@5": 0.2,
+          "capped_precision@5": 1.0,
+          "recall@20": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "P8-Q1",
+          "question": "Are patients being charged twice?",
+          "top5": [
+            "T-002",
+            "T-049",
+            "M08-T005",
+            "M08-T004",
+            "T-037"
+          ],
+          "top_score": 0.6372,
+          "hit@5": 1.0,
+          "precision@5": 0.6,
+          "capped_precision@5": 0.75,
+          "recall@20": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "P8-Q2",
+          "question": "How long do refunds take?",
+          "top5": [
+            "T-058",
+            "T-012",
+            "T-028",
+            "T-037",
+            "D10-P014"
+          ],
+          "top_score": 0.5336,
+          "hit@5": 1.0,
+          "precision@5": 0.4,
+          "capped_precision@5": 1.0,
+          "recall@20": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "P8-Q3",
+          "question": "What billing and payment complaints do we get?",
+          "top5": [
+            "T-049",
+            "T-002",
+            "T-022",
+            "T-037",
+            "T-025"
+          ],
+          "top_score": 0.5283,
+          "hit@5": 1.0,
+          "precision@5": 0.8,
+          "capped_precision@5": 0.8,
+          "recall@20": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "P9-Q1",
+          "question": "Can patients filter doctors by language or gender?",
+          "top5": [
+            "I06",
+            "T-016",
+            "T-034",
+            "T-060",
+            "M04-T038"
+          ],
+          "top_score": 0.6766,
+          "hit@5": 1.0,
+          "precision@5": 0.6,
+          "capped_precision@5": 1.0,
+          "recall@20": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "P9-Q2",
+          "question": "How do people search for a doctor near them?",
+          "top5": [
+            "M01-T034",
+            "M03-T038",
+            "I06",
+            "T-029",
+            "T-034"
+          ],
+          "top_score": 0.5983,
+          "hit@5": 1.0,
+          "precision@5": 1.0,
+          "capped_precision@5": 1.0,
+          "recall@20": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "P9-Q3",
+          "question": "What do users want from the find-a-doctor screen?",
+          "top5": [
+            "I06",
+            "M01-T020",
+            "T-034",
+            "M04-T038",
+            "M01-T034"
+          ],
+          "top_score": 0.5297,
+          "hit@5": 1.0,
+          "precision@5": 0.8,
+          "capped_precision@5": 0.8,
+          "recall@20": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "P10-Q1",
+          "question": "What happens when a doctor is fully booked?",
+          "top5": [
+            "T-011",
+            "T-045",
+            "M03-T022",
+            "T-007",
+            "M01-T006"
+          ],
+          "top_score": 0.5405,
+          "hit@5": 1.0,
+          "precision@5": 0.6,
+          "capped_precision@5": 0.6,
+          "recall@20": 0.7142857142857143,
+          "mrr": 1.0
+        },
+        {
+          "id": "P10-Q2",
+          "question": "Do patients want a waitlist?",
+          "top5": [
+            "M01-T028",
+            "T-045",
+            "M08-T033",
+            "I05",
+            "M04-T034"
+          ],
+          "top_score": 0.5934,
+          "hit@5": 1.0,
+          "precision@5": 0.8,
+          "capped_precision@5": 0.8,
+          "recall@20": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "P10-Q3",
+          "question": "Can people get notified when an earlier slot opens up?",
+          "top5": [
+            "T-030",
+            "M01-T026",
+            "M03-T024",
+            "I05",
+            "M07-T034"
+          ],
+          "top_score": 0.4823,
+          "hit@5": 1.0,
+          "precision@5": 0.8,
+          "capped_precision@5": 0.8,
+          "recall@20": 0.875,
+          "mrr": 1.0
+        },
+        {
+          "id": "P11-Q1",
+          "question": "How does the front desk know today's schedule?",
+          "top5": [
+            "D10-P002",
+            "D10-P003",
+            "M04-T002",
+            "D10-P004",
+            "M04-T036"
+          ],
+          "top_score": 0.5269,
+          "hit@5": 1.0,
+          "precision@5": 0.6,
+          "capped_precision@5": 0.6,
+          "recall@20": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "P11-Q2",
+          "question": "Why do receptionists rely on paper printouts?",
+          "top5": [
+            "D10-P003",
+            "M04-T034",
+            "M08-T024",
+            "M04-T036",
+            "M08-T020"
+          ],
+          "top_score": 0.5248,
+          "hit@5": 1.0,
+          "precision@5": 0.8,
+          "capped_precision@5": 0.8,
+          "recall@20": 0.7142857142857143,
+          "mrr": 1.0
+        },
+        {
+          "id": "P11-Q3",
+          "question": "Does the admin tool show appointments in real time?",
+          "top5": [
+            "M08-T016",
+            "M04-T012",
+            "M01-T006",
+            "M08-T015",
+            "M04-T034"
+          ],
+          "top_score": 0.4728,
+          "hit@5": 0.0,
+          "precision@5": 0.0,
+          "capped_precision@5": 0.0,
+          "recall@20": 0.0,
+          "mrr": 0.0
+        },
+        {
+          "id": "NA-Q1",
+          "question": "Do patients want video consultations instead of coming in?",
+          "top5": [
+            "M02-T006",
+            "M02-T030",
+            "M04-T040",
+            "M04-T038",
+            "M02-T040"
+          ],
+          "top_score": 0.4716
+        },
+        {
+          "id": "NA-Q2",
+          "question": "Is there demand for a loyalty or rewards programme?",
+          "top5": [
+            "M07-T031",
+            "M03-T042",
+            "M08-T033",
+            "M07-T019",
+            "M07-T018"
+          ],
+          "top_score": 0.3132
+        },
+        {
+          "id": "NA-Q3",
+          "question": "Are patients asking for medicines to be delivered from a pharmacy?",
+          "top5": [
+            "M03-T010",
+            "T-020",
+            "M03-T038",
+            "M08-T026",
+            "M08-T022"
+          ],
+          "top_score": 0.4257
+        },
+        {
+          "id": "NA-Q4",
+          "question": "Does the app drain the phone battery?",
+          "top5": [
+            "M01-T022",
+            "M03-T032",
+            "M02-T006",
+            "T-031",
+            "M02-T024"
+          ],
+          "top_score": 0.3694
+        },
+        {
+          "id": "NA-Q5",
+          "question": "Can wheelchair users get into the clinics easily?",
+          "top5": [
+            "M02-T016",
+            "M02-T006",
+            "M02-T040",
+            "M04-T016",
+            "M04-T018"
+          ],
+          "top_score": 0.4062
+        }
+      ]
+    },
+    "hybrid": {
+      "metrics": {
+        "hit@5": 0.879,
+        "precision@5": 0.564,
+        "capped_precision@5": 0.613,
+        "recall@20": 0.76,
+        "mrr": 0.826
+      },
+      "latency_ms_median": 127.5,
+      "latency_ms_p95": 127.7,
+      "cost_usd_per_1000_queries": 0.0002,
+      "rerank_tokens": 0,
+      "unjudged_in_top5": 0,
+      "answerable_top_score": {
+        "min": 0.0279,
+        "median": 0.0323
+      },
+      "no_answer_top_scores": {
+        "NA-Q1": 0.0302,
+        "NA-Q2": 0.032,
+        "NA-Q3": 0.0273,
+        "NA-Q4": 0.0312,
+        "NA-Q5": 0.0253
+      },
+      "cutoff_check": {
+        "cutoff": 0.032,
+        "answerable_above": 19,
+        "answerable_total": 33
+      },
+      "questions": [
+        {
+          "id": "P1-Q1",
+          "question": "Why do patients miss appointments?",
+          "top5": [
+            "M04-T032",
+            "M08-T014",
+            "M04-T030",
+            "M04-T034",
+            "M01-T014"
+          ],
+          "top_score": 0.032,
+          "hit@5": 1.0,
+          "precision@5": 0.2,
+          "capped_precision@5": 0.25,
+          "recall@20": 0.25,
+          "mrr": 0.3333333333333333
+        },
+        {
+          "id": "P1-Q2",
+          "question": "Are our appointment reminders reaching people in time?",
+          "top5": [
+            "M03-T020",
+            "M02-T018",
+            "T-015",
+            "M01-T010",
+            "M07-T005"
+          ],
+          "top_score": 0.0308,
+          "hit@5": 1.0,
+          "precision@5": 1.0,
+          "capped_precision@5": 1.0,
+          "recall@20": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "P1-Q3",
+          "question": "What goes wrong with SMS notifications before a visit?",
+          "top5": [
+            "M01-T010",
+            "T-001",
+            "T-057",
+            "T-009",
+            "M07-T002"
+          ],
+          "top_score": 0.0325,
+          "hit@5": 1.0,
+          "precision@5": 1.0,
+          "capped_precision@5": 1.0,
+          "recall@20": 0.5714285714285714,
+          "mrr": 1.0
+        },
+        {
+          "id": "P2-Q1",
+          "question": "Can patients move their appointment to another day?",
+          "top5": [
+            "T-004",
+            "T-024",
+            "M02-T026",
+            "M04-T012",
+            "M08-T016"
+          ],
+          "top_score": 0.0325,
+          "hit@5": 1.0,
+          "precision@5": 0.8,
+          "capped_precision@5": 0.8,
+          "recall@20": 0.5333333333333333,
+          "mrr": 1.0
+        },
+        {
+          "id": "P2-Q2",
+          "question": "Why do people cancel instead of changing the booking time?",
+          "top5": [
+            "M01-T014",
+            "M02-T026",
+            "T-044",
+            "T-052",
+            "M04-T010"
+          ],
+          "top_score": 0.0313,
+          "hit@5": 1.0,
+          "precision@5": 1.0,
+          "capped_precision@5": 1.0,
+          "recall@20": 0.9230769230769231,
+          "mrr": 1.0
+        },
+        {
+          "id": "P2-Q3",
+          "question": "What happens when someone needs a different time slot?",
+          "top5": [
+            "D10-P012",
+            "M01-T016",
+            "D10-P013",
+            "T-044",
+            "M01-T006"
+          ],
+          "top_score": 0.0306,
+          "hit@5": 1.0,
+          "precision@5": 0.8,
+          "capped_precision@5": 0.8,
+          "recall@20": 0.7692307692307693,
+          "mrr": 1.0
+        },
+        {
+          "id": "P3-Q1",
+          "question": "Can a parent book a visit for their child?",
+          "top5": [
+            "D09-P013",
+            "T-021",
+            "M04-T020",
+            "M03-T006",
+            "D09-P002"
+          ],
+          "top_score": 0.0328,
+          "hit@5": 1.0,
+          "precision@5": 1.0,
+          "capped_precision@5": 1.0,
+          "recall@20": 0.9166666666666666,
+          "mrr": 1.0
+        },
+        {
+          "id": "P3-Q2",
+          "question": "What problems do people have managing care for relatives?",
+          "top5": [
+            "M04-T010",
+            "M03-T018",
+            "D09-P005",
+            "T-008",
+            "D09-P011"
+          ],
+          "top_score": 0.028,
+          "hit@5": 1.0,
+          "precision@5": 0.4,
+          "capped_precision@5": 0.4,
+          "recall@20": 0.42857142857142855,
+          "mrr": 0.5
+        },
+        {
+          "id": "P3-Q3",
+          "question": "Do we support family accounts or dependants?",
+          "top5": [
+            "D09-P011",
+            "M03-T014",
+            "M07-T011",
+            "D09-P006",
+            "D09-P001"
+          ],
+          "top_score": 0.0315,
+          "hit@5": 1.0,
+          "precision@5": 0.6,
+          "capped_precision@5": 0.6,
+          "recall@20": 0.75,
+          "mrr": 1.0
+        },
+        {
+          "id": "P4-Q1",
+          "question": "Why do bookings disappear after people confirm them?",
+          "top5": [
+            "M01-T006",
+            "M08-T003",
+            "M04-T008",
+            "M03-T028",
+            "M07-T039"
+          ],
+          "top_score": 0.0313,
+          "hit@5": 1.0,
+          "precision@5": 0.4,
+          "capped_precision@5": 0.4,
+          "recall@20": 0.6666666666666666,
+          "mrr": 0.5
+        },
+        {
+          "id": "P4-Q2",
+          "question": "Are we double-booking doctors?",
+          "top5": [
+            "T-019",
+            "M08-T005",
+            "M03-T038",
+            "M08-T009",
+            "M01-T034"
+          ],
+          "top_score": 0.0325,
+          "hit@5": 1.0,
+          "precision@5": 0.4,
+          "capped_precision@5": 0.4,
+          "recall@20": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "P4-Q3",
+          "question": "What errors happen at the booking confirmation step?",
+          "top5": [
+            "M07-T038",
+            "M01-T008",
+            "M07-T037",
+            "T-026",
+            "D10-P006"
+          ],
+          "top_score": 0.032,
+          "hit@5": 1.0,
+          "precision@5": 0.6,
+          "capped_precision@5": 0.6,
+          "recall@20": 0.7272727272727273,
+          "mrr": 1.0
+        },
+        {
+          "id": "P5-Q1",
+          "question": "Why can't people log in?",
+          "top5": [
+            "M03-T032",
+            "T-008",
+            "D09-P011",
+            "M01-T024",
+            "M04-T026"
+          ],
+          "top_score": 0.0293,
+          "hit@5": 1.0,
+          "precision@5": 0.6,
+          "capped_precision@5": 0.6,
+          "recall@20": 0.5,
+          "mrr": 1.0
+        },
+        {
+          "id": "P5-Q2",
+          "question": "Do one-time passwords arrive too late?",
+          "top5": [
+            "T-046",
+            "T-033",
+            "M07-T004",
+            "T-059",
+            "M08-T008"
+          ],
+          "top_score": 0.032,
+          "hit@5": 1.0,
+          "precision@5": 0.6,
+          "capped_precision@5": 0.6,
+          "recall@20": 0.6,
+          "mrr": 0.5
+        },
+        {
+          "id": "P5-Q3",
+          "question": "What do users say about the verification code?",
+          "top5": [
+            "M02-T022",
+            "M03-T032",
+            "T-017",
+            "T-006",
+            "M08-T010"
+          ],
+          "top_score": 0.0328,
+          "hit@5": 1.0,
+          "precision@5": 0.8,
+          "capped_precision@5": 0.8,
+          "recall@20": 0.6923076923076923,
+          "mrr": 1.0
+        },
+        {
+          "id": "P6-Q1",
+          "question": "Is the app hard to read for elderly users?",
+          "top5": [
+            "M04-T016",
+            "M02-T006",
+            "M04-T018",
+            "M02-T034",
+            "M02-T032"
+          ],
+          "top_score": 0.0325,
+          "hit@5": 1.0,
+          "precision@5": 0.8,
+          "capped_precision@5": 0.8,
+          "recall@20": 0.7777777777777778,
+          "mrr": 1.0
+        },
+        {
+          "id": "P6-Q2",
+          "question": "What do older patients say about font size and contrast?",
+          "top5": [
+            "M04-T018",
+            "M02-T034",
+            "M02-T008",
+            "M04-T016",
+            "M04-T038"
+          ],
+          "top_score": 0.0325,
+          "hit@5": 1.0,
+          "precision@5": 0.8,
+          "capped_precision@5": 0.8,
+          "recall@20": 0.5,
+          "mrr": 1.0
+        },
+        {
+          "id": "P6-Q3",
+          "question": "Is the app accessible for people with poor eyesight?",
+          "top5": [
+            "M02-T008",
+            "M02-T006",
+            "M02-T036",
+            "T-008",
+            "M01-T040"
+          ],
+          "top_score": 0.0279,
+          "hit@5": 1.0,
+          "precision@5": 0.2,
+          "capped_precision@5": 0.2,
+          "recall@20": 0.375,
+          "mrr": 1.0
+        },
+        {
+          "id": "P7-Q1",
+          "question": "What do receptionists type by hand?",
+          "top5": [
+            "D10-P008",
+            "D10-P007",
+            "M03-T044",
+            "D09-P002",
+            "D10-P006"
+          ],
+          "top_score": 0.0323,
+          "hit@5": 1.0,
+          "precision@5": 0.4,
+          "capped_precision@5": 0.6666666666666666,
+          "recall@20": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "P7-Q2",
+          "question": "Where does the front desk enter the same data twice?",
+          "top5": [
+            "M04-T008",
+            "M08-T003",
+            "M08-T005",
+            "M07-T038",
+            "T-002"
+          ],
+          "top_score": 0.0323,
+          "hit@5": 0.0,
+          "precision@5": 0.0,
+          "capped_precision@5": 0.0,
+          "recall@20": 0.5,
+          "mrr": 0.16666666666666666
+        },
+        {
+          "id": "P7-Q3",
+          "question": "How is insurance information captured at check-in?",
+          "top5": [
+            "D10-P009",
+            "D10-P011",
+            "D10-P007",
+            "D10-P005",
+            "D10-P010"
+          ],
+          "top_score": 0.0328,
+          "hit@5": 1.0,
+          "precision@5": 0.2,
+          "capped_precision@5": 1.0,
+          "recall@20": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "P8-Q1",
+          "question": "Are patients being charged twice?",
+          "top5": [
+            "T-002",
+            "T-049",
+            "M08-T004",
+            "M04-T008",
+            "M08-T005"
+          ],
+          "top_score": 0.0328,
+          "hit@5": 1.0,
+          "precision@5": 0.4,
+          "capped_precision@5": 0.5,
+          "recall@20": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "P8-Q2",
+          "question": "How long do refunds take?",
+          "top5": [
+            "D10-P014",
+            "M08-T009",
+            "T-031",
+            "M07-T004",
+            "M03-T032"
+          ],
+          "top_score": 0.0315,
+          "hit@5": 0.0,
+          "precision@5": 0.0,
+          "capped_precision@5": 0.0,
+          "recall@20": 1.0,
+          "mrr": 0.09090909090909091
+        },
+        {
+          "id": "P8-Q3",
+          "question": "What billing and payment complaints do we get?",
+          "top5": [
+            "T-002",
+            "T-025",
+            "T-022",
+            "T-049",
+            "M03-T036"
+          ],
+          "top_score": 0.0323,
+          "hit@5": 1.0,
+          "precision@5": 0.6,
+          "capped_precision@5": 0.6,
+          "recall@20": 0.8571428571428571,
+          "mrr": 1.0
+        },
+        {
+          "id": "P9-Q1",
+          "question": "Can patients filter doctors by language or gender?",
+          "top5": [
+            "I06",
+            "T-016",
+            "T-060",
+            "T-034",
+            "M04-T038"
+          ],
+          "top_score": 0.0328,
+          "hit@5": 1.0,
+          "precision@5": 0.6,
+          "capped_precision@5": 1.0,
+          "recall@20": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "P9-Q2",
+          "question": "How do people search for a doctor near them?",
+          "top5": [
+            "I06",
+            "M03-T038",
+            "T-029",
+            "T-016",
+            "T-034"
+          ],
+          "top_score": 0.0323,
+          "hit@5": 1.0,
+          "precision@5": 1.0,
+          "capped_precision@5": 1.0,
+          "recall@20": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "P9-Q3",
+          "question": "What do users want from the find-a-doctor screen?",
+          "top5": [
+            "T-048",
+            "M02-T032",
+            "M01-T040",
+            "M02-T006",
+            "M02-T034"
+          ],
+          "top_score": 0.03,
+          "hit@5": 0.0,
+          "precision@5": 0.0,
+          "capped_precision@5": 0.0,
+          "recall@20": 0.6666666666666666,
+          "mrr": 0.07142857142857142
+        },
+        {
+          "id": "P10-Q1",
+          "question": "What happens when a doctor is fully booked?",
+          "top5": [
+            "T-045",
+            "T-011",
+            "T-056",
+            "M03-T024",
+            "T-014"
+          ],
+          "top_score": 0.0318,
+          "hit@5": 1.0,
+          "precision@5": 0.6,
+          "capped_precision@5": 0.6,
+          "recall@20": 0.5714285714285714,
+          "mrr": 1.0
+        },
+        {
+          "id": "P10-Q2",
+          "question": "Do patients want a waitlist?",
+          "top5": [
+            "M08-T033",
+            "M01-T028",
+            "I05",
+            "M04-T036",
+            "M07-T020"
+          ],
+          "top_score": 0.0323,
+          "hit@5": 1.0,
+          "precision@5": 0.4,
+          "capped_precision@5": 0.4,
+          "recall@20": 0.9,
+          "mrr": 1.0
+        },
+        {
+          "id": "P10-Q3",
+          "question": "Can people get notified when an earlier slot opens up?",
+          "top5": [
+            "T-030",
+            "M01-T026",
+            "I05",
+            "M03-T024",
+            "T-053"
+          ],
+          "top_score": 0.0328,
+          "hit@5": 1.0,
+          "precision@5": 1.0,
+          "capped_precision@5": 1.0,
+          "recall@20": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "P11-Q1",
+          "question": "How does the front desk know today's schedule?",
+          "top5": [
+            "D10-P002",
+            "D10-P003",
+            "D10-P015",
+            "D10-P006",
+            "M04-T012"
+          ],
+          "top_score": 0.0325,
+          "hit@5": 1.0,
+          "precision@5": 0.6,
+          "capped_precision@5": 0.6,
+          "recall@20": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "P11-Q2",
+          "question": "Why do receptionists rely on paper printouts?",
+          "top5": [
+            "D10-P003",
+            "M04-T036",
+            "M04-T034",
+            "D10-P007",
+            "M03-T044"
+          ],
+          "top_score": 0.0325,
+          "hit@5": 1.0,
+          "precision@5": 0.8,
+          "capped_precision@5": 0.8,
+          "recall@20": 0.8571428571428571,
+          "mrr": 1.0
+        },
+        {
+          "id": "P11-Q3",
+          "question": "Does the admin tool show appointments in real time?",
+          "top5": [
+            "M08-T016",
+            "M04-T012",
+            "M08-T015",
+            "D10-P012",
+            "M01-T006"
+          ],
+          "top_score": 0.0328,
+          "hit@5": 0.0,
+          "precision@5": 0.0,
+          "capped_precision@5": 0.0,
+          "recall@20": 0.75,
+          "mrr": 0.09090909090909091
+        },
+        {
+          "id": "NA-Q1",
+          "question": "Do patients want video consultations instead of coming in?",
+          "top5": [
+            "M01-T040",
+            "M04-T014",
+            "T-048",
+            "M04-T038",
+            "M02-T026"
+          ],
+          "top_score": 0.0302
+        },
+        {
+          "id": "NA-Q2",
+          "question": "Is there demand for a loyalty or rewards programme?",
+          "top5": [
+            "M07-T031",
+            "M07-T027",
+            "M07-T032",
+            "M07-T026",
+            "M03-T042"
+          ],
+          "top_score": 0.032
+        },
+        {
+          "id": "NA-Q3",
+          "question": "Are patients asking for medicines to be delivered from a pharmacy?",
+          "top5": [
+            "M04-T016",
+            "M08-T026",
+            "M04-T030",
+            "M04-T004",
+            "M08-T033"
+          ],
+          "top_score": 0.0273
+        },
+        {
+          "id": "NA-Q4",
+          "question": "Does the app drain the phone battery?",
+          "top5": [
+            "T-031",
+            "M02-T004",
+            "T-010",
+            "T-020",
+            "M02-T006"
+          ],
+          "top_score": 0.0312
+        },
+        {
+          "id": "NA-Q5",
+          "question": "Can wheelchair users get into the clinics easily?",
+          "top5": [
+            "M08-T022",
+            "M08-T021",
+            "D10-P001",
+            "D10-P007",
+            "M07-T029"
+          ],
+          "top_score": 0.0253
+        }
+      ]
+    },
+    "hybrid_rerank:rerank-2.5": {
+      "metrics": {
+        "hit@5": 1.0,
+        "precision@5": 0.764,
+        "capped_precision@5": 0.85,
+        "recall@20": 0.852,
+        "mrr": 0.955
+      },
+      "latency_ms_median": 244.9,
+      "latency_ms_p95": 315.3,
+      "cost_usd_per_1000_queries": 0.1491,
+      "rerank_tokens": 113219,
+      "unjudged_in_top5": 0,
+      "answerable_top_score": {
+        "min": 0.5381,
+        "median": 0.7909
+      },
+      "no_answer_top_scores": {
+        "NA-Q1": 0.488,
+        "NA-Q2": 0.3742,
+        "NA-Q3": 0.38,
+        "NA-Q4": 0.3509,
+        "NA-Q5": 0.409
+      },
+      "cutoff_check": {
+        "cutoff": 0.488,
+        "answerable_above": 33,
+        "answerable_total": 33
+      },
+      "questions": [
+        {
+          "id": "P1-Q1",
+          "question": "Why do patients miss appointments?",
+          "top5": [
+            "M04-T030",
+            "M04-T032",
+            "M04-T010",
+            "M04-T008",
+            "M08-T013"
+          ],
+          "top_score": 0.7962,
+          "hit@5": 1.0,
+          "precision@5": 0.2,
+          "capped_precision@5": 0.25,
+          "recall@20": 0.5,
+          "mrr": 1.0
+        },
+        {
+          "id": "P1-Q2",
+          "question": "Are our appointment reminders reaching people in time?",
+          "top5": [
+            "M04-T030",
+            "T-015",
+            "M03-T020",
+            "M07-T002",
+            "M01-T038"
+          ],
+          "top_score": 0.8613,
+          "hit@5": 1.0,
+          "precision@5": 1.0,
+          "capped_precision@5": 1.0,
+          "recall@20": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "P1-Q3",
+          "question": "What goes wrong with SMS notifications before a visit?",
+          "top5": [
+            "M01-T010",
+            "M01-T038",
+            "M08-T009",
+            "M07-T005",
+            "T-057"
+          ],
+          "top_score": 0.7449,
+          "hit@5": 1.0,
+          "precision@5": 0.6,
+          "capped_precision@5": 0.6,
+          "recall@20": 0.7142857142857143,
+          "mrr": 1.0
+        },
+        {
+          "id": "P2-Q1",
+          "question": "Can patients move their appointment to another day?",
+          "top5": [
+            "T-024",
+            "M02-T028",
+            "D10-P012",
+            "M02-T026",
+            "T-004"
+          ],
+          "top_score": 0.7977,
+          "hit@5": 1.0,
+          "precision@5": 1.0,
+          "capped_precision@5": 1.0,
+          "recall@20": 0.7333333333333333,
+          "mrr": 1.0
+        },
+        {
+          "id": "P2-Q2",
+          "question": "Why do people cancel instead of changing the booking time?",
+          "top5": [
+            "M04-T010",
+            "M01-T016",
+            "T-024",
+            "M07-T035",
+            "M01-T014"
+          ],
+          "top_score": 0.7696,
+          "hit@5": 1.0,
+          "precision@5": 1.0,
+          "capped_precision@5": 1.0,
+          "recall@20": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "P2-Q3",
+          "question": "What happens when someone needs a different time slot?",
+          "top5": [
+            "D10-P012",
+            "M01-T016",
+            "D10-P013",
+            "M07-T036",
+            "M08-T016"
+          ],
+          "top_score": 0.8683,
+          "hit@5": 1.0,
+          "precision@5": 1.0,
+          "capped_precision@5": 1.0,
+          "recall@20": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "P3-Q1",
+          "question": "Can a parent book a visit for their child?",
+          "top5": [
+            "D09-P013",
+            "D09-P002",
+            "M04-T020",
+            "M03-T006",
+            "M07-T012"
+          ],
+          "top_score": 0.9216,
+          "hit@5": 1.0,
+          "precision@5": 1.0,
+          "capped_precision@5": 1.0,
+          "recall@20": 0.8333333333333334,
+          "mrr": 1.0
+        },
+        {
+          "id": "P3-Q2",
+          "question": "What problems do people have managing care for relatives?",
+          "top5": [
+            "M03-T012",
+            "M03-T008",
+            "M03-T018",
+            "M03-T014",
+            "M03-T040"
+          ],
+          "top_score": 0.5381,
+          "hit@5": 1.0,
+          "precision@5": 0.8,
+          "capped_precision@5": 0.8,
+          "recall@20": 0.7142857142857143,
+          "mrr": 1.0
+        },
+        {
+          "id": "P3-Q3",
+          "question": "Do we support family accounts or dependants?",
+          "top5": [
+            "T-032",
+            "D09-P006",
+            "D09-P007",
+            "M03-T042",
+            "M07-T012"
+          ],
+          "top_score": 0.7512,
+          "hit@5": 1.0,
+          "precision@5": 0.8,
+          "capped_precision@5": 0.8,
+          "recall@20": 0.8125,
+          "mrr": 0.5
+        },
+        {
+          "id": "P4-Q1",
+          "question": "Why do bookings disappear after people confirm them?",
+          "top5": [
+            "M01-T006",
+            "M08-T002",
+            "M04-T008",
+            "M08-T003",
+            "M03-T026"
+          ],
+          "top_score": 0.7345,
+          "hit@5": 1.0,
+          "precision@5": 0.6,
+          "capped_precision@5": 0.6,
+          "recall@20": 0.6666666666666666,
+          "mrr": 0.5
+        },
+        {
+          "id": "P4-Q2",
+          "question": "Are we double-booking doctors?",
+          "top5": [
+            "M08-T005",
+            "T-019",
+            "M07-T039",
+            "M08-T004",
+            "M08-T007"
+          ],
+          "top_score": 0.848,
+          "hit@5": 1.0,
+          "precision@5": 0.6,
+          "capped_precision@5": 0.6,
+          "recall@20": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "P4-Q3",
+          "question": "What errors happen at the booking confirmation step?",
+          "top5": [
+            "M01-T006",
+            "M03-T026",
+            "M07-T038",
+            "M01-T008",
+            "M04-T042"
+          ],
+          "top_score": 0.7909,
+          "hit@5": 1.0,
+          "precision@5": 0.8,
+          "capped_precision@5": 0.8,
+          "recall@20": 0.8181818181818182,
+          "mrr": 1.0
+        },
+        {
+          "id": "P5-Q1",
+          "question": "Why can't people log in?",
+          "top5": [
+            "M04-T026",
+            "T-033",
+            "M04-T028",
+            "M01-T024",
+            "M03-T032"
+          ],
+          "top_score": 0.7522,
+          "hit@5": 1.0,
+          "precision@5": 1.0,
+          "capped_precision@5": 1.0,
+          "recall@20": 0.5,
+          "mrr": 1.0
+        },
+        {
+          "id": "P5-Q2",
+          "question": "Do one-time passwords arrive too late?",
+          "top5": [
+            "T-059",
+            "T-033",
+            "M01-T024",
+            "M08-T009",
+            "M01-T022"
+          ],
+          "top_score": 0.9161,
+          "hit@5": 1.0,
+          "precision@5": 1.0,
+          "capped_precision@5": 1.0,
+          "recall@20": 0.7,
+          "mrr": 1.0
+        },
+        {
+          "id": "P5-Q3",
+          "question": "What do users say about the verification code?",
+          "top5": [
+            "M02-T022",
+            "M03-T032",
+            "M04-T026",
+            "T-033",
+            "T-059"
+          ],
+          "top_score": 0.7896,
+          "hit@5": 1.0,
+          "precision@5": 1.0,
+          "capped_precision@5": 1.0,
+          "recall@20": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "P6-Q1",
+          "question": "Is the app hard to read for elderly users?",
+          "top5": [
+            "M04-T016",
+            "M04-T018",
+            "M02-T034",
+            "M02-T008",
+            "M02-T044"
+          ],
+          "top_score": 0.8869,
+          "hit@5": 1.0,
+          "precision@5": 1.0,
+          "capped_precision@5": 1.0,
+          "recall@20": 0.8888888888888888,
+          "mrr": 1.0
+        },
+        {
+          "id": "P6-Q2",
+          "question": "What do older patients say about font size and contrast?",
+          "top5": [
+            "M02-T034",
+            "M04-T018",
+            "M02-T044",
+            "M02-T010",
+            "M02-T032"
+          ],
+          "top_score": 0.8366,
+          "hit@5": 1.0,
+          "precision@5": 1.0,
+          "capped_precision@5": 1.0,
+          "recall@20": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "P6-Q3",
+          "question": "Is the app accessible for people with poor eyesight?",
+          "top5": [
+            "M02-T036",
+            "M04-T016",
+            "M02-T044",
+            "M02-T006",
+            "M02-T008"
+          ],
+          "top_score": 0.7989,
+          "hit@5": 1.0,
+          "precision@5": 0.6,
+          "capped_precision@5": 0.6,
+          "recall@20": 0.5,
+          "mrr": 0.5
+        },
+        {
+          "id": "P7-Q1",
+          "question": "What do receptionists type by hand?",
+          "top5": [
+            "D10-P008",
+            "D10-P009",
+            "D10-P006",
+            "T-039",
+            "D10-P007"
+          ],
+          "top_score": 0.7792,
+          "hit@5": 1.0,
+          "precision@5": 0.6,
+          "capped_precision@5": 1.0,
+          "recall@20": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "P7-Q2",
+          "question": "Where does the front desk enter the same data twice?",
+          "top5": [
+            "D10-P009",
+            "M04-T008",
+            "M07-T038",
+            "M08-T003",
+            "M08-T004"
+          ],
+          "top_score": 0.6749,
+          "hit@5": 1.0,
+          "precision@5": 0.2,
+          "capped_precision@5": 0.5,
+          "recall@20": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "P7-Q3",
+          "question": "How is insurance information captured at check-in?",
+          "top5": [
+            "D10-P009",
+            "D10-P011",
+            "D10-P008",
+            "D10-P007",
+            "D10-P005"
+          ],
+          "top_score": 0.8852,
+          "hit@5": 1.0,
+          "precision@5": 0.2,
+          "capped_precision@5": 1.0,
+          "recall@20": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "P8-Q1",
+          "question": "Are patients being charged twice?",
+          "top5": [
+            "T-049",
+            "T-002",
+            "T-037",
+            "T-022",
+            "M08-T005"
+          ],
+          "top_score": 0.9071,
+          "hit@5": 1.0,
+          "precision@5": 0.8,
+          "capped_precision@5": 1.0,
+          "recall@20": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "P8-Q2",
+          "question": "How long do refunds take?",
+          "top5": [
+            "T-058",
+            "T-012",
+            "T-037",
+            "T-028",
+            "D10-P014"
+          ],
+          "top_score": 0.7565,
+          "hit@5": 1.0,
+          "precision@5": 0.4,
+          "capped_precision@5": 1.0,
+          "recall@20": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "P8-Q3",
+          "question": "What billing and payment complaints do we get?",
+          "top5": [
+            "T-002",
+            "T-049",
+            "T-022",
+            "T-037",
+            "T-012"
+          ],
+          "top_score": 0.8059,
+          "hit@5": 1.0,
+          "precision@5": 1.0,
+          "capped_precision@5": 1.0,
+          "recall@20": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "P9-Q1",
+          "question": "Can patients filter doctors by language or gender?",
+          "top5": [
+            "I06",
+            "T-034",
+            "T-016",
+            "T-060",
+            "M04-T038"
+          ],
+          "top_score": 0.8879,
+          "hit@5": 1.0,
+          "precision@5": 0.6,
+          "capped_precision@5": 1.0,
+          "recall@20": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "P9-Q2",
+          "question": "How do people search for a doctor near them?",
+          "top5": [
+            "M01-T034",
+            "I06",
+            "M03-T038",
+            "T-029",
+            "T-034"
+          ],
+          "top_score": 0.76,
+          "hit@5": 1.0,
+          "precision@5": 1.0,
+          "capped_precision@5": 1.0,
+          "recall@20": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "P9-Q3",
+          "question": "What do users want from the find-a-doctor screen?",
+          "top5": [
+            "I06",
+            "T-034",
+            "M01-T020",
+            "T-016",
+            "M04-T038"
+          ],
+          "top_score": 0.754,
+          "hit@5": 1.0,
+          "precision@5": 1.0,
+          "capped_precision@5": 1.0,
+          "recall@20": 0.8333333333333334,
+          "mrr": 1.0
+        },
+        {
+          "id": "P10-Q1",
+          "question": "What happens when a doctor is fully booked?",
+          "top5": [
+            "I05",
+            "T-045",
+            "T-011",
+            "M03-T022",
+            "T-014"
+          ],
+          "top_score": 0.8051,
+          "hit@5": 1.0,
+          "precision@5": 0.8,
+          "capped_precision@5": 0.8,
+          "recall@20": 0.7142857142857143,
+          "mrr": 1.0
+        },
+        {
+          "id": "P10-Q2",
+          "question": "Do patients want a waitlist?",
+          "top5": [
+            "M01-T028",
+            "T-011",
+            "M08-T033",
+            "M04-T034",
+            "I05"
+          ],
+          "top_score": 0.8657,
+          "hit@5": 1.0,
+          "precision@5": 0.8,
+          "capped_precision@5": 0.8,
+          "recall@20": 0.9,
+          "mrr": 1.0
+        },
+        {
+          "id": "P10-Q3",
+          "question": "Can people get notified when an earlier slot opens up?",
+          "top5": [
+            "T-030",
+            "I05",
+            "M01-T026",
+            "M03-T022",
+            "M03-T024"
+          ],
+          "top_score": 0.7895,
+          "hit@5": 1.0,
+          "precision@5": 1.0,
+          "capped_precision@5": 1.0,
+          "recall@20": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "P11-Q1",
+          "question": "How does the front desk know today's schedule?",
+          "top5": [
+            "D10-P002",
+            "D10-P003",
+            "D10-P006",
+            "M04-T036",
+            "D10-P004"
+          ],
+          "top_score": 0.7801,
+          "hit@5": 1.0,
+          "precision@5": 0.6,
+          "capped_precision@5": 0.6,
+          "recall@20": 0.8333333333333334,
+          "mrr": 1.0
+        },
+        {
+          "id": "P11-Q2",
+          "question": "Why do receptionists rely on paper printouts?",
+          "top5": [
+            "D10-P003",
+            "M04-T034",
+            "M04-T036",
+            "D10-P007",
+            "D10-P008"
+          ],
+          "top_score": 0.7806,
+          "hit@5": 1.0,
+          "precision@5": 0.8,
+          "capped_precision@5": 0.8,
+          "recall@20": 0.7142857142857143,
+          "mrr": 1.0
+        },
+        {
+          "id": "P11-Q3",
+          "question": "Does the admin tool show appointments in real time?",
+          "top5": [
+            "D10-P003",
+            "D10-P002",
+            "M08-T016",
+            "D10-P006",
+            "D10-P012"
+          ],
+          "top_score": 0.7187,
+          "hit@5": 1.0,
+          "precision@5": 0.4,
+          "capped_precision@5": 0.5,
+          "recall@20": 0.75,
+          "mrr": 1.0
+        },
+        {
+          "id": "NA-Q1",
+          "question": "Do patients want video consultations instead of coming in?",
+          "top5": [
+            "M01-T040",
+            "M04-T038",
+            "T-048",
+            "M04-T034",
+            "M02-T026"
+          ],
+          "top_score": 0.488
+        },
+        {
+          "id": "NA-Q2",
+          "question": "Is there demand for a loyalty or rewards programme?",
+          "top5": [
+            "M03-T042",
+            "M02-T030",
+            "M07-T031",
+            "M01-T028",
+            "M03-T040"
+          ],
+          "top_score": 0.3742
+        },
+        {
+          "id": "NA-Q3",
+          "question": "Are patients asking for medicines to be delivered from a pharmacy?",
+          "top5": [
+            "M08-T022",
+            "M08-T026",
+            "M08-T033",
+            "M04-T034",
+            "T-020"
+          ],
+          "top_score": 0.38
+        },
+        {
+          "id": "NA-Q4",
+          "question": "Does the app drain the phone battery?",
+          "top5": [
+            "M01-T022",
+            "M03-T034",
+            "T-031",
+            "T-033",
+            "M02-T008"
+          ],
+          "top_score": 0.3509
+        },
+        {
+          "id": "NA-Q5",
+          "question": "Can wheelchair users get into the clinics easily?",
+          "top5": [
+            "M02-T016",
+            "M02-T040",
+            "M02-T028",
+            "M02-T006",
+            "M08-T021"
+          ],
+          "top_score": 0.409
+        }
+      ]
+    }
+  },
+  "gate": {
+    "mode": "hybrid_rerank:rerank-2.5",
+    "metric": "precision@5",
+    "target": 0.85,
+    "value": 0.764,
+    "passed": false
+  }
+}

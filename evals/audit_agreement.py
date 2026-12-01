@@ -9,35 +9,52 @@ script compares your verdicts with the judge's labels three ways:
   raters would reach by chance. 1.0 is perfect, 0 is no better than chance.
   Rough reading: above 0.6 is substantial, above 0.8 is near perfect.
 
-Run from the repo root after filling in the last column of audit.md:
-  python evals/audit_agreement.py [--audit path/to/audit.md]
+Run from the repo root after filling in the last column of the audit sheet:
+  python evals/audit_agreement.py                   # v1: audit.md (judge labels shown on the sheet)
+  python evals/audit_agreement.py --labels v2       # v2: audit_v2.md, judge labels read from audit_v2_key.json
+
+The v2 sheet hides the judge's label so you decide first. This script joins
+your verdicts to the key by row number, and also reports agreement separately
+for rows whose label changed from v1 (or is new) and rows that didn't.
 """
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-AUDIT_PATH = ROOT / "evals" / "datasets" / "retrieval_v1" / "audit.md"
+DATASET_DIR = ROOT / "evals" / "datasets" / "retrieval_v1"
+AUDIT_PATH = DATASET_DIR / "audit.md"
+AUDIT_V2_PATH = DATASET_DIR / "audit_v2.md"
+AUDIT_V2_KEY_PATH = DATASET_DIR / "audit_v2_key.json"
 RELEVANT = 2
 
 
-def parse_audit(text: str) -> list[dict]:
-    """Read table rows into dicts. Rows with an empty verdict come back with verdict None."""
+def parse_audit(text: str, key: dict[int, dict] | None = None) -> list[dict]:
+    """Read table rows into dicts. Rows with an empty verdict come back with verdict None.
+
+    Two layouts: v1 has the judge's label in column 5 (7 columns); v2 has no
+    judge column (5 columns) and the judge's label comes from `key`, which maps
+    row number to its entry in audit_v2_key.json.
+    """
     rows = []
     for line in text.splitlines():
         if not line.startswith("| ") or line.startswith("| #") or line.startswith("| ---"):
             continue
         # Split on pipes that aren't escaped (item text may hold "\|").
         cells = [c.strip() for c in _split_row(line)]
-        if len(cells) < 7 or not cells[0].isdigit():
+        if len(cells) not in (5, 7) or not cells[0].isdigit():
             continue
-        verdict = cells[6]
+        verdict = cells[-1]
+        n = int(cells[0])
+        entry = (key or {}).get(n)
         rows.append({
-            "n": int(cells[0]),
+            "n": n,
             "question": cells[1],
             "item": cells[2],
-            "judge": int(cells[4]),
+            "judge": int(cells[4]) if len(cells) == 7 else (entry["judge_label"] if entry else None),
+            "kind": entry["drawn_as"] if entry else None,
             "verdict": int(verdict) if verdict in {"0", "1", "2"} else None,
             "raw_verdict": verdict,
         })
@@ -76,14 +93,22 @@ def cohens_kappa(a: list[bool], b: list[bool]) -> float | None:
 
 
 def agreement(rows: list[dict]) -> dict:
-    done = [r for r in rows if r["verdict"] is not None]
+    # A row needs both your verdict and the judge's label (v2 rows have no label without the key).
+    done = [r for r in rows if r["verdict"] is not None and r["judge"] is not None]
     judge_rel = [r["judge"] == RELEVANT for r in done]
     human_rel = [r["verdict"] == RELEVANT for r in done]
     confusion = {(j, h): 0 for j in range(3) for h in range(3)}
     for r in done:
         confusion[(r["judge"], r["verdict"])] += 1
     kappa = cohens_kappa(judge_rel, human_rel)
+    strata = {}
+    for kind in sorted({r["kind"] for r in done if r["kind"]}):
+        part = [r for r in done if r["kind"] == kind]
+        strata[kind] = {"rows": len(part),
+                        "relevant_agreement": sum((r["judge"] == RELEVANT) == (r["verdict"] == RELEVANT)
+                                                  for r in part) / len(part)}
     return {
+        "strata": strata,
         "filled": len(done),
         "total": len(rows),
         "unreadable": [r["n"] for r in rows if r["verdict"] is None and r["raw_verdict"]],
@@ -97,7 +122,7 @@ def agreement(rows: list[dict]) -> dict:
 
 def render(result: dict) -> str:
     if not result["filled"]:
-        return "No verdicts yet. Fill in the last column of audit.md with 0, 1 or 2."
+        return "No verdicts yet. Fill in the last column of the audit sheet with 0, 1 or 2."
     pct = lambda x: f"{x:.0%}"  # noqa: E731
     lines = [
         f"Verdicts: {result['filled']} of {result['total']}",
@@ -110,6 +135,10 @@ def render(result: dict) -> str:
     ]
     for j in range(3):
         lines.append(f"judge {j}  " + "  ".join(f"{result['confusion'][(j, h)]:5d}" for h in range(3)))
+    if result["strata"]:
+        lines.append("\nAgreement on 'is it a 2?' by how the row was drawn:")
+        for kind, st in result["strata"].items():
+            lines.append(f"  {kind}: {st['relevant_agreement']:.0%} ({st['rows']} rows)")
     if result["unreadable"]:
         lines.append(f"\nUnreadable verdicts in rows {result['unreadable']} (use 0, 1 or 2).")
     if result["disagreements"]:
@@ -121,11 +150,16 @@ def render(result: dict) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Agreement between the judge and your audit verdicts.")
-    parser.add_argument("--audit", type=Path, default=AUDIT_PATH)
+    parser.add_argument("--labels", choices=["v1", "v2"], default="v1")
+    parser.add_argument("--audit", type=Path, default=None, help="sheet to read (default: the label set's sheet)")
     args = parser.parse_args()
-    if not args.audit.exists():
-        sys.exit(f"{args.audit} not found. Run evals/label_relevance.py first.")
-    print(render(agreement(parse_audit(args.audit.read_text(encoding="utf-8")))))
+    audit = args.audit or (AUDIT_V2_PATH if args.labels == "v2" else AUDIT_PATH)
+    if not audit.exists():
+        sys.exit(f"{audit} not found. Run evals/label_relevance.py first.")
+    key = None
+    if args.labels == "v2":
+        key = {r["n"]: r for r in json.loads(AUDIT_V2_KEY_PATH.read_text(encoding="utf-8"))["rows"]}
+    print(render(agreement(parse_audit(audit.read_text(encoding="utf-8"), key))))
 
 
 if __name__ == "__main__":

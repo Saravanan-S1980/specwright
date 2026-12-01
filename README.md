@@ -125,6 +125,31 @@ Latency varies with Voyage's response time on the day (the query embedding was 2
 
 Re-run them with `python evals/run_retrieval_evals.py --chunking qa --labels pooled --rerank-models rerank-2.5,rerank-3`. Rebuild the labels with `python evals/label_relevance.py` (needs both API keys), and score the audit with `python evals/audit_agreement.py`. See ADR 0018 for what the judge found and why the gate still fails.
 
+#### Pooled labels v2 and contextual chunks (Session 15c)
+
+Two changes since the rows above. **Contextual chunks:** a Haiku call writes one or two sentences placing each chunk in its document ("step 8 of the front desk SOP, under Check-in...") and that line is added to the chunk for both embeddings and BM25 (ADR 0019). The whole source document is sent as a cached prompt block, so each document is paid for once. **Labels v2:** the pool grew to all 15 configurations (3 chunkings x 5 search setups), 1,276 pairs, judged with `relevance_judge_v2.md` (`qrels_v2.json`). Rubric v2 judges from the point of view of the person the question asks about. Never compare these rows with the "pooled labels" rows above or the answer-key rows: they measure against different answers. Audit status of the v2 labels: see ADR 0019.
+
+A perfect retriever scores 0.897 on precision@5 with these labels. Reranker `rerank-2.5` throughout.
+
+| Mode (pooled labels v2) | Chunking | hit@5 | precision@5 (gate 0.85) | capped precision@5 | recall@20 | MRR | Latency median | Cost per 1,000 queries | P7-Q2 "same data twice" | Date |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| keyword | plain | 0.697 | 0.242 | 0.282 | 0.390 | 0.461 | 0 ms | $0 | p@5 0.0, MRR 0.00 | 2026-12-01 |
+| vector | plain | 0.909 | 0.545 | 0.608 | 0.740 | 0.759 | 125 ms | $0.0002 | p@5 0.0, MRR 0.09 | 2026-12-01 |
+| hybrid | plain | 0.879 | 0.388 | 0.430 | 0.667 | 0.746 | 126 ms | $0.0002 | p@5 0.0, MRR 0.07 | 2026-12-01 |
+| hybrid + `rerank-2.5` | plain | 0.970 | 0.588, gate failed | 0.664 | 0.728 | 0.851 | 228 ms | $0.042 | p@5 0.0, MRR 0.08 | 2026-12-01 |
+| keyword | qa | 0.758 | 0.333 | 0.374 | 0.452 | 0.586 | 0 ms | $0 | p@5 0.0, MRR 0.00 | 2026-12-01 |
+| vector | qa | 0.939 | 0.655 | 0.721 | 0.804 | 0.901 | 194 ms | $0.0002 | p@5 0.0, MRR 0.08 | 2026-12-01 |
+| hybrid | qa | 0.879 | 0.485 | 0.531 | 0.721 | 0.805 | 194 ms | $0.0002 | p@5 0.0, MRR 0.06 | 2026-12-01 |
+| hybrid + `rerank-2.5` | qa | 0.970 | 0.691, gate failed | 0.768 | 0.788 | 0.926 | 302 ms | $0.054 | p@5 0.0, MRR 0.07 | 2026-12-01 |
+| keyword | contextual | 0.788 | 0.412 | 0.463 | 0.535 | 0.620 | 0 ms | $0 | p@5 0.0, MRR 0.08 | 2026-12-01 |
+| vector | contextual | 0.939 | 0.673 | 0.739 | 0.874 | 0.897 | 127 ms | $0.0002 | p@5 0.0, MRR 0.10 | 2026-12-01 |
+| hybrid | contextual | 0.879 | 0.564 | 0.613 | 0.760 | 0.826 | 128 ms | $0.0002 | p@5 0.0, MRR 0.17 | 2026-12-01 |
+| **hybrid + `rerank-2.5` (best)** | **contextual** | 1.000 | 0.764, **gate failed** | 0.850 | 0.852 | 0.955 | 245 ms | $0.149 | **p@5 0.2, MRR 1.00** | 2026-12-01 |
+
+The context lines cost $0.0204 once (245 chunks, `claude-haiku-5-5`, cached on disk). The same calls without prompt caching would have cost $0.0656: caching saved 69%, which is $0.045 here because the documents are short. The price of contextual chunks that does recur is the reranker: each context line adds about 100 tokens to every one of the 30 chunks it reads, so the rerank cost per 1,000 queries went from $0.054 to $0.149.
+
+Re-run them with `python evals/run_retrieval_evals.py --chunking contextual --labels pooled_v2 --rerank-models rerank-2.5` (same for `qa` and `plain`). The contextual run needs `SPECWRIGHT_API_KEY` the first time. Rebuild the labels with `python evals/label_relevance.py` (both API keys) and score the audit with `python evals/audit_agreement.py --labels v2`.
+
 ## Use Specwright from Claude (MCP server)
 
 **What MCP is.** The Model Context Protocol is a standard plug for AI tools. A client such as Claude Desktop or Claude Code asks a server "what tools do you have?", shows them to Claude, and runs one when Claude picks it. Think USB-C for tools: write the server once and every MCP client can use it.

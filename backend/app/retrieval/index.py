@@ -12,7 +12,10 @@ millisecond. A vector database earns its keep at millions of items, not here.
 
 What gets indexed for each item is decided in chunks.py. With the default
 `qa` chunking, transcript answers carry their question and noise turns aren't
-searchable. Results always point back to the stored Evidence.
+searchable. With `contextual` chunking, each chunk also gets a model-written
+note on where it sits in its document (contextualize.py), and that note goes
+into both the embedding and the BM25 index. Results always point back to the
+stored Evidence.
 """
 
 from dataclasses import dataclass
@@ -20,7 +23,8 @@ from enum import Enum
 
 import numpy as np
 
-from app.retrieval.chunks import Chunking, make_chunks
+from app.retrieval.chunks import Chunk, Chunking, make_chunks
+from app.retrieval.contextualize import Contextualizer, with_context
 from app.retrieval.embed import Embedder
 from app.retrieval.keyword import KeywordIndex
 from app.schemas import Evidence
@@ -69,18 +73,27 @@ def reciprocal_rank_fusion(rankings: list[list[int]], k: int = RRF_K) -> list[tu
 
 class EvidenceIndex:
     def __init__(self, evidence: list[Evidence], embedder: Embedder,
-                 chunking: Chunking = Chunking.qa):
+                 chunking: Chunking = Chunking.qa, contextualizer: Contextualizer | None = None):
         self.evidence = list(evidence)
         self.embedder = embedder
         self.chunking = Chunking(chunking)
         # Every ranking below works on positions in self.chunks, and maps back
         # to self.evidence only at the end.
         self.chunks = make_chunks(self.evidence, self.chunking)
+        if self.chunking is Chunking.contextual:
+            # Created here (not as a default argument) so the plain and qa
+            # modes never need an Anthropic key.
+            self.contextualizer = contextualizer or Contextualizer()
+            self.chunks = self._add_context(self.chunks)
         texts = [c.text for c in self.chunks]
         self.keyword = KeywordIndex(texts)
         vectors = embedder.embed(texts, input_type="document")
         # Normalise once, so cosine similarity is a plain dot product later.
         self.vectors = _normalise(vectors) if len(texts) else vectors
+
+    def _add_context(self, chunks: list[Chunk]) -> list[Chunk]:
+        contexts = self.contextualizer.contexts(self.evidence, chunks)
+        return [Chunk(c.evidence_index, with_context(ctx, c.text)) for c, ctx in zip(chunks, contexts)]
 
     def _vector_ranking(self, query: str, k: int) -> list[tuple[int, float]]:
         if not self.chunks:
