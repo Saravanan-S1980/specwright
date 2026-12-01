@@ -37,6 +37,16 @@ Session 15 failed its gate (hybrid + rerank, precision@5 0.564 against 0.85), an
 >
 > **4. Re-measure.** Re-run the four modes plus hybrid + `rerank-3` on the new labels, before and after the chunking change. Add README rows marked "pooled labels" so they're never compared with the Session 15 rows directly. Report capped precision@5 too.
 
+## Session 15c: contextual retrieval
+
+After 15b: hybrid + rerank on Q+A chunks scores precision@5 0.685 (capped 0.779) against a 0.85 gate. The human audit of the judge gave kappa 0.706 on "is it a 2?", so the pooled labels stand. The main remaining failure is chunks that lose their context: "Where does the front desk enter the same data twice?" returns double bookings and double charges, because an SOP step like "Type the insurance number into the billing tool" doesn't say it repeats work done earlier.
+
+> **1. Contextual chunks.** Add `backend/app/retrieval/contextualize.py`. For each chunk, ask the fast model (Haiku) for one or two sentences that place the chunk in its document: which document and section, who is speaking or acting, and what the chunk is about, using the document's own words. Send the whole source document as a cached prompt block (Anthropic prompt caching), with only the chunk changing between calls, and record cache-read vs cache-write tokens and cost. Keep the prompt in `prompts/contextualize_v1.md`, treat document text as untrusted data, and cache the results on disk keyed by (model, prompt version, document hash, chunk ID). Prepend the context to the chunk text for both the embeddings and the BM25 index. Stored Evidence and IDs don't change. Add a `contextual` chunking mode alongside `plain` and `qa`.
+>
+> **2. Re-label with rubric v2.** Re-pool the top 10 from every configuration, including the new contextual ones, and re-judge all pairs with `relevance_judge_v2.md` into `qrels_v2.json`. Keep `qrels.json` (v1) unchanged. Draw a fresh 20-row audit sample from v2 labels with a new seed, weighted so at least 8 rows are labels that changed from v1 or are new, and walk me through it in chat 10 rows at a time, showing the question and item but not the judge's label.
+>
+> **3. Re-measure** plain, qa and contextual with hybrid + `rerank-2.5`, on v2 labels, and report precision@5, capped precision@5, hit@5 and MRR, plus the one-off contextualizing cost and the cache savings. Report P7-Q2 ("same data twice") separately. Add README rows marked "pooled labels v2" and an ADR. Keep the 0.85 gate.
+
 ## Session 16: put retrieval in the product
 
 > Wire retrieval into the app. When files are uploaded, embed their evidence (using the cache) and keep the project's index up to date, including on delete. Add `GET /projects/{id}/search?q=...&k=10` returning ranked evidence with scores, using the mode Session 15 chose. Add an MCP tool `search_evidence(query, k)` that searches the evidence loaded through the server, so in Claude Desktop you can ask "what did the receptionist say about insurance?" and get cited items back. Add near-duplicate detection at upload: flag (don't reject) items whose embedding is above a similarity threshold to an existing item, and report them in the upload response; pick the threshold from the clinic datasets and record it in an ADR. Tests mock Voyage.
