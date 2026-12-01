@@ -12,6 +12,7 @@ sys.path.insert(0, str(ROOT / "evals"))
 from run_retrieval_evals import (  # noqa: E402
     capped_precision_at,
     cutoff_check,
+    evaluate_gate,
     precision_ceiling,
     hit_at,
     load_labels,
@@ -134,6 +135,15 @@ def test_render_reports_context_cost_and_the_focus_question():
     assert "One-off cost $0.0010 ($0.0020 without prompt caching, saving $0.0010)" in text
     assert "P7-Q2 \"same data twice?\" | hybrid_rerank:rr | 0.4" in text
     assert "pooled labels v2" in text
+
+
+def test_gate_is_capped_precision_and_exactly_the_target_passes():
+    m = {"precision@5": 0.764, "capped_precision@5": 0.85}
+    g = evaluate_gate("hybrid_rerank:rr", m)
+    assert g == {"mode": "hybrid_rerank:rr", "metric": "capped_precision@5", "target": 0.85,
+                 "value": 0.85, "passed": True}
+    # plain precision@5 no longer decides it, and 0.849 still fails
+    assert evaluate_gate("x", {"precision@5": 0.95, "capped_precision@5": 0.849})["passed"] is False
 
 
 def test_mode_name():

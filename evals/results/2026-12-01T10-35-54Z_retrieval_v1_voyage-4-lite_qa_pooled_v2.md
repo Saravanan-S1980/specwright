@@ -2,18 +2,18 @@
 
 Embedding `voyage-4-lite`, rerankers `rerank-2.5`. Chunking `qa`, pooled labels v2 (judge label 2 = relevant, rubric v2, see qrels_v2.json).
 33 answerable questions scored, 5 with no answer.
-Index build: 350 items, 245 searchable, in 0.03s, 0 tokens billed this run (0 means every vector came from the cache).
+Index build: 350 items, 245 searchable, in 0.04s, 0 tokens billed this run (0 means every vector came from the cache).
 
 A perfect retriever scores 0.897 on precision@5 with these labels (some questions have fewer than 5 relevant items). Capped precision@5 divides by min(5, relevant) instead, so perfect is 1.0.
 
 | Mode | hit@5 | precision@5 | capped precision@5 | recall@20 | MRR | Latency median (p95) | Cost per 1,000 queries | Unjudged in top 5 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| keyword | 0.758 | 0.333 | 0.374 | 0.452 | 0.586 | 0.3 ms (0.4 ms) | $0.0000 | 0 |
-| vector | 0.939 | 0.655 | 0.721 | 0.804 | 0.901 | 193.6 ms (193.8 ms) | $0.0002 | 0 |
-| hybrid | 0.879 | 0.485 | 0.531 | 0.721 | 0.805 | 193.9 ms (194.3 ms) | $0.0002 | 0 |
-| hybrid_rerank:rerank-2.5 | 0.970 | 0.691 | 0.768 | 0.788 | 0.926 | 302.2 ms (412.1 ms) | $0.0545 | 0 |
+| keyword | 0.758 | 0.333 | 0.374 | 0.452 | 0.586 | 0.3 ms (0.5 ms) | $0.0000 | 0 |
+| vector | 0.939 | 0.655 | 0.721 | 0.804 | 0.901 | 151.8 ms (152.0 ms) | $0.0002 | 0 |
+| hybrid | 0.879 | 0.485 | 0.531 | 0.721 | 0.805 | 152.2 ms (152.5 ms) | $0.0002 | 0 |
+| hybrid_rerank:rerank-2.5 | 0.970 | 0.691 | 0.768 | 0.788 | 0.926 | 260.6 ms (370.6 ms) | $0.0545 | 0 |
 
-**Gate:** hybrid_rerank:rerank-2.5 precision@5 = 0.691, target 0.85: FAIL
+**Gate:** hybrid_rerank:rerank-2.5 capped_precision@5 = 0.768, target 0.85: FAIL
 
 ## Top score: answerable vs no-answer questions
 

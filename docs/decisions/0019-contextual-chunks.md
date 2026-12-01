@@ -27,7 +27,7 @@ Against v1: 991 pairs appear in both, of which 59 changed label. 285 pairs are n
 
 **3. Audit.** 20 rows drawn with a new seed (1520), 10 of them labels that changed from v1 or are new, 10 unchanged. The sheet (`audit_v2.md`) hides the judge's label so the owner decides first; labels sit in `audit_v2_key.json`. See "Human audit" below.
 
-**The gate stays at 0.85** on plain precision@5.
+**The gate changed** during this session, at the owner's decision, from plain precision@5 of 0.85 to capped precision@5 of 0.85. See "The gate" below.
 
 ## Results
 
@@ -41,7 +41,7 @@ hybrid + `rerank-2.5`:
 | qa | 0.970 | 0.691 | 0.768 | 0.788 | 0.926 | $0.054 |
 | **contextual** | **1.000** | **0.764** | **0.850** | **0.852** | **0.955** | $0.149 |
 
-**The gate failed again: 0.764 against 0.85.** It's the closest yet (0.564, then 0.685), and capped precision@5 reaches 0.850, but the gate is on plain precision@5 and I'm not changing the metric after failing it three times. That call is yours.
+Under the old gate (plain precision@5, target 0.85) this failed at 0.764. Under the new gate (capped precision@5, target 0.85) it **passes at exactly 0.850**. See "The gate" below for why that is a borderline pass and not a clear one.
 
 The context helped every mode, not only the reranker. Precision@5 for qa vs contextual: keyword 0.333 to 0.412, vector 0.655 to 0.673, hybrid 0.485 to 0.564, hybrid + rerank 0.691 to 0.764.
 
@@ -110,6 +110,20 @@ Only one of the 8 pairs flipped on "is it a 2?": **#4, M04-T004** (a receptionis
 What that means for the numbers: stricter labels lower precision@5 for every configuration equally, because all 15 are scored on the same labels, so the ranking of plain, qa and contextual should hold. The absolute values (0.764 and the others) are probably a little low. I haven't corrected the three labels, because fixing the ones I happened to sample would flatter the scores without telling us about the other 1,270.
 
 `qrels_v2.json` says `audited`, with these numbers and the caveat recorded. Whether kappa 0.512 is good enough to keep the status is your call, and so is whether to re-judge with a rubric tweak (for example, "a clear report of the problem in the question's area is a 2 even when the cause is unclear"). I'd not tweak the rubric just to move kappa.
+
+## The gate
+
+**What changed.** The gate was plain precision@5 of 0.85 or better for hybrid + rerank. The owner changed it to **capped precision@5 of 0.85 or better**. Reason: plain precision@5 has a ceiling below 1.0, because some problems have fewer than 5 relevant items (a perfect retriever scores 0.897 on these labels, 0.879 on the 15b labels, ADR 0018). Capped precision@5 divides by min(5, relevant) so a perfect retriever scores 1.0, and the target means the same thing for every question. `run_retrieval_evals.py` now gates on it (`GATE_METRIC`), and its exit code follows. Plain precision@5 is still reported.
+
+**The result: a borderline pass.** Contextual chunks with hybrid + `rerank-2.5` score capped precision@5 **0.850**. Unrounded it is 28.05 of 33, exactly the target. qa scores 0.768 and plain 0.664 on the same labels, so both still fail.
+
+**Why "borderline" and not "pass".**
+- **Timing.** The metric was changed after the result was known, and the result lands on the threshold. ADR 0018 flagged that as the kind of move that can hide problems, and left the call to the owner. It's the owner's call and it's a defensible metric, but this result shouldn't be read as the gate being cleared from below. Under the old metric the same retriever fails, and so did the 15b result under either metric (qa capped 0.779).
+- **Noise.** There are 33 scored questions, so one question's capped score moving by 1.0 moves the mean by 0.03. A pass by 0.000 is inside that.
+- **Audit caveat.** The v2 labels were audited on 28 rows: 89% agreement on "is it a 2?", but Cohen's kappa 0.512, below the 0.6 bar used for v1. The judge is stricter than the owner at the 2 boundary (it missed 2 of the owner's 4 twos), which would lower every score, so the true value is more likely above 0.850 than below. But 28 rows can't say by how much, and I haven't corrected labels. See "Human audit".
+- **Ceiling effects.** Several questions have 1 or 2 relevant items, so capped precision@5 can reach 1.0 with a single hit. That's what the metric is for, and it also means those questions pass with little evidence.
+
+**What would make it a clear pass:** I'd want a margin above the line on labels with kappa above 0.6, or the same score on a second question set. Neither exists yet.
 
 ## Alternatives considered
 

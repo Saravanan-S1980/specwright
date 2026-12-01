@@ -55,7 +55,13 @@ QRELS_V2_PATH = DATASET_DIR / "qrels_v2.json"
 FOCUS_QUESTIONS = ("P7-Q2",)
 RESULTS_DIR = ROOT / "evals" / "results"
 GATE_MODE = Mode.hybrid_rerank
-GATE_PRECISION_AT_5 = 0.85
+# Since Session 15c the gate is capped precision@5, not plain precision@5. Plain
+# precision@5 can't reach 1.0 when a problem has fewer than 5 relevant items
+# (a perfect retriever scores 0.897 here), so it asks for 95% of the best
+# possible. Capped divides by min(5, relevant) and tops out at 1.0. See ADR 0019.
+# Results written before the change still say "precision@5" in their gate field.
+GATE_METRIC = "capped_precision@5"
+GATE_TARGET = 0.85
 DEPTH = 20  # how many results we ask for; recall@20 and MRR look this deep
 
 
@@ -167,6 +173,16 @@ def load_labels(questions: list[dict], labels: str) -> tuple[dict[str, set[str]]
     return relevant, judged
 
 
+def evaluate_gate(gate_name: str, metrics: dict) -> dict:
+    """Pass if the gated metric reaches the target. Exactly the target passes.
+
+    `metrics` is already rounded to 3 decimals (mean_metrics), so 0.8496 reads as 0.850 and passes.
+    """
+    value = metrics[GATE_METRIC]
+    return {"mode": gate_name, "metric": GATE_METRIC, "target": GATE_TARGET,
+            "value": value, "passed": value >= GATE_TARGET}
+
+
 def mode_name(mode: Mode, rerank_model: str | None) -> str:
     return f"hybrid_rerank:{rerank_model}" if rerank_model else mode.value
 
@@ -258,7 +274,6 @@ def run(rerank_models: list[str], chunking: Chunking, labels: str) -> dict:
         }
 
     gate_name = mode_name(GATE_MODE, rerank_models[0])
-    gate_p5 = modes[gate_name]["metrics"]["precision@5"]
     return {
         "dataset": data["dataset"],
         "built_on": data["built_on"],
@@ -274,8 +289,7 @@ def run(rerank_models: list[str], chunking: Chunking, labels: str) -> dict:
         "precision@5_ceiling": precision_ceiling({q: relevant[q] for q in scored_ids}),
         "query_embed_ms_mean": round(embed_ms, 1),
         "modes": modes,
-        "gate": {"mode": gate_name, "metric": "precision@5", "target": GATE_PRECISION_AT_5,
-                 "value": gate_p5, "passed": gate_p5 >= GATE_PRECISION_AT_5},
+        "gate": evaluate_gate(gate_name, modes[gate_name]["metrics"]),
     }
 
 

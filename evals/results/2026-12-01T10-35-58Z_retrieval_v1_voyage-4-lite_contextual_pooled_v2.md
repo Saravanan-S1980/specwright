@@ -2,19 +2,19 @@
 
 Embedding `voyage-4-lite`, rerankers `rerank-2.5`. Chunking `contextual`, pooled labels v2 (judge label 2 = relevant, rubric v2, see qrels_v2.json).
 33 answerable questions scored, 5 with no answer.
-Index build: 350 items, 245 searchable, in 0.09s, 0 tokens billed this run (0 means every vector came from the cache).
+Index build: 350 items, 245 searchable, in 0.1s, 0 tokens billed this run (0 means every vector came from the cache).
 Context lines (`claude-haiku-5-5`): 245 chunks, 0 written this run, 245 read from the disk cache. One-off cost $0.0204 ($0.0656 without prompt caching, saving $0.0452). Tokens: 17372 uncached input, 16944 cache write, 506796 cache read, 23024 output.
 
 A perfect retriever scores 0.897 on precision@5 with these labels (some questions have fewer than 5 relevant items). Capped precision@5 divides by min(5, relevant) instead, so perfect is 1.0.
 
 | Mode | hit@5 | precision@5 | capped precision@5 | recall@20 | MRR | Latency median (p95) | Cost per 1,000 queries | Unjudged in top 5 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| keyword | 0.788 | 0.412 | 0.463 | 0.535 | 0.620 | 0.2 ms (0.4 ms) | $0.0000 | 0 |
-| vector | 0.939 | 0.673 | 0.739 | 0.874 | 0.897 | 127.1 ms (127.3 ms) | $0.0002 | 0 |
-| hybrid | 0.879 | 0.564 | 0.613 | 0.760 | 0.826 | 127.5 ms (127.7 ms) | $0.0002 | 0 |
-| hybrid_rerank:rerank-2.5 | 1.000 | 0.764 | 0.850 | 0.852 | 0.955 | 244.9 ms (315.3 ms) | $0.1491 | 0 |
+| keyword | 0.788 | 0.412 | 0.463 | 0.535 | 0.620 | 0.4 ms (0.6 ms) | $0.0000 | 0 |
+| vector | 0.939 | 0.673 | 0.739 | 0.874 | 0.897 | 222.3 ms (222.4 ms) | $0.0002 | 0 |
+| hybrid | 0.879 | 0.564 | 0.613 | 0.760 | 0.826 | 222.8 ms (223.0 ms) | $0.0002 | 0 |
+| hybrid_rerank:rerank-2.5 | 1.000 | 0.764 | 0.850 | 0.852 | 0.955 | 340.3 ms (410.8 ms) | $0.1491 | 0 |
 
-**Gate:** hybrid_rerank:rerank-2.5 precision@5 = 0.764, target 0.85: FAIL
+**Gate:** hybrid_rerank:rerank-2.5 capped_precision@5 = 0.850, target 0.85: PASS
 
 ## Top score: answerable vs no-answer questions
 
