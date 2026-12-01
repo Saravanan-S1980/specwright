@@ -55,5 +55,6 @@ Next after this, in week 5: synthesis at scale. When a project's evidence is too
 
 ## Backlog (small fixes to slot in)
 
+- **Close the pooling hole.** Always add each question's answer-key items to the judging pool, even when no search returns them (D10-P008 for P7-Q2 was never judged). Judge only the new pairs with rubric v2 and note it in ADR 0019.
 - **Read tables in Word files.** Meeting minutes often keep decisions and action items in a table, and `extract_text` skips Word tables today. Read each table row as a line of text (cells joined with " | "), in document order, for meetings, SOPs and requirements docs. Add a fixture with an action-item table.
 - **Let the user correct a detected type.** The classifier misses ambiguous files (an idea backlog that looks like a helpdesk log). The upload response should show the detected type and reason, and a `PATCH /projects/{id}/files/{n}` should let the user re-type a file and re-parse it. This is the first human-in-the-loop gate.
