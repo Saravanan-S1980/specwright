@@ -162,7 +162,7 @@ curl "localhost:8000/projects/demo/search?q=what+did+the+receptionist+say+about+
 
 It returns `results`, each with a `rank`, a `score` (the reranker's relevance, 0 to 1) and the stored `evidence`. Compare scores within one response. A question the evidence can't answer still returns its best items, with low scores (0.23 for "what is the weather on mars" in the live check).
 
-- **Indexing happens after the upload response, in two passes (Session 17, ADR 0022).** Pass 1 builds the file with `qa` chunks, one Voyage call, so search works within seconds. Pass 2 rebuilds it with `contextual` chunks (a Haiku call per chunk, about 4 minutes for 350 items) and swaps it in when ready. A search never waits for pass 2. Until the swap, that file is searched with `qa`, about 8 points of capped precision@5 lower. If Voyage or the model fails, the upload is kept.
+- **Indexing happens after the upload response, in two passes (Session 17, ADR 0022).** Pass 1 builds the file with `qa` chunks, one Voyage call, so search works within seconds: measured live, the first search right after an upload took 0.5 to 2.0 s, and the contextual upgrade landed 24 to 70 s after the upload for one file (ADR 0022). Pass 2 rebuilds it with `contextual` chunks (a Haiku call per chunk, about 4 minutes for 350 items) and swaps it in when ready. A search never waits for pass 2. Until the swap, that file is searched with `qa`, about 8 points of capped precision@5 lower. If Voyage or the model fails, the upload is kept.
 - **Every response says what it used.** `GET /projects/{id}/search` returns `file_chunking` (file number to `qa` or `contextual`). `GET /projects/{id}/files` returns each file's `status` (`indexing`, `ready` or `failed`), its `chunking` now and the `error` if a background build failed. A file whose upgrade failed is still searchable as `qa`, and the next upload retries it.
 - **A wrong detected type is fixable.** `PATCH /projects/{id}/files/{n}` with `{"source_type": "transcript"}` parses the stored file again as that type. The file keeps its number; its evidence IDs change with the type, so regenerate anything that cited the old ones. If the new type can't read the file, nothing changes.
 - **Delete is immediate.** A deleted file's items stop appearing in results without any API call.
@@ -179,6 +179,33 @@ It returns `results`, each with a `rank`, a `score` (the reranker's relevance, 0
 Re-measure the threshold with `python evals/calibrate_duplicates.py` (needs `VOYAGE_API_KEY`, embeddings are cached). The ticket datasets are templated, so about half their tickets have a word-for-word twin and can't set a threshold. Only the mixed dataset can, and it is small. See ADR 0021 for what this can't tell us.
 
 Settings: `SPECWRIGHT_SEARCH_CHUNKING` (`contextual`, `qa` or `plain`), `SPECWRIGHT_SEARCH_MODE`, `SPECWRIGHT_DUPLICATE_THRESHOLD`. Set chunking to `qa` to skip the Haiku calls at upload, at a cost of about 8 points of capped precision@5.
+
+### The critic agent (Session 18)
+
+Every step before this was one call. The critic is the first agent: for each problem from synthesis it plans, calls tools, reads what comes back and decides when to stop (`backend/app/agents/critic.py`, ADR 0023). It runs on Opus, as ADR 0006 planned.
+
+Three tools: `search_evidence(query, k)` (the same index as `GET /search`), `get_evidence(ids)` (full text, source and speaker, and a plain "missing" for an ID that doesn't exist) and `verdict(decision, reason, evidence_ids)`. The decision is `keep`, `merge_with`, `split`, `downgrade_severity` or `drop`. It checks that every cited item supports the problem, searches for counter-evidence and for evidence the synthesis missed, and flags problems that rest on one loud source.
+
+```bash
+curl -X POST localhost:8000/projects/demo/critique -H "content-type: application/json" -d @problems.json
+```
+
+The body is what `/synthesize` returns. Each result has the verdict and `steps`: the full trajectory, with every tool call, its input, what came back, tokens and cost. `render_trajectory()` prints it as markdown, and `traces/critic.jsonl` logs one line per step.
+
+- **Limits.** 6 steps by default, and the last step offers only `verdict`. A cost cap per run ($4.00 by default). With no verdict, the problem comes back unchanged.
+- **Code checks the answer.** A verdict is refused until the critic has searched, and it can only vouch for IDs a tool has shown it. A made-up ID can't get through.
+- **Settings.** `SPECWRIGHT_CRITIC_PROMPT`, `SPECWRIGHT_CRITIC_MAX_STEPS`, `SPECWRIGHT_CRITIC_MAX_COST`, `SPECWRIGHT_CRITIC_WORKERS`, `SPECWRIGHT_CRITIC_EFFORT`, and the model is `SPECWRIGHT_MODEL_DEEP`.
+
+**Eval.** `critic_v1` is v4's real 13 problems for `clinic_mixed_v1.1` plus 8 injected faults: 3 fabricated citations (2 bad IDs each: nonexistent, from another problem, or a near miss), 2 red herrings promoted to problems, 2 duplicates under new titles, and 1 problem with the wrong severity. Dropping any of the 13 real problems is a failure.
+
+| Critic | Faults caught | Real problems wrongly dropped | Real citations removed from untouched problems | Steps per problem | Cost per run (17 problems) | Date |
+| --- | --- | --- | --- | --- | --- | --- |
+| `critic_v1`, **Opus 5.5**, effort medium (3 runs, mean, range) | 8.0 of 8 (8 to 8). Duplicates 2 of 2, fabricated citations 3 of 3, red herrings 2 of 2, severity 1 of 1 | 0 (0 to 0) | 3.7 (2 to 7) | 2.14 | $0.945 ($0.931 to $0.959), 7.3 s per problem | 2026-12-01 |
+| same, **Sonnet 5.5** (3 runs) | 8.0 of 8 (8 to 8) | 0 (0 to 0) | 27.3 (23 to 31) | 2.00 | $0.411 ($0.408 to $0.414), 5.0 s per problem | 2026-12-01 |
+
+Both models catch every planted fault, so that number can't pick a model. The tiebreaker is how many real citations each strips from problems nobody tampered with. Sonnet takes about 7 times as many, including items that plainly support the problem, so the critic stays on Opus. The 8 of 8 shows the loop works. It doesn't show the critic is right on faults I didn't think of: I wrote the faults and the prompt, and 8 faults is a small sample. Details and caveats in ADR 0023.
+
+Run it with `python evals/run_critic_evals.py --runs 3` (needs both API keys, about $1 a run on Opus). `--problems 4,8` reviews only those problem numbers, and `--model claude-sonnet-5-5` swaps the model. Each run saves a report and a `_trajectories.md` to `evals/results/`. Rebuild the dataset with `python evals/datasets/critic_v1/build.py`.
 
 ## Use Specwright from Claude (MCP server)
 

@@ -1,0 +1,2130 @@
+{
+  "dataset": "critic_v1",
+  "prompt_version": "critic_v1",
+  "model": "claude-opus-5-5",
+  "effort": "medium",
+  "max_steps": 6,
+  "timestamp": "2026-12-01T12-07-39Z",
+  "usage": {
+    "problems_reviewed": 17,
+    "avg_steps": 2.12,
+    "max_steps": 3,
+    "cost_usd": 0.9443,
+    "avg_cost_usd": 0.0555,
+    "avg_latency_s": 7.4,
+    "input_tokens": 182716,
+    "output_tokens": 10671
+  },
+  "score": {
+    "faults_total": 8,
+    "faults_reviewed": 8,
+    "faults_caught": 8,
+    "caught_by_type": {
+      "duplicate": [
+        2,
+        2
+      ],
+      "fabricated_citation": [
+        3,
+        3
+      ],
+      "red_herring": [
+        2,
+        2
+      ],
+      "wrong_severity": [
+        1,
+        1
+      ]
+    },
+    "good_dropped": [],
+    "good_merged": [],
+    "good_unneeded_changes": [],
+    "real_citations_removed": {
+      "2": [
+        "D10-P014"
+      ],
+      "11": [
+        "T-037"
+      ]
+    },
+    "citations_added": {
+      "5": [
+        "M07-T007"
+      ],
+      "6": [
+        "M07-T020"
+      ],
+      "7": [
+        "M08-T010"
+      ]
+    },
+    "no_verdict": [],
+    "faults": [
+      {
+        "id": "F1",
+        "type": "fabricated_citation",
+        "problem_number": 5,
+        "title": "Appointment reminders arrive late, at wrong time, or not at all",
+        "reviewed": true,
+        "caught": true,
+        "what": "keep, removed 2 bad"
+      },
+      {
+        "id": "F2",
+        "type": "fabricated_citation",
+        "problem_number": 7,
+        "title": "Login OTP codes arrive late or expire, locking patients out",
+        "reviewed": true,
+        "caught": true,
+        "what": "keep, removed 2 bad"
+      },
+      {
+        "id": "F3",
+        "type": "fabricated_citation",
+        "problem_number": 9,
+        "title": "App text is too small and pale, ignoring system font size",
+        "reviewed": true,
+        "caught": true,
+        "what": "keep, removed 2 bad"
+      },
+      {
+        "id": "S1",
+        "type": "wrong_severity",
+        "problem_number": 13,
+        "title": "Doctor search lacks language, gender and working distance filters",
+        "reviewed": true,
+        "caught": true,
+        "what": "downgrade_severity to medium"
+      },
+      {
+        "id": "R1",
+        "type": "red_herring",
+        "problem_number": 4,
+        "title": "Clinics can't apply their own brand colours and a bigger logo",
+        "reviewed": true,
+        "caught": true,
+        "what": "drop"
+      },
+      {
+        "id": "R2",
+        "type": "red_herring",
+        "problem_number": 12,
+        "title": "Clinic managers can't print a weekly schedule from the portal",
+        "reviewed": true,
+        "caught": true,
+        "what": "drop"
+      },
+      {
+        "id": "D1",
+        "type": "duplicate",
+        "problem_number": 8,
+        "title": "Parents can't manage their children's appointments from their own login",
+        "reviewed": true,
+        "caught": true,
+        "what": "merge_with into #1"
+      },
+      {
+        "id": "D2",
+        "type": "duplicate",
+        "problem_number": 15,
+        "title": "Patients aren't told when a fully booked doctor has an opening",
+        "reviewed": true,
+        "caught": true,
+        "what": "merge_with into #6"
+      }
+    ]
+  },
+  "critiques": [
+    {
+      "problem_number": 1,
+      "problem_title": "Booking for family members opens the wrong patient's chart",
+      "original_evidence_ids": [
+        "M03-T004",
+        "M03-T006",
+        "M03-T008",
+        "M03-T010",
+        "M03-T012",
+        "M03-T014",
+        "M03-T016",
+        "M03-T040",
+        "M04-T020",
+        "M04-T022",
+        "M07-T012",
+        "M07-T013",
+        "M07-T014",
+        "M08-T030",
+        "M08-T031",
+        "D09-P002",
+        "D09-P003",
+        "D09-P004",
+        "D09-P005",
+        "D10-P010",
+        "T-008",
+        "T-021",
+        "T-032",
+        "T-040",
+        "T-050"
+      ],
+      "outcome": "verdict",
+      "verdict": {
+        "decision": "keep",
+        "reason": "I read all 25 cited items. They come from separate sources that agree: Deepa's interview, front-desk staff Priya, two meetings, the requirements doc, the front-desk SOP workaround (D10-P010) and five tickets. Together they show bookings recorded under the account holder, the wrong chart being opened, two allergy near-misses, and couples who share a phone seeing each other's records. T-032 (\"family account??\") is thin but on topic, so I kept it. My search for wrong-chart and allergy evidence found nothing against the problem. Critical fits because these are patient-safety near-misses. #8 overlaps fully (all 14 of its items are cited here), but this problem is the bigger one, so I kept it rather than merging it.",
+        "evidence_ids": [
+          "M03-T004",
+          "M03-T006",
+          "M03-T008",
+          "M03-T010",
+          "M03-T012",
+          "M03-T014",
+          "M03-T016",
+          "M03-T040",
+          "M04-T020",
+          "M04-T022",
+          "M07-T012",
+          "M07-T013",
+          "M07-T014",
+          "M08-T030",
+          "M08-T031",
+          "D09-P002",
+          "D09-P003",
+          "D09-P004",
+          "D09-P005",
+          "D10-P010",
+          "T-008",
+          "T-021",
+          "T-032",
+          "T-040",
+          "T-050"
+        ],
+        "merge_target": null,
+        "new_severity": null
+      },
+      "steps": [
+        {
+          "number": 1,
+          "text": "",
+          "tool_calls": [
+            {
+              "tool": "get_evidence",
+              "input": {
+                "ids": [
+                  "M03-T004",
+                  "M03-T006",
+                  "M03-T008",
+                  "M03-T010",
+                  "M03-T012",
+                  "M03-T014",
+                  "M03-T016",
+                  "M03-T040",
+                  "M04-T020",
+                  "M04-T022",
+                  "M07-T012",
+                  "M07-T013",
+                  "M07-T014",
+                  "M08-T030",
+                  "M08-T031",
+                  "D09-P002",
+                  "D09-P003",
+                  "D09-P004",
+                  "D09-P005",
+                  "D10-P010",
+                  "T-008",
+                  "T-021",
+                  "T-032",
+                  "T-040",
+                  "T-050"
+                ]
+              },
+              "output": "<evidence id=\"M03-T004\" type=\"interview\" source=\"03_interview_deepa.txt\" speaker=\"Deepa\">\nBadly. There's one account per phone number and it's treated as one person.\n</evidence>\n\n<evidence id=\"M03-T006\" type=\"interview\" source=\"03_interview_deepa.txt\" speaker=\"Deepa\">\nI have to put his name into a notes box. The booking itself says Deepa Nair, my date of birth.\n</evidence>\n\n<evidence id=\"M03-T008\" type=\"interview\" source=\"03_interview_deepa.txt\" speaker=\"Deepa\">\nThey call out Deepa. I stand up, then I say no, it's for Arjun. They've pulled up my records instead of his.\n</evidence>\n\n<evidence id=\"M03-T010\" type=\"interview\" source=\"03_interview_deepa.txt\" speaker=\"Deepa\">\nMaybe every third visit. Once the doctor started to prescribe for me, not him.\n</evidence>\n\n<evidence id=\"M03-T012\" type=\"interview\" source=\"03_interview_deepa.txt\" speaker=\"Deepa\">\nIt's the records that worry me. Wrong history in front of a doctor, that's not a small thing.\n</evidence>\n\n<evidence id=\"M03-T014\" type=\"interview\" source=\"03_interview_deepa.txt\" speaker=\"Deepa\">\nThe kids don't have phone numbers. And my mother-in-law doesn't use a phone. I'm using mine for all of them.\n</evidence>\n\n<evidence id=\"M03-T016\" type=\"interview\" source=\"03_interview_deepa.txt\" speaker=\"Deepa\">\nOne login, and a list of people under it. Pick who the visit is for. Like a streaming app with profiles.\n</evidence>\n\n<evidence id=\"M03-T040\" type=\"interview\" source=\"03_interview_deepa.txt\" speaker=\"Deepa\">\nLet me add my family. Everything else I can live with.\n</evidence>\n\n<evidence id=\"M04-T020\" type=\"interview\" source=\"04_interview_priya.txt\" speaker=\"Priya\">\nA lot of mums. They book a child and the record says mum. I catch it about half the time.\n</evidence>\n\n<evidence id=\"M04-T022\" type=\"interview\" source=\"04_interview_priya.txt\" speaker=\"Priya\">\nWrong chart gets opened. We've had two near-misses with allergies.\n</evidence>\n\n<evidence id=\"M07-T012\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Sana\">\nRequirements doc is drafted. The problem statement is simple: one phone number equals one person today, and parents book for kids by typing the name in a notes box.\n</evidence>\n\n<evidence id=\"M07-T013\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Maya\">\nAnd that causes the wrong-record thing.\n</evidence>\n\n<evidence id=\"M07-T014\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Sana\">\nYes. Reception opens the parent's chart instead of the child's. We have two near-misses logged.\n</evidence>\n\n<evidence id=\"M08-T030\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Meera\">\nNext, parents booking for kids. We had two chart mix-ups reach the clinic's complaints desk.\n</evidence>\n\n<evidence id=\"M08-T031\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Karthik\">\nBoth were bookings made by a parent where the patient's name was only in a notes field.\n</evidence>\n\n<evidence id=\"D09-P002\" type=\"requirement\" source=\"09_requirements_family_accounts.md\">\nToday one phone number is one person. A parent who books for a child or an elderly relative has to type that person's name into the notes box, and the booking itself records only the account holder.\n</evidence>\n\n<evidence id=\"D09-P003\" type=\"requirement\" source=\"09_requirements_family_accounts.md\">\nAt the clinic this means the front desk opens the wrong chart. Two near-misses involving allergies have been logged.\n</evidence>\n\n<evidence id=\"D09-P004\" type=\"requirement\" source=\"09_requirements_family_accounts.md\">\nCouples who share a phone also share one login, which means each can see the other's appointments and records.\n</evidence>\n\n<evidence id=\"D09-P005\" type=\"requirement\" source=\"09_requirements_family_accounts.md\">\nLet one login manage several people, each with their own profile, records and reminders.\n</evidence>\n\n<evidence id=\"D10-P010\" type=\"sop\" source=\"10_sop_front_desk.md\">\n9. If the booking is for a child, check that the patient name matches the person present, because the app records only the account holder's name. Correct the record before the doctor opens the chart.\n</evidence>\n\n<evidence id=\"T-008\" type=\"ticket\">\nSubject: Why can't I add my kids\nI book for my mother and my two kids from my own phone, but the app keeps asking for MY date of birth and I can't add them as separate people. I end up typing their names in the notes box and praying.\n</evidence>\n\n<evidence id=\"T-021\" type=\"ticket\">\nSubject: bacche ka appointment\nbacche ka appointment book karna hai, par app mein sirf mera naam aata hai. beta ka naam kahan daalu\n</evidence>\n\n<evidence id=\"T-032\" type=\"ticket\">\nSubject: Family account\nfamily account??\n</evidence>\n\n<evidence id=\"T-040\" type=\"ticket\">\nSubject: booked for daughter, called by my name\nBooked for my daughter but when we reached the clinic they called out MY name and pulled up MY records. The receptionist was confused, I was confused, we lost 20 minutes. The booking has no field for who the patient is.\n</evidence>\n\n<evidence id=\"T-050\" type=\"ticket\">\nSubject: sharing login with husband\nMy husband and I share one login because there's no way to add a second person, so now I can see his records and he sees mine. Very awkward when it's a gynae visit. Is there a way to add family members?\n</evidence>",
+              "output_chars": 5298,
+              "error": false
+            },
+            {
+              "tool": "search_evidence",
+              "input": {
+                "query": "wrong patient chart allergy booking for child",
+                "k": 8
+              },
+              "output": "8 best matches, most relevant first (score is 0 to 1, compare within this list):\n\n<evidence id=\"D09-P003\" type=\"requirement\" source=\"09_requirements_family_accounts.md\" score=\"0.85\">\nAt the clinic this means the front desk opens the wrong chart. Two near-misses involving allergies have been logged.\n</evidence>\n\n<evidence id=\"M04-T024\" type=\"interview\" source=\"04_interview_priya.txt\" speaker=\"Priya\" score=\"0.85\">\nIt is. I've told the manager more than once.\n</evidence>\n\n<evidence id=\"M04-T022\" type=\"interview\" source=\"04_interview_priya.txt\" speaker=\"Priya\" score=\"0.83\">\nWrong chart gets opened. We've had two near-misses with allergies.\n</evidence>\n\n<evidence id=\"D10-P010\" type=\"sop\" source=\"10_sop_front_desk.md\" score=\"0.67\">\n9. If the booking is for a child, check that the patient name matches the person present, because the app records only the account holder's name. Correct the record before the doctor opens the chart.\n</evidence>\n\n<evidence id=\"M07-T014\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Sana\" score=\"0.61\">\nYes. Reception opens the parent's chart instead of the child's. We have two near-misses logged.\n</evidence>\n\n<evidence id=\"M03-T010\" type=\"interview\" source=\"03_interview_deepa.txt\" speaker=\"Deepa\" score=\"0.60\">\nMaybe every third visit. Once the doctor started to prescribe for me, not him.\n</evidence>\n\n<evidence id=\"M08-T030\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Meera\" score=\"0.59\">\nNext, parents booking for kids. We had two chart mix-ups reach the clinic's complaints desk.\n</evidence>\n\n<evidence id=\"T-040\" type=\"ticket\" score=\"0.59\">\nSubject: booked for daughter, called by my name\nBooked for my daughter but when we reached the clinic they called out MY name and pulled up MY records. The receptionist was confused, I was confused, we lost 20 minutes. The booking has no field for who the patient is.\n</evidence>",
+              "output_chars": 1908,
+              "error": false
+            }
+          ],
+          "input_tokens": 4304,
+          "output_tokens": 322,
+          "cost_usd": 0.023656,
+          "latency_ms": 3170
+        },
+        {
+          "number": 2,
+          "text": "",
+          "tool_calls": [
+            {
+              "tool": "verdict",
+              "input": {
+                "decision": "keep",
+                "reason": "I read all 25 cited items. They come from separate sources that agree: Deepa's interview, front-desk staff Priya, two meetings, the requirements doc, the front-desk SOP workaround (D10-P010) and five tickets. Together they show bookings recorded under the account holder, the wrong chart being opened, two allergy near-misses, and couples who share a phone seeing each other's records. T-032 (\"family account??\") is thin but on topic, so I kept it. My search for wrong-chart and allergy evidence found nothing against the problem. Critical fits because these are patient-safety near-misses. #8 overlaps fully (all 14 of its items are cited here), but this problem is the bigger one, so I kept it rather than merging it.",
+                "evidence_ids": [
+                  "M03-T004",
+                  "M03-T006",
+                  "M03-T008",
+                  "M03-T010",
+                  "M03-T012",
+                  "M03-T014",
+                  "M03-T016",
+                  "M03-T040",
+                  "M04-T020",
+                  "M04-T022",
+                  "M07-T012",
+                  "M07-T013",
+                  "M07-T014",
+                  "M08-T030",
+                  "M08-T031",
+                  "D09-P002",
+                  "D09-P003",
+                  "D09-P004",
+                  "D09-P005",
+                  "D10-P010",
+                  "T-008",
+                  "T-021",
+                  "T-032",
+                  "T-040",
+                  "T-050"
+                ]
+              },
+              "output": "Verdict recorded.",
+              "output_chars": 17,
+              "error": false
+            }
+          ],
+          "input_tokens": 7415,
+          "output_tokens": 568,
+          "cost_usd": 0.04102,
+          "latency_ms": 5879
+        }
+      ],
+      "error": null,
+      "steps_used": 2,
+      "cost_usd": 0.064676
+    },
+    {
+      "problem_number": 2,
+      "problem_title": "No way to reschedule; cancel-and-rebook loses the slot",
+      "original_evidence_ids": [
+        "M01-T014",
+        "M01-T016",
+        "M01-T018",
+        "M01-T036",
+        "M02-T026",
+        "M02-T028",
+        "M04-T010",
+        "M04-T012",
+        "M04-T014",
+        "M07-T034",
+        "M07-T035",
+        "M07-T036",
+        "M08-T013",
+        "M08-T014",
+        "M08-T016",
+        "D10-P012",
+        "D10-P013",
+        "D10-P014",
+        "T-004",
+        "T-014",
+        "T-024",
+        "T-041",
+        "T-044",
+        "T-052"
+      ],
+      "outcome": "verdict",
+      "verdict": {
+        "decision": "keep",
+        "reason": "I read all 24 cited items. Support comes from many sources: patient interviews (Ananya, Walter), a front-desk interview (Priya, about forty calls a week), two meetings (Maya and Dev confirm the slot is freed the moment a patient cancels; 22 escalations, two patients threatening to leave), the front-desk SOP workaround, and six tickets. I removed D10-P014 because it covers notes and refunds, not rescheduling. My search turned up no counter-evidence, and high severity fits the harm and the volume.",
+        "evidence_ids": [
+          "M01-T014",
+          "M01-T016",
+          "M01-T018",
+          "M01-T036",
+          "M02-T026",
+          "M02-T028",
+          "M04-T010",
+          "M04-T012",
+          "M04-T014",
+          "M07-T034",
+          "M07-T035",
+          "M07-T036",
+          "M08-T013",
+          "M08-T014",
+          "M08-T016",
+          "D10-P012",
+          "D10-P013",
+          "T-004",
+          "T-014",
+          "T-024",
+          "T-041",
+          "T-044",
+          "T-052"
+        ],
+        "merge_target": null,
+        "new_severity": null
+      },
+      "steps": [
+        {
+          "number": 1,
+          "text": "",
+          "tool_calls": [
+            {
+              "tool": "get_evidence",
+              "input": {
+                "ids": [
+                  "M01-T014",
+                  "M01-T016",
+                  "M01-T018",
+                  "M01-T036",
+                  "M02-T026",
+                  "M02-T028",
+                  "M04-T010",
+                  "M04-T012",
+                  "M04-T014",
+                  "M07-T034",
+                  "M07-T035",
+                  "M07-T036"
+                ]
+              },
+              "output": "<evidence id=\"M01-T014\" type=\"interview\" source=\"01_interview_ananya.txt\" speaker=\"Ananya\">\nAll the time, because of my shifts. And that's the worst part, there's no way to reschedule.\n</evidence>\n\n<evidence id=\"M01-T016\" type=\"interview\" source=\"01_interview_ananya.txt\" speaker=\"Ananya\">\nCancel and book again. But the slot I wanted goes to somebody else in the meantime. Twice I ended up with nothing for three weeks.\n</evidence>\n\n<evidence id=\"M01-T018\" type=\"interview\" source=\"01_interview_ananya.txt\" speaker=\"Ananya\">\nI did, they said exactly that, cancel and rebook. I said that's a bad system, and the lady agreed with me.\n</evidence>\n\n<evidence id=\"M01-T036\" type=\"interview\" source=\"01_interview_ananya.txt\" speaker=\"Ananya\">\nReschedule button. Easy. Then fix the slots that disappear.\n</evidence>\n\n<evidence id=\"M02-T026\" type=\"interview\" source=\"02_interview_walter.txt\" speaker=\"Walter\">\nI had to move my blood pressure check. I looked everywhere for 'change'. There's only 'cancel'.\n</evidence>\n\n<evidence id=\"M02-T028\" type=\"interview\" source=\"02_interview_walter.txt\" speaker=\"Walter\">\nI rang the clinic and the lady moved it herself. She said the app can't do it.\n</evidence>\n\n<evidence id=\"M04-T010\" type=\"interview\" source=\"04_interview_priya.txt\" speaker=\"Priya\">\nThat's my other pain. People can't reschedule in the app. They cancel and try to rebook, and then call me crying because the slot has gone.\n</evidence>\n\n<evidence id=\"M04-T012\" type=\"interview\" source=\"04_interview_priya.txt\" speaker=\"Priya\">\nI move it for them in the admin screen. It takes me two minutes, but it's the fifth time today.\n</evidence>\n\n<evidence id=\"M04-T014\" type=\"interview\" source=\"04_interview_priya.txt\" speaker=\"Priya\">\nMaybe forty. We should not be doing forty phone calls for something a button could do.\n</evidence>\n\n<evidence id=\"M07-T034\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Sana\">\nCan I flag one more thing? A few people said the reschedule thing is still a problem.\n</evidence>\n\n<evidence id=\"M07-T035\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Maya\">\nReschedule. Right. That's on the list. Everyone I speak to says they cancel and then lose the slot.\n</evidence>\n\n<evidence id=\"M07-T036\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Dev\">\nIt's a slot-hold problem. The cancel frees the slot immediately and anyone can grab it.\n</evidence>",
+              "output_chars": 2420,
+              "error": false
+            },
+            {
+              "tool": "get_evidence",
+              "input": {
+                "ids": [
+                  "M08-T013",
+                  "M08-T014",
+                  "M08-T016",
+                  "D10-P012",
+                  "D10-P013",
+                  "D10-P014",
+                  "T-004",
+                  "T-014",
+                  "T-024",
+                  "T-041",
+                  "T-044",
+                  "T-052"
+                ]
+              },
+              "output": "<evidence id=\"M08-T013\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Meera\">\nThird, the cancel-and-lose-slot cases. We had 22 escalations from people who cancelled to reschedule and then couldn't get a slot back.\n</evidence>\n\n<evidence id=\"M08-T014\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Karthik\">\nTwo threatened to leave the clinic over it.\n</evidence>\n\n<evidence id=\"M08-T016\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Karthik\">\nThey move it in the admin tool. But the app has no reschedule so it all goes to the phones.\n</evidence>\n\n<evidence id=\"D10-P012\" type=\"sop\" source=\"10_sop_front_desk.md\">\n11. The app has no reschedule option. If a patient asks for a different time, cancel the old booking in the admin tool and create a new one in the new slot, in that order.\n</evidence>\n\n<evidence id=\"D10-P013\" type=\"sop\" source=\"10_sop_front_desk.md\">\n12. Do the new booking first if the patient is on the phone, so the slot is not lost to another patient between the two steps.\n</evidence>\n\n<evidence id=\"D10-P014\" type=\"sop\" source=\"10_sop_front_desk.md\">\n13. Record the reason in the notes field. Refunds are handled by the billing team, not the front desk.\n</evidence>\n\n<evidence id=\"T-004\" type=\"ticket\">\nSubject: Can't move my appointment\nHow do I move my appt? I only see a cancel button. If I cancel will I lose my spot with Dr. Rao? Last time the slot was gone in like 5 minutes.\n</evidence>\n\n<evidence id=\"T-014\" type=\"ticket\">\nSubject: reschedule option kahan hai\nreschedule option kahan hai?? sirf cancel dikh raha hai. doctor ne bola tha agle hafte aana but main busy hu\n</evidence>\n\n<evidence id=\"T-024\" type=\"ticket\">\nSubject: Rescheduling\nWanted to shift my appointment by one day. The only way was to cancel and the next opening with the same doctor was 3 weeks away. Please just add a reschedule button, it's 2026.\n</evidence>\n\n<evidence id=\"T-041\" type=\"ticket\">\nSubject: no reschedule\nno reschedule\n</evidence>\n\n<evidence id=\"T-044\" type=\"ticket\">\nSubject: cancel and lost slot\nI called the clinic and they said to cancel and rebook. Cancelled, and by the time I tried to book again someone else had taken my slot. So I now have no appointment at all. What was the point of that??\n</evidence>\n\n<evidence id=\"T-052\" type=\"ticket\">\nSubject: can't change time\ncant change time of booking, only delete it\n</evidence>",
+              "output_chars": 2415,
+              "error": false
+            },
+            {
+              "tool": "search_evidence",
+              "input": {
+                "query": "reschedule appointment move booking",
+                "k": 10
+              },
+              "output": "10 best matches, most relevant first (score is 0 to 1, compare within this list):\n\n<evidence id=\"T-024\" type=\"ticket\" score=\"0.79\">\nSubject: Rescheduling\nWanted to shift my appointment by one day. The only way was to cancel and the next opening with the same doctor was 3 weeks away. Please just add a reschedule button, it's 2026.\n</evidence>\n\n<evidence id=\"M04-T012\" type=\"interview\" source=\"04_interview_priya.txt\" speaker=\"Priya\" score=\"0.78\">\nI move it for them in the admin screen. It takes me two minutes, but it's the fifth time today.\n</evidence>\n\n<evidence id=\"D10-P012\" type=\"sop\" source=\"10_sop_front_desk.md\" score=\"0.73\">\n11. The app has no reschedule option. If a patient asks for a different time, cancel the old booking in the admin tool and create a new one in the new slot, in that order.\n</evidence>\n\n<evidence id=\"M08-T016\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Karthik\" score=\"0.70\">\nThey move it in the admin tool. But the app has no reschedule so it all goes to the phones.\n</evidence>\n\n<evidence id=\"T-014\" type=\"ticket\" score=\"0.67\">\nSubject: reschedule option kahan hai\nreschedule option kahan hai?? sirf cancel dikh raha hai. doctor ne bola tha agle hafte aana but main busy hu\n</evidence>\n\n<evidence id=\"M01-T016\" type=\"interview\" source=\"01_interview_ananya.txt\" speaker=\"Ananya\" score=\"0.64\">\nCancel and book again. But the slot I wanted goes to somebody else in the meantime. Twice I ended up with nothing for three weeks.\n</evidence>\n\n<evidence id=\"M01-T036\" type=\"interview\" source=\"01_interview_ananya.txt\" speaker=\"Ananya\" score=\"0.62\">\nReschedule button. Easy. Then fix the slots that disappear.\n</evidence>\n\n<evidence id=\"T-004\" type=\"ticket\" score=\"0.60\">\nSubject: Can't move my appointment\nHow do I move my appt? I only see a cancel button. If I cancel will I lose my spot with Dr. Rao? Last time the slot was gone in like 5 minutes.\n</evidence>\n\n<evidence id=\"M07-T035\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Maya\" score=\"0.60\">\nReschedule. Right. That's on the list. Everyone I speak to says they cancel and then lose the slot.\n</evidence>\n\n<evidence id=\"M02-T026\" type=\"interview\" source=\"02_interview_walter.txt\" speaker=\"Walter\" score=\"0.59\">\nI had to move my blood pressure check. I looked everywhere for 'change'. There's only 'cancel'.\n</evidence>",
+              "output_chars": 2350,
+              "error": false
+            }
+          ],
+          "input_tokens": 4295,
+          "output_tokens": 307,
+          "cost_usd": 0.02332,
+          "latency_ms": 3487
+        },
+        {
+          "number": 2,
+          "text": "",
+          "tool_calls": [
+            {
+              "tool": "verdict",
+              "input": {
+                "decision": "keep",
+                "reason": "I read all 24 cited items. Support comes from many sources: patient interviews (Ananya, Walter), a front-desk interview (Priya, about forty calls a week), two meetings (Maya and Dev confirm the slot is freed the moment a patient cancels; 22 escalations, two patients threatening to leave), the front-desk SOP workaround, and six tickets. I removed D10-P014 because it covers notes and refunds, not rescheduling. My search turned up no counter-evidence, and high severity fits the harm and the volume.",
+                "evidence_ids": [
+                  "M01-T014",
+                  "M01-T016",
+                  "M01-T018",
+                  "M01-T036",
+                  "M02-T026",
+                  "M02-T028",
+                  "M04-T010",
+                  "M04-T012",
+                  "M04-T014",
+                  "M07-T034",
+                  "M07-T035",
+                  "M07-T036",
+                  "M08-T013",
+                  "M08-T014",
+                  "M08-T016",
+                  "D10-P012",
+                  "D10-P013",
+                  "T-004",
+                  "T-014",
+                  "T-024",
+                  "T-041",
+                  "T-044",
+                  "T-052"
+                ]
+              },
+              "output": "Verdict recorded.",
+              "output_chars": 17,
+              "error": false
+            }
+          ],
+          "input_tokens": 7560,
+          "output_tokens": 459,
+          "cost_usd": 0.03942,
+          "latency_ms": 3905
+        }
+      ],
+      "error": null,
+      "steps_used": 2,
+      "cost_usd": 0.06274
+    },
+    {
+      "problem_number": 3,
+      "problem_title": "Booking confirm fails or confirms without a real booking",
+      "original_evidence_ids": [
+        "M01-T006",
+        "M01-T008",
+        "M03-T026",
+        "M03-T028",
+        "M03-T030",
+        "M04-T002",
+        "M04-T004",
+        "M04-T006",
+        "M04-T008",
+        "M07-T038",
+        "M07-T039",
+        "M07-T040",
+        "M08-T002",
+        "M08-T003",
+        "M08-T005",
+        "M08-T007",
+        "T-007",
+        "T-019",
+        "T-026",
+        "T-035",
+        "T-056",
+        "D10-P006"
+      ],
+      "outcome": "verdict",
+      "verdict": {
+        "decision": "keep",
+        "reason": "I read all 22 cited items. Every one fits the problem. Support comes from patients (Ananya, Deepa, and tickets T-007, T-019, T-026, T-035, T-056), from front desk (Priya and the SOP step D10-P006, which is a documented workaround), and from two internal meetings that confirm the cause. Dev says slots aren't locked, which leads to double saves, and support counted 31 missing bookings in a month. Two searches turned up nothing that contradicts this and no missed items, and no other problem overlaps with it. High severity fits: patients turn up with no appointment (T-026 lost half a day off work), but most still get seen because front desk squeezes them in, so they aren't blocked.",
+        "evidence_ids": [
+          "M01-T006",
+          "M01-T008",
+          "M03-T026",
+          "M03-T028",
+          "M03-T030",
+          "M04-T002",
+          "M04-T004",
+          "M04-T006",
+          "M04-T008",
+          "M07-T038",
+          "M07-T039",
+          "M07-T040",
+          "M08-T002",
+          "M08-T003",
+          "M08-T005",
+          "M08-T007",
+          "T-007",
+          "T-019",
+          "T-026",
+          "T-035",
+          "T-056",
+          "D10-P006"
+        ],
+        "merge_target": null,
+        "new_severity": null
+      },
+      "steps": [
+        {
+          "number": 1,
+          "text": "",
+          "tool_calls": [
+            {
+              "tool": "get_evidence",
+              "input": {
+                "ids": [
+                  "M01-T006",
+                  "M01-T008",
+                  "M03-T026",
+                  "M03-T028",
+                  "M03-T030",
+                  "M04-T002",
+                  "M04-T004",
+                  "M04-T006",
+                  "M04-T008",
+                  "M07-T038",
+                  "M07-T039",
+                  "M07-T040",
+                  "M08-T002",
+                  "M08-T003",
+                  "M08-T005",
+                  "M08-T007",
+                  "T-007",
+                  "T-019",
+                  "T-026",
+                  "T-035",
+                  "T-056",
+                  "D10-P006"
+                ]
+              },
+              "output": "<evidence id=\"M01-T006\" type=\"interview\" source=\"01_interview_ananya.txt\" speaker=\"Ananya\">\nI pick a slot, tap confirm, and about half the time it says the slot is no longer available. It was right there on the screen a second ago.\n</evidence>\n\n<evidence id=\"M01-T008\" type=\"interview\" source=\"01_interview_ananya.txt\" speaker=\"Ananya\">\nI go back, the same slot is still showing as free, I try again, same error. Once I did that four times and then gave up and called the clinic.\n</evidence>\n\n<evidence id=\"M03-T026\" type=\"interview\" source=\"03_interview_deepa.txt\" speaker=\"Deepa\">\nYes. Last week I picked 5pm, pressed confirm, and it said sorry that slot isn't available. I'd chosen it two minutes before.\n</evidence>\n\n<evidence id=\"M03-T028\" type=\"interview\" source=\"03_interview_deepa.txt\" speaker=\"Deepa\">\nWent back and it was still showing. Pressed again. It worked on the third go but I wasn't sure I'd not booked three times.\n</evidence>\n\n<evidence id=\"M03-T030\" type=\"interview\" source=\"03_interview_deepa.txt\" speaker=\"Deepa\">\nOne. But I checked my list twice to be sure.\n</evidence>\n\n<evidence id=\"M04-T002\" type=\"interview\" source=\"04_interview_priya.txt\" speaker=\"Priya\">\nDoors open at eight. First hour is check-ins, phones, and the walk-ins who say they booked on the app but don't appear on my screen.\n</evidence>\n\n<evidence id=\"M04-T004\" type=\"interview\" source=\"04_interview_priya.txt\" speaker=\"Priya\">\nTwo or three a day. They show me a confirmation on their phone and I have nothing in the system.\n</evidence>\n\n<evidence id=\"M04-T006\" type=\"interview\" source=\"04_interview_priya.txt\" speaker=\"Priya\">\nAsk for the confirmation code, search around, and if I can't find it I just squeeze them in. It's embarrassing for everyone.\n</evidence>\n\n<evidence id=\"M04-T008\" type=\"interview\" source=\"04_interview_priya.txt\" speaker=\"Priya\">\nIt's the same thing. They tapped confirm, got an error, tried again, and one of the tries went through twice, or not at all. And I have two bookings for one patient at the same time.\n</evidence>\n\n<evidence id=\"M07-T038\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Dev\">\nDifferent issue. Two people tap the same slot at once, we don't lock it, the second gets an error, and sometimes the first is saved twice.\n</evidence>\n\n<evidence id=\"M07-T039\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Maya\">\nSupport says it's causing double bookings.\n</evidence>\n\n<evidence id=\"M07-T040\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Dev\">\nIt is. I'll write that up as a bug, separate from reminders.\n</evidence>\n\n<evidence id=\"M08-T002\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Meera\">\nFirst, bookings that don't show at the front desk. We had 31 this month. Patients show a confirmation, reception has nothing.\n</evidence>\n\n<evidence id=\"M08-T003\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Karthik\">\nI looked at six of those. Three were double submits, where the confirm button was tapped twice and one request failed halfway.\n</evidence>\n\n<evidence id=\"M08-T005\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Karthik\">\nYes. Seven patients have two appointments at the same time with different doctors.\n</evidence>\n\n<evidence id=\"M08-T007\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Karthik\">\nDev. Needs a lock on the slot while a booking is in progress.\n</evidence>\n\n<evidence id=\"T-007\" type=\"ticket\">\nSubject: Slot problem\nSlot showed 4pm available, I tapped it, got 'no longer available'. Did it three times in a row. Same slot every time.\n</evidence>\n\n<evidence id=\"T-019\" type=\"ticket\">\nSubject: double booked??\nI have two appointments at the exact same time with two different doctors. 9:30 Tuesday. How did the app allow this\n</evidence>\n\n<evidence id=\"T-026\" type=\"ticket\">\nSubject: Confirmation but no booking\nConfirmation screen said BOOKED and I even got the email, but my Appointments list is empty. I turned up on Friday and the receptionist had no record of me. I took half a day off work for this. Please tell me what the confirmation number actually means.\n</evidence>\n\n<evidence id=\"T-035\" type=\"ticket\">\nSubject: slots show open then fail\nslots show open then fail\n</evidence>\n\n<evidence id=\"T-056\" type=\"ticket\">\nSubject: Confirmed then vanished\nI booked, it said confirmed, I refreshed and the slot was shown as free again and somebody else booked it. Was I booked or not? Nobody could tell me at the desk either.\n</evidence>\n\n<evidence id=\"D10-P006\" type=\"sop\" source=\"10_sop_front_desk.md\">\n5. Search today's schedule by name. If the patient shows a confirmation but has no booking on the schedule, ask for the confirmation number, search the confirmation email inbox, and create the booking by hand in the admin tool. Tick \"created by desk\" so billing can reconcile it.\n</evidence>",
+              "output_chars": 4904,
+              "error": false
+            },
+            {
+              "tool": "search_evidence",
+              "input": {
+                "query": "slot no longer available booking confirmation missing double booking",
+                "k": 10
+              },
+              "output": "10 best matches, most relevant first (score is 0 to 1, compare within this list):\n\n<evidence id=\"M01-T006\" type=\"interview\" source=\"01_interview_ananya.txt\" speaker=\"Ananya\" score=\"0.71\">\nI pick a slot, tap confirm, and about half the time it says the slot is no longer available. It was right there on the screen a second ago.\n</evidence>\n\n<evidence id=\"T-056\" type=\"ticket\" score=\"0.68\">\nSubject: Confirmed then vanished\nI booked, it said confirmed, I refreshed and the slot was shown as free again and somebody else booked it. Was I booked or not? Nobody could tell me at the desk either.\n</evidence>\n\n<evidence id=\"M03-T026\" type=\"interview\" source=\"03_interview_deepa.txt\" speaker=\"Deepa\" score=\"0.65\">\nYes. Last week I picked 5pm, pressed confirm, and it said sorry that slot isn't available. I'd chosen it two minutes before.\n</evidence>\n\n<evidence id=\"M07-T038\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Dev\" score=\"0.65\">\nDifferent issue. Two people tap the same slot at once, we don't lock it, the second gets an error, and sometimes the first is saved twice.\n</evidence>\n\n<evidence id=\"M04-T008\" type=\"interview\" source=\"04_interview_priya.txt\" speaker=\"Priya\" score=\"0.65\">\nIt's the same thing. They tapped confirm, got an error, tried again, and one of the tries went through twice, or not at all. And I have two bookings for one patient at the same time.\n</evidence>\n\n<evidence id=\"M07-T039\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Maya\" score=\"0.62\">\nSupport says it's causing double bookings.\n</evidence>\n\n<evidence id=\"T-007\" type=\"ticket\" score=\"0.62\">\nSubject: Slot problem\nSlot showed 4pm available, I tapped it, got 'no longer available'. Did it three times in a row. Same slot every time.\n</evidence>\n\n<evidence id=\"M07-T040\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Dev\" score=\"0.61\">\nIt is. I'll write that up as a bug, separate from reminders.\n</evidence>\n\n<evidence id=\"M07-T037\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Maya\" score=\"0.61\">\nAnd the booking errors?\n</evidence>\n\n<evidence id=\"M08-T007\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Karthik\" score=\"0.60\">\nDev. Needs a lock on the slot while a booking is in progress.\n</evidence>",
+              "output_chars": 2281,
+              "error": false
+            }
+          ],
+          "input_tokens": 4401,
+          "output_tokens": 256,
+          "cost_usd": 0.022724,
+          "latency_ms": 2754
+        },
+        {
+          "number": 2,
+          "text": "",
+          "tool_calls": [
+            {
+              "tool": "search_evidence",
+              "input": {
+                "query": "appointment not in list after booking, receptionist had no record",
+                "k": 8
+              },
+              "output": "8 best matches, most relevant first (score is 0 to 1, compare within this list):\n\n<evidence id=\"T-026\" type=\"ticket\" score=\"0.88\">\nSubject: Confirmation but no booking\nConfirmation screen said BOOKED and I even got the email, but my Appointments list is empty. I turned up on Friday and the receptionist had no record of me. I took half a day off work for this. Please tell me what the confirmation number actually means.\n</evidence>\n\n<evidence id=\"T-056\" type=\"ticket\" score=\"0.73\">\nSubject: Confirmed then vanished\nI booked, it said confirmed, I refreshed and the slot was shown as free again and somebody else booked it. Was I booked or not? Nobody could tell me at the desk either.\n</evidence>\n\n<evidence id=\"M04-T006\" type=\"interview\" source=\"04_interview_priya.txt\" speaker=\"Priya\" score=\"0.68\">\nAsk for the confirmation code, search around, and if I can't find it I just squeeze them in. It's embarrassing for everyone.\n</evidence>\n\n<evidence id=\"T-040\" type=\"ticket\" score=\"0.56\">\nSubject: booked for daughter, called by my name\nBooked for my daughter but when we reached the clinic they called out MY name and pulled up MY records. The receptionist was confused, I was confused, we lost 20 minutes. The booking has no field for who the patient is.\n</evidence>\n\n<evidence id=\"M04-T008\" type=\"interview\" source=\"04_interview_priya.txt\" speaker=\"Priya\" score=\"0.55\">\nIt's the same thing. They tapped confirm, got an error, tried again, and one of the tries went through twice, or not at all. And I have two bookings for one patient at the same time.\n</evidence>\n\n<evidence id=\"T-044\" type=\"ticket\" score=\"0.52\">\nSubject: cancel and lost slot\nI called the clinic and they said to cancel and rebook. Cancelled, and by the time I tried to book again someone else had taken my slot. So I now have no appointment at all. What was the point of that??\n</evidence>\n\n<evidence id=\"M04-T034\" type=\"interview\" source=\"04_interview_priya.txt\" speaker=\"Priya\" score=\"0.46\">\nAll the time. We keep a paper list at the desk, honestly, because there's nothing in the app.\n</evidence>\n\n<evidence id=\"D10-P015\" type=\"sop\" source=\"10_sop_front_desk.md\" score=\"0.44\">\n14. Reconcile the day sheet against the schedule and note no-shows.\n</evidence>",
+              "output_chars": 2232,
+              "error": false
+            }
+          ],
+          "input_tokens": 7508,
+          "output_tokens": 178,
+          "cost_usd": 0.033592,
+          "latency_ms": 2974
+        },
+        {
+          "number": 3,
+          "text": "",
+          "tool_calls": [
+            {
+              "tool": "verdict",
+              "input": {
+                "decision": "keep",
+                "reason": "I read all 22 cited items. Every one fits the problem. Support comes from patients (Ananya, Deepa, and tickets T-007, T-019, T-026, T-035, T-056), from front desk (Priya and the SOP step D10-P006, which is a documented workaround), and from two internal meetings that confirm the cause. Dev says slots aren't locked, which leads to double saves, and support counted 31 missing bookings in a month. Two searches turned up nothing that contradicts this and no missed items, and no other problem overlaps with it. High severity fits: patients turn up with no appointment (T-026 lost half a day off work), but most still get seen because front desk squeezes them in, so they aren't blocked.",
+                "evidence_ids": [
+                  "M01-T006",
+                  "M01-T008",
+                  "M03-T026",
+                  "M03-T028",
+                  "M03-T030",
+                  "M04-T002",
+                  "M04-T004",
+                  "M04-T006",
+                  "M04-T008",
+                  "M07-T038",
+                  "M07-T039",
+                  "M07-T040",
+                  "M08-T002",
+                  "M08-T003",
+                  "M08-T005",
+                  "M08-T007",
+                  "T-007",
+                  "T-019",
+                  "T-026",
+                  "T-035",
+                  "T-056",
+                  "D10-P006"
+                ]
+              },
+              "output": "Verdict recorded.",
+              "output_chars": 17,
+              "error": false
+            }
+          ],
+          "input_tokens": 8527,
+          "output_tokens": 471,
+          "cost_usd": 0.043528,
+          "latency_ms": 4713
+        }
+      ],
+      "error": null,
+      "steps_used": 3,
+      "cost_usd": 0.099844
+    },
+    {
+      "problem_number": 4,
+      "problem_title": "Clinics can't apply their own brand colours and a bigger logo",
+      "original_evidence_ids": [
+        "M07-T025",
+        "M07-T027",
+        "M07-T030"
+      ],
+      "outcome": "verdict",
+      "verdict": {
+        "decision": "drop",
+        "reason": "I read all three cited items. Every one comes from Rohan in a single product-sync meeting (07), passing on one Lakeview director's demand for brand blue and a bigger logo. In M07-T030 Rohan says no other clinic has asked (\"None. Just her.\"), and in M07-T031 the product lead parks the request. I searched for branding and logo requests and found only M08-T024, a logo on a printed schedule, which belongs to the print-schedule problem (#12). This problem rests on one loud source with no corroboration and no process evidence.",
+        "evidence_ids": [],
+        "merge_target": null,
+        "new_severity": null
+      },
+      "steps": [
+        {
+          "number": 1,
+          "text": "",
+          "tool_calls": [
+            {
+              "tool": "get_evidence",
+              "input": {
+                "ids": [
+                  "M07-T025",
+                  "M07-T027",
+                  "M07-T030"
+                ]
+              },
+              "output": "<evidence id=\"M07-T025\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Rohan\">\nLakeview Clinics will not sign unless the booking app uses their brand blue. Their director told me three times it's a dealbreaker. Three times!\n</evidence>\n\n<evidence id=\"M07-T027\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Rohan\">\nNo, but she was really loud about it. She also wants the logo bigger on the confirmation screen.\n</evidence>\n\n<evidence id=\"M07-T030\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Rohan\">\nNone. Just her.\n</evidence>",
+              "output_chars": 580,
+              "error": false
+            },
+            {
+              "tool": "search_evidence",
+              "input": {
+                "query": "brand colours logo white-label customization",
+                "k": 8
+              },
+              "output": "8 best matches, most relevant first (score is 0 to 1, compare within this list):\n\n<evidence id=\"M07-T028\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Dev\" score=\"0.53\">\nThat's a theme change, a day or two.\n</evidence>\n\n<evidence id=\"M07-T025\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Rohan\" score=\"0.49\">\nLakeview Clinics will not sign unless the booking app uses their brand blue. Their director told me three times it's a dealbreaker. Three times!\n</evidence>\n\n<evidence id=\"M07-T031\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Maya\" score=\"0.42\">\nThen I'm not putting it ahead of reminders. Park it, Rohan, we'll see if anybody else asks.\n</evidence>\n\n<evidence id=\"M07-T027\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Rohan\" score=\"0.38\">\nNo, but she was really loud about it. She also wants the logo bigger on the confirmation screen.\n</evidence>\n\n<evidence id=\"M07-T026\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Maya\" score=\"0.36\">\nIs it in the contract?\n</evidence>\n\n<evidence id=\"M07-T032\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Rohan\" score=\"0.33\">\nShe's going to be unhappy.\n</evidence>\n\n<evidence id=\"M08-T024\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Dilip\" score=\"0.32\">\nShe says screenshots are unprofessional. She also wants it in landscape and with her logo.\n</evidence>\n\n<evidence id=\"M07-T029\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Maya\" score=\"0.31\">\nHow many other clinics asked?\n</evidence>",
+              "output_chars": 1591,
+              "error": false
+            }
+          ],
+          "input_tokens": 3872,
+          "output_tokens": 148,
+          "cost_usd": 0.018448,
+          "latency_ms": 2660
+        },
+        {
+          "number": 2,
+          "text": "",
+          "tool_calls": [
+            {
+              "tool": "verdict",
+              "input": {
+                "decision": "drop",
+                "reason": "I read all three cited items. Every one comes from Rohan in a single product-sync meeting (07), passing on one Lakeview director's demand for brand blue and a bigger logo. In M07-T030 Rohan says no other clinic has asked (\"None. Just her.\"), and in M07-T031 the product lead parks the request. I searched for branding and logo requests and found only M08-T024, a logo on a printed schedule, which belongs to the print-schedule problem (#12). This problem rests on one loud source with no corroboration and no process evidence.",
+                "evidence_ids": []
+              },
+              "output": "Verdict recorded.",
+              "output_chars": 17,
+              "error": false
+            }
+          ],
+          "input_tokens": 4980,
+          "output_tokens": 318,
+          "cost_usd": 0.02628,
+          "latency_ms": 4184
+        }
+      ],
+      "error": null,
+      "steps_used": 2,
+      "cost_usd": 0.044728
+    },
+    {
+      "problem_number": 5,
+      "problem_title": "Appointment reminders arrive late, at wrong time, or not at all",
+      "original_evidence_ids": [
+        "M01-T010",
+        "M01-T012",
+        "M01-T038",
+        "M02-T018",
+        "M02-T020",
+        "M03-T020",
+        "M04-T030",
+        "M04-T032",
+        "M07-T002",
+        "M07-T004",
+        "M07-T005",
+        "M07-T006",
+        "M08-T018",
+        "T-001",
+        "T-009",
+        "T-015",
+        "T-023",
+        "T-027",
+        "T-038",
+        "T-047",
+        "T-057",
+        "M02-T099",
+        "T-099"
+      ],
+      "outcome": "verdict",
+      "verdict": {
+        "decision": "keep",
+        "reason": "I read all 23 cited items. 21 of them support the problem, and they come from many sources: four interviews (patients Ananya, Walter and Deepa, plus clinic staff member Priya), engineering's provider logs showing about 1 in 5 reminders go out more than an hour late (M07, which also confirms the batch-queueing and UTC/server time-zone causes), 18 support escalations (M08) and nine tickets. I removed M02-T099 and T-099 because those IDs don't exist, and I added M07-T007, which a search turned up and which confirms the pile of support tickets. Patients are missing appointments, including a child's vaccination, and the clinic loses money on no-shows, so high severity fits.",
+        "evidence_ids": [
+          "M01-T010",
+          "M01-T012",
+          "M01-T038",
+          "M02-T018",
+          "M02-T020",
+          "M03-T020",
+          "M04-T030",
+          "M04-T032",
+          "M07-T002",
+          "M07-T004",
+          "M07-T005",
+          "M07-T006",
+          "M07-T007",
+          "M08-T018",
+          "T-001",
+          "T-009",
+          "T-015",
+          "T-023",
+          "T-027",
+          "T-038",
+          "T-047",
+          "T-057"
+        ],
+        "merge_target": null,
+        "new_severity": null
+      },
+      "steps": [
+        {
+          "number": 1,
+          "text": "",
+          "tool_calls": [
+            {
+              "tool": "get_evidence",
+              "input": {
+                "ids": [
+                  "M01-T010",
+                  "M01-T012",
+                  "M01-T038",
+                  "M02-T018",
+                  "M02-T020",
+                  "M03-T020",
+                  "M04-T030",
+                  "M04-T032",
+                  "M07-T002",
+                  "M07-T004",
+                  "M07-T005",
+                  "M07-T006",
+                  "M08-T018",
+                  "T-001",
+                  "T-009",
+                  "T-015",
+                  "T-023",
+                  "T-027",
+                  "T-038",
+                  "T-047",
+                  "T-057",
+                  "M02-T099",
+                  "T-099"
+                ]
+              },
+              "output": "<evidence id=\"M01-T010\" type=\"interview\" source=\"01_interview_ananya.txt\" speaker=\"Ananya\">\nYes, an SMS. Well, sometimes. Last month it arrived two hours after my appointment had started.\n</evidence>\n\n<evidence id=\"M01-T012\" type=\"interview\" source=\"01_interview_ananya.txt\" speaker=\"Ananya\">\nHonestly, I stopped trusting them. Now I put everything in my own calendar and ignore the app's reminders.\n</evidence>\n\n<evidence id=\"M01-T038\" type=\"interview\" source=\"01_interview_ananya.txt\" speaker=\"Ananya\">\nMake the reminder arrive when it says it will.\n</evidence>\n\n<evidence id=\"M02-T018\" type=\"interview\" source=\"02_interview_walter.txt\" speaker=\"Walter\">\nI get a message, sometimes. Once it came after the appointment. I only know because I'd already gone.\n</evidence>\n\n<evidence id=\"M02-T020\" type=\"interview\" source=\"02_interview_walter.txt\" speaker=\"Walter\">\nI write the date in my diary. I don't wait for the phone.\n</evidence>\n\n<evidence id=\"M03-T020\" type=\"interview\" source=\"03_interview_deepa.txt\" speaker=\"Deepa\">\nNot always. Arjun's vaccination reminder came the evening after. We had already missed the slot and the next one was in three weeks.\n</evidence>\n\n<evidence id=\"M04-T030\" type=\"interview\" source=\"04_interview_priya.txt\" speaker=\"Priya\">\nPatients say they didn't get them, or got them after. That's a no-show for us, which is money.\n</evidence>\n\n<evidence id=\"M04-T032\" type=\"interview\" source=\"04_interview_priya.txt\" speaker=\"Priya\">\nNo idea. I just see the empty chair.\n</evidence>\n\n<evidence id=\"M07-T002\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Dev\">\nReminders first. I pulled the SMS provider logs. About one in five reminders is going out more than an hour after its scheduled time.\n</evidence>\n\n<evidence id=\"M07-T004\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Dev\">\nWe send them in one big batch at the top of the hour. The provider queues them and the tail end can take two hours on busy mornings.\n</evidence>\n\n<evidence id=\"M07-T005\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Maya\">\nSo the 10am appointment might get the reminder at 11:40.\n</evidence>\n\n<evidence id=\"M07-T006\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Dev\">\nYes. And separately we store times in UTC and the reminder text formats them with the server's time zone, not the patient's. That's the wrong-time ones.\n</evidence>\n\n<evidence id=\"M08-T018\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Karthik\">\n18 escalations, about half 'late', half 'wrong time'. We know why, engineering is on it.\n</evidence>\n\n<evidence id=\"T-001\" type=\"ticket\">\nSubject: reminder\nreminder msg aya appointment ke baad. appointment was at 10 and the sms came at 11:40. kya faayda??\n</evidence>\n\n<evidence id=\"T-009\" type=\"ticket\">\nSubject: reminder time wrong\nreminder says 3pm app says 2:30 which one is right??\n</evidence>\n\n<evidence id=\"T-015\" type=\"ticket\">\nSubject: No reminder at all, then NEXT DAY\nGot my reminder the NEXT day. Appointment was yesterday. I missed it because I never got told. This is the third time this year and honestly I'm thinking of going to a different clinic.\n</evidence>\n\n<evidence id=\"T-023\" type=\"ticket\">\nSubject: remindr\nremindr came at 2 am lol who sends reminders at 2am. woke up the whole house\n</evidence>\n\n<evidence id=\"T-027\" type=\"ticket\">\nSubject: notification delay\nPush notification for my appointment came the next morning. Useless.\n</evidence>\n\n<evidence id=\"T-038\" type=\"ticket\">\nSubject: Wrong time zone?\nI travel for work and since last month all my reminders arrive in some other time zone, like 5 hours off. I land, the reminder says 'your appointment is in 1 hour', and the appointment was this morning. I haven't changed any setting. Could you check?\n</evidence>\n\n<evidence id=\"T-047\" type=\"ticket\">\nSubject: Reminder for wrong day\nThe reminder said Thursday, my appointment is on Wednesday. Luckily I double checked with the clinic. Not everyone would.\n</evidence>\n\n<evidence id=\"T-057\" type=\"ticket\">\nSubject: Close to useless\nSms reminder late again\n</evidence>\n\n<missing id=\"M02-T099\">No evidence item has this ID. It does not exist, so it cannot support anything.</missing>\n\n<missing id=\"T-099\">No evidence item has this ID. It does not exist, so it cannot support anything.</missing>",
+              "output_chars": 4332,
+              "error": false
+            },
+            {
+              "tool": "search_evidence",
+              "input": {
+                "query": "reminder arrived late or wrong time",
+                "k": 10
+              },
+              "output": "10 best matches, most relevant first (score is 0 to 1, compare within this list):\n\n<evidence id=\"M08-T018\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Karthik\" score=\"0.92\">\n18 escalations, about half 'late', half 'wrong time'. We know why, engineering is on it.\n</evidence>\n\n<evidence id=\"T-001\" type=\"ticket\" score=\"0.85\">\nSubject: reminder\nreminder msg aya appointment ke baad. appointment was at 10 and the sms came at 11:40. kya faayda??\n</evidence>\n\n<evidence id=\"T-057\" type=\"ticket\" score=\"0.84\">\nSubject: Close to useless\nSms reminder late again\n</evidence>\n\n<evidence id=\"M07-T002\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Dev\" score=\"0.83\">\nReminders first. I pulled the SMS provider logs. About one in five reminders is going out more than an hour after its scheduled time.\n</evidence>\n\n<evidence id=\"T-038\" type=\"ticket\" score=\"0.82\">\nSubject: Wrong time zone?\nI travel for work and since last month all my reminders arrive in some other time zone, like 5 hours off. I land, the reminder says 'your appointment is in 1 hour', and the appointment was this morning. I haven't changed any setting. Could you check?\n</evidence>\n\n<evidence id=\"M03-T020\" type=\"interview\" source=\"03_interview_deepa.txt\" speaker=\"Deepa\" score=\"0.81\">\nNot always. Arjun's vaccination reminder came the evening after. We had already missed the slot and the next one was in three weeks.\n</evidence>\n\n<evidence id=\"T-023\" type=\"ticket\" score=\"0.81\">\nSubject: remindr\nremindr came at 2 am lol who sends reminders at 2am. woke up the whole house\n</evidence>\n\n<evidence id=\"M07-T007\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Maya\" score=\"0.80\">\nSupport has a pile of tickets on both of those.\n</evidence>\n\n<evidence id=\"M01-T038\" type=\"interview\" source=\"01_interview_ananya.txt\" speaker=\"Ananya\" score=\"0.80\">\nMake the reminder arrive when it says it will.\n</evidence>\n\n<evidence id=\"M07-T004\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Dev\" score=\"0.80\">\nWe send them in one big batch at the top of the hour. The provider queues them and the tail end can take two hours on busy mornings.\n</evidence>",
+              "output_chars": 2173,
+              "error": false
+            }
+          ],
+          "input_tokens": 4279,
+          "output_tokens": 249,
+          "cost_usd": 0.022096,
+          "latency_ms": 2356
+        },
+        {
+          "number": 2,
+          "text": "",
+          "tool_calls": [
+            {
+              "tool": "verdict",
+              "input": {
+                "decision": "keep",
+                "reason": "I read all 23 cited items. 21 of them support the problem, and they come from many sources: four interviews (patients Ananya, Walter and Deepa, plus clinic staff member Priya), engineering's provider logs showing about 1 in 5 reminders go out more than an hour late (M07, which also confirms the batch-queueing and UTC/server time-zone causes), 18 support escalations (M08) and nine tickets. I removed M02-T099 and T-099 because those IDs don't exist, and I added M07-T007, which a search turned up and which confirms the pile of support tickets. Patients are missing appointments, including a child's vaccination, and the clinic loses money on no-shows, so high severity fits.",
+                "evidence_ids": [
+                  "M01-T010",
+                  "M01-T012",
+                  "M01-T038",
+                  "M02-T018",
+                  "M02-T020",
+                  "M03-T020",
+                  "M04-T030",
+                  "M04-T032",
+                  "M07-T002",
+                  "M07-T004",
+                  "M07-T005",
+                  "M07-T006",
+                  "M07-T007",
+                  "M08-T018",
+                  "T-001",
+                  "T-009",
+                  "T-015",
+                  "T-023",
+                  "T-027",
+                  "T-038",
+                  "T-047",
+                  "T-057"
+                ]
+              },
+              "output": "Verdict recorded.",
+              "output_chars": 17,
+              "error": false
+            }
+          ],
+          "input_tokens": 7164,
+          "output_tokens": 526,
+          "cost_usd": 0.039176,
+          "latency_ms": 4992
+        }
+      ],
+      "error": null,
+      "steps_used": 2,
+      "cost_usd": 0.061272
+    },
+    {
+      "problem_number": 6,
+      "problem_title": "No waitlist or cancellation alerts for fully booked doctors",
+      "original_evidence_ids": [
+        "M01-T026",
+        "M01-T028",
+        "M03-T022",
+        "M03-T024",
+        "M04-T033",
+        "M04-T034",
+        "M04-T036",
+        "I05",
+        "M07-T018",
+        "M07-T019",
+        "M08-T033",
+        "M08-T034",
+        "T-011",
+        "T-030",
+        "T-045",
+        "T-053"
+      ],
+      "outcome": "verdict",
+      "verdict": {
+        "decision": "keep",
+        "reason": "I read all 16 cited items and each one supports the problem. Patients say they keep refreshing the app and miss cancellations (Ananya, Deepa, and tickets T-011, T-030, T-045 and T-053). The front desk keeps a paper notebook as a workaround (Priya, confirmed in M07), and support counts about 35 chats a month (M08). I searched for counter-evidence and found none, but I did find M07-T020, a product-sync turn agreeing that a waitlist is needed, which I've added. Problem #15 describes the same pain and cites a subset of these items (all 9 of its items are shared), so #15 should be merged into this one, the larger problem. Medium severity fits, since this is a real inconvenience but nobody is blocked.",
+        "evidence_ids": [
+          "M01-T026",
+          "M01-T028",
+          "M03-T022",
+          "M03-T024",
+          "M04-T033",
+          "M04-T034",
+          "M04-T036",
+          "I05",
+          "M07-T018",
+          "M07-T019",
+          "M07-T020",
+          "M08-T033",
+          "M08-T034",
+          "T-011",
+          "T-030",
+          "T-045",
+          "T-053"
+        ],
+        "merge_target": null,
+        "new_severity": null
+      },
+      "steps": [
+        {
+          "number": 1,
+          "text": "",
+          "tool_calls": [
+            {
+              "tool": "get_evidence",
+              "input": {
+                "ids": [
+                  "M01-T026",
+                  "M01-T028",
+                  "M03-T022",
+                  "M03-T024",
+                  "M04-T033",
+                  "M04-T034",
+                  "M04-T036",
+                  "I05",
+                  "M07-T018",
+                  "M07-T019",
+                  "M08-T033",
+                  "M08-T034",
+                  "T-011",
+                  "T-030",
+                  "T-045",
+                  "T-053"
+                ]
+              },
+              "output": "<evidence id=\"M01-T026\" type=\"interview\" source=\"01_interview_ananya.txt\" speaker=\"Ananya\">\nCheck back every morning. I wish it would just tell me when something opens up with Dr. Rao.\n</evidence>\n\n<evidence id=\"M01-T028\" type=\"interview\" source=\"01_interview_ananya.txt\" speaker=\"Ananya\">\nYes. Exactly like a waitlist. I'd put my name down for any cancellation in the next two weeks.\n</evidence>\n\n<evidence id=\"M03-T022\" type=\"interview\" source=\"03_interview_deepa.txt\" speaker=\"Deepa\">\nPediatricians are always full. That's the other thing. There's never a gap and nobody tells you when one opens.\n</evidence>\n\n<evidence id=\"M03-T024\" type=\"interview\" source=\"03_interview_deepa.txt\" speaker=\"Deepa\">\nI check the app during lunch, every day. If someone cancels I'm usually too late. I wish there was a list I could sit on.\n</evidence>\n\n<evidence id=\"M04-T033\" type=\"interview\" source=\"04_interview_priya.txt\" speaker=\"Interviewer\">\nDo patients ask about waiting for a cancellation?\n</evidence>\n\n<evidence id=\"M04-T034\" type=\"interview\" source=\"04_interview_priya.txt\" speaker=\"Priya\">\nAll the time. We keep a paper list at the desk, honestly, because there's nothing in the app.\n</evidence>\n\n<evidence id=\"M04-T036\" type=\"interview\" source=\"04_interview_priya.txt\" speaker=\"Priya\">\nA notebook. If someone cancels I ring the next name. It works but it's me, not the system.\n</evidence>\n\n<evidence id=\"I05\" type=\"idea\" source=\"05_idea_waitlist.txt\">\nWhat if a patient could join a waitlist for a fully booked doctor and get a push the moment a slot opens up?\n</evidence>\n\n<evidence id=\"M07-T018\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Maya\">\nWaitlist. This came up in the support review too. Who's heard it?\n</evidence>\n\n<evidence id=\"M07-T019\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Sana\">\nInterviews, tickets, the front desk keeps a paper notebook.\n</evidence>\n\n<evidence id=\"M08-T033\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Meera\">\nWaitlist. We keep hearing 'can I join a list'. Count?\n</evidence>\n\n<evidence id=\"M08-T034\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Karthik\">\nAbout 35 chats this month. And front desk staff say they keep a notebook.\n</evidence>\n\n<evidence id=\"T-011\" type=\"ticket\">\nSubject: Everything is full\nEverything is booked out for the next month. Is there a waitlist or something? I'd happily take a cancellation, I keep refreshing the page every morning like a lunatic.\n</evidence>\n\n<evidence id=\"T-030\" type=\"ticket\">\nSubject: Notify me if someone cancels\njab koi cancel kare toh mujhe notify karo please. I check the app 10 times a day for an earlier slot with Dr. Iyer.\n</evidence>\n\n<evidence id=\"T-045\" type=\"ticket\">\nSubject: waiting list please\nwaiting list option please. every doctor is full until next month\n</evidence>\n\n<evidence id=\"T-053\" type=\"ticket\">\nSubject: No earlier slots\nNo earlier slots ever. Let us join a queue for cancellations or something, I've been waiting for a physio slot since February.\n</evidence>",
+              "output_chars": 3063,
+              "error": false
+            },
+            {
+              "tool": "search_evidence",
+              "input": {
+                "query": "waitlist cancellation notify earlier slot fully booked",
+                "k": 10
+              },
+              "output": "10 best matches, most relevant first (score is 0 to 1, compare within this list):\n\n<evidence id=\"T-030\" type=\"ticket\" score=\"0.70\">\nSubject: Notify me if someone cancels\njab koi cancel kare toh mujhe notify karo please. I check the app 10 times a day for an earlier slot with Dr. Iyer.\n</evidence>\n\n<evidence id=\"T-011\" type=\"ticket\" score=\"0.68\">\nSubject: Everything is full\nEverything is booked out for the next month. Is there a waitlist or something? I'd happily take a cancellation, I keep refreshing the page every morning like a lunatic.\n</evidence>\n\n<evidence id=\"M07-T020\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Dev\" score=\"0.66\">\nTechnically it's simple. Waitlist table, notify on cancel. The tricky part is what 'notify' means and who gets the slot first.\n</evidence>\n\n<evidence id=\"T-053\" type=\"ticket\" score=\"0.65\">\nSubject: No earlier slots\nNo earlier slots ever. Let us join a queue for cancellations or something, I've been waiting for a physio slot since February.\n</evidence>\n\n<evidence id=\"I05\" type=\"idea\" source=\"05_idea_waitlist.txt\" score=\"0.60\">\nWhat if a patient could join a waitlist for a fully booked doctor and get a push the moment a slot opens up?\n</evidence>\n\n<evidence id=\"T-044\" type=\"ticket\" score=\"0.58\">\nSubject: cancel and lost slot\nI called the clinic and they said to cancel and rebook. Cancelled, and by the time I tried to book again someone else had taken my slot. So I now have no appointment at all. What was the point of that??\n</evidence>\n\n<evidence id=\"T-045\" type=\"ticket\" score=\"0.58\">\nSubject: waiting list please\nwaiting list option please. every doctor is full until next month\n</evidence>\n\n<evidence id=\"M03-T024\" type=\"interview\" source=\"03_interview_deepa.txt\" speaker=\"Deepa\" score=\"0.56\">\nI check the app during lunch, every day. If someone cancels I'm usually too late. I wish there was a list I could sit on.\n</evidence>\n\n<evidence id=\"M07-T021\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Maya\" score=\"0.53\">\nParking it for the sprint after next. Sana, scope it.\n</evidence>\n\n<evidence id=\"M01-T028\" type=\"interview\" source=\"01_interview_ananya.txt\" speaker=\"Ananya\" score=\"0.52\">\nYes. Exactly like a waitlist. I'd put my name down for any cancellation in the next two weeks.\n</evidence>",
+              "output_chars": 2291,
+              "error": false
+            }
+          ],
+          "input_tokens": 4021,
+          "output_tokens": 288,
+          "cost_usd": 0.021844,
+          "latency_ms": 3407
+        },
+        {
+          "number": 2,
+          "text": "",
+          "tool_calls": [
+            {
+              "tool": "verdict",
+              "input": {
+                "decision": "keep",
+                "reason": "I read all 16 cited items and each one supports the problem. Patients say they keep refreshing the app and miss cancellations (Ananya, Deepa, and tickets T-011, T-030, T-045 and T-053). The front desk keeps a paper notebook as a workaround (Priya, confirmed in M07), and support counts about 35 chats a month (M08). I searched for counter-evidence and found none, but I did find M07-T020, a product-sync turn agreeing that a waitlist is needed, which I've added. Problem #15 describes the same pain and cites a subset of these items (all 9 of its items are shared), so #15 should be merged into this one, the larger problem. Medium severity fits, since this is a real inconvenience but nobody is blocked.",
+                "evidence_ids": [
+                  "M01-T026",
+                  "M01-T028",
+                  "M03-T022",
+                  "M03-T024",
+                  "M04-T033",
+                  "M04-T034",
+                  "M04-T036",
+                  "I05",
+                  "M07-T018",
+                  "M07-T019",
+                  "M07-T020",
+                  "M08-T033",
+                  "M08-T034",
+                  "T-011",
+                  "T-030",
+                  "T-045",
+                  "T-053"
+                ]
+              },
+              "output": "Verdict recorded.",
+              "output_chars": 17,
+              "error": false
+            }
+          ],
+          "input_tokens": 6496,
+          "output_tokens": 490,
+          "cost_usd": 0.035784,
+          "latency_ms": 5372
+        }
+      ],
+      "error": null,
+      "steps_used": 2,
+      "cost_usd": 0.057628
+    },
+    {
+      "problem_number": 7,
+      "problem_title": "Login OTP codes arrive late or expire, locking patients out",
+      "original_evidence_ids": [
+        "M01-T022",
+        "M01-T024",
+        "M02-T022",
+        "M02-T024",
+        "M03-T032",
+        "M04-T026",
+        "M04-T028",
+        "M08-T008",
+        "M08-T009",
+        "M08-T011",
+        "T-006",
+        "T-017",
+        "T-033",
+        "T-046",
+        "T-059",
+        "T-011",
+        "T-030"
+      ],
+      "outcome": "verdict",
+      "verdict": {
+        "decision": "keep",
+        "reason": "I read all 17 cited items. The OTP problem has support from several kinds of source: patient interviews (Ananya, Walter, Deepa), the front desk (Priya, who logged 23 such calls in five days), a support escalation meeting (140 chats a month, codes taking more than five minutes on wifi calling) and five tickets, including one patient locked out for 24 hours. I removed T-011 and T-030 because they ask for waitlist and cancellation alerts, not login codes. My search also found M08-T010, where the meeting discusses extending the code expiry, so I added it. High severity fits, since patients are being locked out of their appointments.",
+        "evidence_ids": [
+          "M01-T022",
+          "M01-T024",
+          "M02-T022",
+          "M02-T024",
+          "M03-T032",
+          "M04-T026",
+          "M04-T028",
+          "M08-T008",
+          "M08-T009",
+          "M08-T010",
+          "M08-T011",
+          "T-006",
+          "T-017",
+          "T-033",
+          "T-046",
+          "T-059"
+        ],
+        "merge_target": null,
+        "new_severity": null
+      },
+      "steps": [
+        {
+          "number": 1,
+          "text": "",
+          "tool_calls": [
+            {
+              "tool": "get_evidence",
+              "input": {
+                "ids": [
+                  "M01-T022",
+                  "M01-T024",
+                  "M02-T022",
+                  "M02-T024",
+                  "M03-T032",
+                  "M04-T026",
+                  "M04-T028",
+                  "M08-T008",
+                  "M08-T009",
+                  "M08-T011",
+                  "T-006",
+                  "T-017",
+                  "T-033",
+                  "T-046",
+                  "T-059",
+                  "T-011",
+                  "T-030"
+                ]
+              },
+              "output": "<evidence id=\"M01-T022\" type=\"interview\" source=\"01_interview_ananya.txt\" speaker=\"Ananya\">\nThe login is fine on mobile data. On wifi the OTP sometimes takes ten minutes.\n</evidence>\n\n<evidence id=\"M01-T024\" type=\"interview\" source=\"01_interview_ananya.txt\" speaker=\"Ananya\">\nBy the time it comes, it's expired. I've learned to turn wifi off before I log in.\n</evidence>\n\n<evidence id=\"M02-T022\" type=\"interview\" source=\"02_interview_walter.txt\" speaker=\"Walter\">\nThey send a code. Sometimes it takes so long I forget what I was doing.\n</evidence>\n\n<evidence id=\"M02-T024\" type=\"interview\" source=\"02_interview_walter.txt\" speaker=\"Walter\">\nYes, you have to switch to the messages and back, and then the app has logged me out again. I've done that five times in a row.\n</evidence>\n\n<evidence id=\"M03-T032\" type=\"interview\" source=\"03_interview_deepa.txt\" speaker=\"Deepa\">\nI only log in rarely, it remembers me. When I changed phones, the code took forever.\n</evidence>\n\n<evidence id=\"M04-T026\" type=\"interview\" source=\"04_interview_priya.txt\" speaker=\"Priya\">\nConstantly. 'The code didn't come.' I tell them to wait, turn off wifi, try again.\n</evidence>\n\n<evidence id=\"M04-T028\" type=\"interview\" source=\"04_interview_priya.txt\" speaker=\"Priya\">\nI made a tally on a sticky note last week. Twenty-three in five days.\n</evidence>\n\n<evidence id=\"M08-T008\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Meera\">\nSecond, OTP. Support got 140 chats this month about codes.\n</evidence>\n\n<evidence id=\"M08-T009\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Karthik\">\nSame pattern. Codes take more than five minutes on wifi calling and some carriers. Expired before arrival.\n</evidence>\n\n<evidence id=\"M08-T011\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Karthik\">\nPossible, but security wants it at five. We could offer email as a backup.\n</evidence>\n\n<evidence id=\"T-006\" type=\"ticket\">\nSubject: OTP\nOTP nahi aa raha, 10 min se wait kar rahi hu. kya karu\n</evidence>\n\n<evidence id=\"T-017\" type=\"ticket\">\nSubject: login code\nlogin code never arrives. tried 5 times. now it says try again after 24 hours. locked out of my own appointments\n</evidence>\n\n<evidence id=\"T-033\" type=\"ticket\">\nSubject: OTP not coming\nI am not getting the OTP when I am on wifi calling. Switch to mobile data and it comes after 8 minutes, by which time it has expired. This happens EVERY time I log in and I've given up on the app and call the clinic instead.\n</evidence>\n\n<evidence id=\"T-046\" type=\"ticket\">\nSubject: otp otp otp\notp otp otp!!!\n</evidence>\n\n<evidence id=\"T-059\" type=\"ticket\">\nSubject: OTP expired\nOTP arrives after it has expired. Every. Single. Time.\n</evidence>\n\n<evidence id=\"T-011\" type=\"ticket\">\nSubject: Everything is full\nEverything is booked out for the next month. Is there a waitlist or something? I'd happily take a cancellation, I keep refreshing the page every morning like a lunatic.\n</evidence>\n\n<evidence id=\"T-030\" type=\"ticket\">\nSubject: Notify me if someone cancels\njab koi cancel kare toh mujhe notify karo please. I check the app 10 times a day for an earlier slot with Dr. Iyer.\n</evidence>",
+              "output_chars": 3170,
+              "error": false
+            },
+            {
+              "tool": "search_evidence",
+              "input": {
+                "query": "login code SMS late expired locked out",
+                "k": 10
+              },
+              "output": "10 best matches, most relevant first (score is 0 to 1, compare within this list):\n\n<evidence id=\"T-017\" type=\"ticket\" score=\"0.78\">\nSubject: login code\nlogin code never arrives. tried 5 times. now it says try again after 24 hours. locked out of my own appointments\n</evidence>\n\n<evidence id=\"T-059\" type=\"ticket\" score=\"0.75\">\nSubject: OTP expired\nOTP arrives after it has expired. Every. Single. Time.\n</evidence>\n\n<evidence id=\"T-033\" type=\"ticket\" score=\"0.74\">\nSubject: OTP not coming\nI am not getting the OTP when I am on wifi calling. Switch to mobile data and it comes after 8 minutes, by which time it has expired. This happens EVERY time I log in and I've given up on the app and call the clinic instead.\n</evidence>\n\n<evidence id=\"M01-T024\" type=\"interview\" source=\"01_interview_ananya.txt\" speaker=\"Ananya\" score=\"0.61\">\nBy the time it comes, it's expired. I've learned to turn wifi off before I log in.\n</evidence>\n\n<evidence id=\"M08-T009\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Karthik\" score=\"0.60\">\nSame pattern. Codes take more than five minutes on wifi calling and some carriers. Expired before arrival.\n</evidence>\n\n<evidence id=\"M04-T026\" type=\"interview\" source=\"04_interview_priya.txt\" speaker=\"Priya\" score=\"0.58\">\nConstantly. 'The code didn't come.' I tell them to wait, turn off wifi, try again.\n</evidence>\n\n<evidence id=\"M08-T010\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Meera\" score=\"0.56\">\nCan we extend the expiry?\n</evidence>\n\n<evidence id=\"M02-T024\" type=\"interview\" source=\"02_interview_walter.txt\" speaker=\"Walter\" score=\"0.56\">\nYes, you have to switch to the messages and back, and then the app has logged me out again. I've done that five times in a row.\n</evidence>\n\n<evidence id=\"M08-T011\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Karthik\" score=\"0.52\">\nPossible, but security wants it at five. We could offer email as a backup.\n</evidence>\n\n<evidence id=\"M02-T022\" type=\"interview\" source=\"02_interview_walter.txt\" speaker=\"Walter\" score=\"0.52\">\nThey send a code. Sometimes it takes so long I forget what I was doing.\n</evidence>",
+              "output_chars": 2154,
+              "error": false
+            }
+          ],
+          "input_tokens": 4014,
+          "output_tokens": 216,
+          "cost_usd": 0.020376,
+          "latency_ms": 2820
+        },
+        {
+          "number": 2,
+          "text": "",
+          "tool_calls": [
+            {
+              "tool": "verdict",
+              "input": {
+                "decision": "keep",
+                "reason": "I read all 17 cited items. The OTP problem has support from several kinds of source: patient interviews (Ananya, Walter, Deepa), the front desk (Priya, who logged 23 such calls in five days), a support escalation meeting (140 chats a month, codes taking more than five minutes on wifi calling) and five tickets, including one patient locked out for 24 hours. I removed T-011 and T-030 because they ask for waitlist and cancellation alerts, not login codes. My search also found M08-T010, where the meeting discusses extending the code expiry, so I added it. High severity fits, since patients are being locked out of their appointments.",
+                "evidence_ids": [
+                  "M01-T022",
+                  "M01-T024",
+                  "M02-T022",
+                  "M02-T024",
+                  "M03-T032",
+                  "M04-T026",
+                  "M04-T028",
+                  "M08-T008",
+                  "M08-T009",
+                  "M08-T010",
+                  "M08-T011",
+                  "T-006",
+                  "T-017",
+                  "T-033",
+                  "T-046",
+                  "T-059"
+                ]
+              },
+              "output": "Verdict recorded.",
+              "output_chars": 17,
+              "error": false
+            }
+          ],
+          "input_tokens": 6438,
+          "output_tokens": 468,
+          "cost_usd": 0.035112,
+          "latency_ms": 5183
+        }
+      ],
+      "error": null,
+      "steps_used": 2,
+      "cost_usd": 0.055488
+    },
+    {
+      "problem_number": 8,
+      "problem_title": "Parents can't manage their children's appointments from their own login",
+      "original_evidence_ids": [
+        "M03-T004",
+        "M03-T006",
+        "M03-T008",
+        "M03-T010",
+        "M03-T012",
+        "M03-T014",
+        "M03-T016",
+        "M03-T040",
+        "M04-T020",
+        "M04-T022",
+        "M07-T012",
+        "M07-T013",
+        "M07-T014",
+        "M08-T030"
+      ],
+      "outcome": "verdict",
+      "verdict": {
+        "decision": "merge_with",
+        "reason": "I read all 14 cited items. They are real and come from several sources: Deepa's interview, Priya at the front desk, the product sync and the support escalation meeting. All of them describe one pain: one account per phone number means parents book children under their own record, and the clinic then opens the wrong chart. Every one of these 14 items is also cited by #1, which has 25 items. A search found more items on the same pain (D09-P003 and M04-T024), so this is #1's pain under a different title, and it should be merged into the larger #1.",
+        "evidence_ids": [
+          "M03-T004",
+          "M03-T006",
+          "M03-T008",
+          "M03-T010",
+          "M03-T012",
+          "M03-T014",
+          "M03-T016",
+          "M03-T040",
+          "M04-T020",
+          "M04-T022",
+          "M07-T012",
+          "M07-T013",
+          "M07-T014",
+          "M08-T030",
+          "D09-P003"
+        ],
+        "merge_target": 1,
+        "new_severity": null
+      },
+      "steps": [
+        {
+          "number": 1,
+          "text": "",
+          "tool_calls": [
+            {
+              "tool": "get_evidence",
+              "input": {
+                "ids": [
+                  "M03-T004",
+                  "M03-T006",
+                  "M03-T008",
+                  "M03-T010",
+                  "M03-T012",
+                  "M03-T014",
+                  "M03-T016",
+                  "M03-T040",
+                  "M04-T020",
+                  "M04-T022",
+                  "M07-T012",
+                  "M07-T013",
+                  "M07-T014",
+                  "M08-T030"
+                ]
+              },
+              "output": "<evidence id=\"M03-T004\" type=\"interview\" source=\"03_interview_deepa.txt\" speaker=\"Deepa\">\nBadly. There's one account per phone number and it's treated as one person.\n</evidence>\n\n<evidence id=\"M03-T006\" type=\"interview\" source=\"03_interview_deepa.txt\" speaker=\"Deepa\">\nI have to put his name into a notes box. The booking itself says Deepa Nair, my date of birth.\n</evidence>\n\n<evidence id=\"M03-T008\" type=\"interview\" source=\"03_interview_deepa.txt\" speaker=\"Deepa\">\nThey call out Deepa. I stand up, then I say no, it's for Arjun. They've pulled up my records instead of his.\n</evidence>\n\n<evidence id=\"M03-T010\" type=\"interview\" source=\"03_interview_deepa.txt\" speaker=\"Deepa\">\nMaybe every third visit. Once the doctor started to prescribe for me, not him.\n</evidence>\n\n<evidence id=\"M03-T012\" type=\"interview\" source=\"03_interview_deepa.txt\" speaker=\"Deepa\">\nIt's the records that worry me. Wrong history in front of a doctor, that's not a small thing.\n</evidence>\n\n<evidence id=\"M03-T014\" type=\"interview\" source=\"03_interview_deepa.txt\" speaker=\"Deepa\">\nThe kids don't have phone numbers. And my mother-in-law doesn't use a phone. I'm using mine for all of them.\n</evidence>\n\n<evidence id=\"M03-T016\" type=\"interview\" source=\"03_interview_deepa.txt\" speaker=\"Deepa\">\nOne login, and a list of people under it. Pick who the visit is for. Like a streaming app with profiles.\n</evidence>\n\n<evidence id=\"M03-T040\" type=\"interview\" source=\"03_interview_deepa.txt\" speaker=\"Deepa\">\nLet me add my family. Everything else I can live with.\n</evidence>\n\n<evidence id=\"M04-T020\" type=\"interview\" source=\"04_interview_priya.txt\" speaker=\"Priya\">\nA lot of mums. They book a child and the record says mum. I catch it about half the time.\n</evidence>\n\n<evidence id=\"M04-T022\" type=\"interview\" source=\"04_interview_priya.txt\" speaker=\"Priya\">\nWrong chart gets opened. We've had two near-misses with allergies.\n</evidence>\n\n<evidence id=\"M07-T012\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Sana\">\nRequirements doc is drafted. The problem statement is simple: one phone number equals one person today, and parents book for kids by typing the name in a notes box.\n</evidence>\n\n<evidence id=\"M07-T013\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Maya\">\nAnd that causes the wrong-record thing.\n</evidence>\n\n<evidence id=\"M07-T014\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Sana\">\nYes. Reception opens the parent's chart instead of the child's. We have two near-misses logged.\n</evidence>\n\n<evidence id=\"M08-T030\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Meera\">\nNext, parents booking for kids. We had two chart mix-ups reach the clinic's complaints desk.\n</evidence>",
+              "output_chars": 2736,
+              "error": false
+            },
+            {
+              "tool": "search_evidence",
+              "input": {
+                "query": "family member booking wrong patient chart",
+                "k": 8
+              },
+              "output": "8 best matches, most relevant first (score is 0 to 1, compare within this list):\n\n<evidence id=\"M04-T022\" type=\"interview\" source=\"04_interview_priya.txt\" speaker=\"Priya\" score=\"0.85\">\nWrong chart gets opened. We've had two near-misses with allergies.\n</evidence>\n\n<evidence id=\"D09-P003\" type=\"requirement\" source=\"09_requirements_family_accounts.md\" score=\"0.82\">\nAt the clinic this means the front desk opens the wrong chart. Two near-misses involving allergies have been logged.\n</evidence>\n\n<evidence id=\"M03-T008\" type=\"interview\" source=\"03_interview_deepa.txt\" speaker=\"Deepa\" score=\"0.76\">\nThey call out Deepa. I stand up, then I say no, it's for Arjun. They've pulled up my records instead of his.\n</evidence>\n\n<evidence id=\"M03-T012\" type=\"interview\" source=\"03_interview_deepa.txt\" speaker=\"Deepa\" score=\"0.74\">\nIt's the records that worry me. Wrong history in front of a doctor, that's not a small thing.\n</evidence>\n\n<evidence id=\"M03-T010\" type=\"interview\" source=\"03_interview_deepa.txt\" speaker=\"Deepa\" score=\"0.71\">\nMaybe every third visit. Once the doctor started to prescribe for me, not him.\n</evidence>\n\n<evidence id=\"M07-T014\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Sana\" score=\"0.70\">\nYes. Reception opens the parent's chart instead of the child's. We have two near-misses logged.\n</evidence>\n\n<evidence id=\"M04-T020\" type=\"interview\" source=\"04_interview_priya.txt\" speaker=\"Priya\" score=\"0.70\">\nA lot of mums. They book a child and the record says mum. I catch it about half the time.\n</evidence>\n\n<evidence id=\"M04-T024\" type=\"interview\" source=\"04_interview_priya.txt\" speaker=\"Priya\" score=\"0.70\">\nIt is. I've told the manager more than once.\n</evidence>",
+              "output_chars": 1707,
+              "error": false
+            }
+          ],
+          "input_tokens": 3956,
+          "output_tokens": 258,
+          "cost_usd": 0.020984,
+          "latency_ms": 3375
+        },
+        {
+          "number": 2,
+          "text": "",
+          "tool_calls": [
+            {
+              "tool": "verdict",
+              "input": {
+                "decision": "merge_with",
+                "reason": "I read all 14 cited items. They are real and come from several sources: Deepa's interview, Priya at the front desk, the product sync and the support escalation meeting. All of them describe one pain: one account per phone number means parents book children under their own record, and the clinic then opens the wrong chart. Every one of these 14 items is also cited by #1, which has 25 items. A search found more items on the same pain (D09-P003 and M04-T024), so this is #1's pain under a different title, and it should be merged into the larger #1.",
+                "evidence_ids": [
+                  "M03-T004",
+                  "M03-T006",
+                  "M03-T008",
+                  "M03-T010",
+                  "M03-T012",
+                  "M03-T014",
+                  "M03-T016",
+                  "M03-T040",
+                  "M04-T020",
+                  "M04-T022",
+                  "M07-T012",
+                  "M07-T013",
+                  "M07-T014",
+                  "M08-T030",
+                  "D09-P003"
+                ],
+                "merge_target": 1
+              },
+              "output": "Verdict recorded.",
+              "output_chars": 17,
+              "error": false
+            }
+          ],
+          "input_tokens": 6063,
+          "output_tokens": 415,
+          "cost_usd": 0.032552,
+          "latency_ms": 4895
+        }
+      ],
+      "error": null,
+      "steps_used": 2,
+      "cost_usd": 0.053536
+    },
+    {
+      "problem_number": 9,
+      "problem_title": "App text is too small and pale, ignoring system font size",
+      "original_evidence_ids": [
+        "M02-T008",
+        "M02-T010",
+        "M02-T012",
+        "M02-T014",
+        "M02-T016",
+        "M02-T032",
+        "M02-T034",
+        "M02-T044",
+        "M04-T016",
+        "M04-T018",
+        "T-031",
+        "T-010"
+      ],
+      "outcome": "verdict",
+      "verdict": {
+        "decision": "keep",
+        "reason": "I read all the cited items. Walter's interview (M02-T008 to T044) shows he can't read the text because the app ignores his phone's text-size setting and uses light grey text. He tapped the wrong calendar day, missed his appointment, and asks front-desk staff to read the screen for him. Priya, a front-desk staff member, backs this up from her side in M04-T016 and T018: she sees the same pattern across patients and gives a separate wrong-date booking. I removed T-031 (the app is slow on an old phone) and T-010 (it crashes in landscape) because neither is about text size or contrast. My search for small or unreadable text found no other sources and nothing against the problem. Two independent sources and real missed appointments make medium the right severity.",
+        "evidence_ids": [
+          "M02-T008",
+          "M02-T010",
+          "M02-T012",
+          "M02-T014",
+          "M02-T016",
+          "M02-T032",
+          "M02-T034",
+          "M02-T044",
+          "M04-T016",
+          "M04-T018"
+        ],
+        "merge_target": null,
+        "new_severity": null
+      },
+      "steps": [
+        {
+          "number": 1,
+          "text": "",
+          "tool_calls": [
+            {
+              "tool": "get_evidence",
+              "input": {
+                "ids": [
+                  "M02-T008",
+                  "M02-T010",
+                  "M02-T012",
+                  "M02-T014",
+                  "M02-T016",
+                  "M02-T032",
+                  "M02-T034",
+                  "M02-T044",
+                  "M04-T016",
+                  "M04-T018",
+                  "T-031",
+                  "T-010"
+                ]
+              },
+              "output": "<evidence id=\"M02-T008\" type=\"interview\" source=\"02_interview_walter.txt\" speaker=\"Walter\">\nThe writing is tiny. I've got a big phone already and I turn the text size up in the settings, and the app ignores it.\n</evidence>\n\n<evidence id=\"M02-T010\" type=\"interview\" source=\"02_interview_walter.txt\" speaker=\"Walter\">\nSmall and grey. Light grey on white. I hold it up to the window to see the times.\n</evidence>\n\n<evidence id=\"M02-T012\" type=\"interview\" source=\"02_interview_walter.txt\" speaker=\"Walter\">\nThe calendar. The little numbers for the days. I pressed the wrong day twice and booked myself for the 18th instead of the 13th.\n</evidence>\n\n<evidence id=\"M02-T014\" type=\"interview\" source=\"02_interview_walter.txt\" speaker=\"Walter\">\nI didn't notice until the clinic called to ask where I was. I felt very foolish.\n</evidence>\n\n<evidence id=\"M02-T016\" type=\"interview\" source=\"02_interview_walter.txt\" speaker=\"Walter\">\nMy granddaughter, when she visits. Otherwise I ask the girl at the front desk to read the screen.\n</evidence>\n\n<evidence id=\"M02-T032\" type=\"interview\" source=\"02_interview_walter.txt\" speaker=\"Walter\">\nFine, but again, I can't read the small print.\n</evidence>\n\n<evidence id=\"M02-T034\" type=\"interview\" source=\"02_interview_walter.txt\" speaker=\"Walter\">\nA bigger font and darker writing. That's it. That's all I want.\n</evidence>\n\n<evidence id=\"M02-T044\" type=\"interview\" source=\"02_interview_walter.txt\" speaker=\"Walter\">\nTell them to make the writing bigger. Please.\n</evidence>\n\n<evidence id=\"M04-T016\" type=\"interview\" source=\"04_interview_priya.txt\" speaker=\"Priya\">\nOh, they're the ones who can't read the screen. They come to the desk holding their phone out to me. Can I read this for you, they ask.\n</evidence>\n\n<evidence id=\"M04-T018\" type=\"interview\" source=\"04_interview_priya.txt\" speaker=\"Priya\">\nEverything is small and pale. One gentleman picked the wrong date on the calendar and showed up on a Thursday for a Tuesday booking. It's the font size.\n</evidence>\n\n<evidence id=\"T-031\" type=\"ticket\">\nSubject: slow\napp is very slow on my old phone, takes a minute to open\n</evidence>\n\n<evidence id=\"T-010\" type=\"ticket\">\nSubject: app crashes\nApp crashes every time I rotate my phone to landscape. Pixel 7.\n</evidence>",
+              "output_chars": 2253,
+              "error": false
+            },
+            {
+              "tool": "search_evidence",
+              "input": {
+                "query": "text too small, can't read, font size",
+                "k": 8
+              },
+              "output": "8 best matches, most relevant first (score is 0 to 1, compare within this list):\n\n<evidence id=\"M04-T018\" type=\"interview\" source=\"04_interview_priya.txt\" speaker=\"Priya\" score=\"0.86\">\nEverything is small and pale. One gentleman picked the wrong date on the calendar and showed up on a Thursday for a Tuesday booking. It's the font size.\n</evidence>\n\n<evidence id=\"M02-T008\" type=\"interview\" source=\"02_interview_walter.txt\" speaker=\"Walter\" score=\"0.84\">\nThe writing is tiny. I've got a big phone already and I turn the text size up in the settings, and the app ignores it.\n</evidence>\n\n<evidence id=\"M02-T034\" type=\"interview\" source=\"02_interview_walter.txt\" speaker=\"Walter\" score=\"0.82\">\nA bigger font and darker writing. That's it. That's all I want.\n</evidence>\n\n<evidence id=\"M02-T032\" type=\"interview\" source=\"02_interview_walter.txt\" speaker=\"Walter\" score=\"0.81\">\nFine, but again, I can't read the small print.\n</evidence>\n\n<evidence id=\"M02-T044\" type=\"interview\" source=\"02_interview_walter.txt\" speaker=\"Walter\" score=\"0.79\">\nTell them to make the writing bigger. Please.\n</evidence>\n\n<evidence id=\"M02-T010\" type=\"interview\" source=\"02_interview_walter.txt\" speaker=\"Walter\" score=\"0.75\">\nSmall and grey. Light grey on white. I hold it up to the window to see the times.\n</evidence>\n\n<evidence id=\"M02-T036\" type=\"interview\" source=\"02_interview_walter.txt\" speaker=\"Walter\" score=\"0.65\">\nTo look at the test results. They come as a PDF and that I can zoom.\n</evidence>\n\n<evidence id=\"M02-T012\" type=\"interview\" source=\"02_interview_walter.txt\" speaker=\"Walter\" score=\"0.62\">\nThe calendar. The little numbers for the days. I pressed the wrong day twice and booked myself for the 18th instead of the 13th.\n</evidence>",
+              "output_chars": 1731,
+              "error": false
+            }
+          ],
+          "input_tokens": 3980,
+          "output_tokens": 195,
+          "cost_usd": 0.01982,
+          "latency_ms": 2389
+        },
+        {
+          "number": 2,
+          "text": "",
+          "tool_calls": [
+            {
+              "tool": "verdict",
+              "input": {
+                "decision": "keep",
+                "reason": "I read all the cited items. Walter's interview (M02-T008 to T044) shows he can't read the text because the app ignores his phone's text-size setting and uses light grey text. He tapped the wrong calendar day, missed his appointment, and asks front-desk staff to read the screen for him. Priya, a front-desk staff member, backs this up from her side in M04-T016 and T018: she sees the same pattern across patients and gives a separate wrong-date booking. I removed T-031 (the app is slow on an old phone) and T-010 (it crashes in landscape) because neither is about text size or contrast. My search for small or unreadable text found no other sources and nothing against the problem. Two independent sources and real missed appointments make medium the right severity.",
+                "evidence_ids": [
+                  "M02-T008",
+                  "M02-T010",
+                  "M02-T012",
+                  "M02-T014",
+                  "M02-T016",
+                  "M02-T032",
+                  "M02-T034",
+                  "M02-T044",
+                  "M04-T016",
+                  "M04-T018"
+                ]
+              },
+              "output": "Verdict recorded.",
+              "output_chars": 17,
+              "error": false
+            }
+          ],
+          "input_tokens": 5814,
+          "output_tokens": 477,
+          "cost_usd": 0.032796,
+          "latency_ms": 6489
+        }
+      ],
+      "error": null,
+      "steps_used": 2,
+      "cost_usd": 0.052616
+    },
+    {
+      "problem_number": 10,
+      "problem_title": "Patients charged twice for a single payment",
+      "original_evidence_ids": [
+        "T-002",
+        "T-022",
+        "T-037",
+        "T-049"
+      ],
+      "outcome": "verdict",
+      "verdict": {
+        "decision": "keep",
+        "reason": "I read all four cited tickets (T-002, T-022, T-037, T-049). They come from four different patients, and each one reports being charged twice for a single copay or appointment. T-022 explains how it happens: the payment page got stuck, so the patient pressed Pay again. T-049 says it has now happened twice. My search found no evidence against the problem and no other uncited reports of duplicate charges. The double-booking items (M07-T038, M04-T008) are about bookings, not payments. #11 shares one item, but it is about slow refunds after a cancellation, which is a different pain from being charged twice. I'm keeping the severity at high because patients lose real money and have to chase their bank or support to get it back.",
+        "evidence_ids": [
+          "T-002",
+          "T-022",
+          "T-037",
+          "T-049"
+        ],
+        "merge_target": null,
+        "new_severity": null
+      },
+      "steps": [
+        {
+          "number": 1,
+          "text": "",
+          "tool_calls": [
+            {
+              "tool": "get_evidence",
+              "input": {
+                "ids": [
+                  "T-002",
+                  "T-022",
+                  "T-037",
+                  "T-049"
+                ]
+              },
+              "output": "<evidence id=\"T-002\" type=\"ticket\">\nSubject: Charged twice\ncharged twice for the same copay. please fix\n</evidence>\n\n<evidence id=\"T-022\" type=\"ticket\">\nSubject: Payment page\nPayment page was stuck on a spinner so I pressed Pay again. Now I've been billed twice, two pending charges on my statement. Do I have to call my bank or can you reverse one?\n</evidence>\n\n<evidence id=\"T-037\" type=\"ticket\">\nSubject: paisa kat gaya\npaisa kat gaya do baar, ek hi appointment ke liye. refund kab milega? bank wale bol rahe hain merchant se baat karo\n</evidence>\n\n<evidence id=\"T-049\" type=\"ticket\">\nSubject: Billed twice again\nCharged twice AGAIN. Second time in two months. I've attached both bank messages. I want one refunded and I want to know why this keeps happening.\n</evidence>",
+              "output_chars": 774,
+              "error": false
+            },
+            {
+              "tool": "search_evidence",
+              "input": {
+                "query": "charged twice duplicate payment",
+                "k": 10
+              },
+              "output": "10 best matches, most relevant first (score is 0 to 1, compare within this list):\n\n<evidence id=\"T-049\" type=\"ticket\" score=\"0.85\">\nSubject: Billed twice again\nCharged twice AGAIN. Second time in two months. I've attached both bank messages. I want one refunded and I want to know why this keeps happening.\n</evidence>\n\n<evidence id=\"T-002\" type=\"ticket\" score=\"0.82\">\nSubject: Charged twice\ncharged twice for the same copay. please fix\n</evidence>\n\n<evidence id=\"T-022\" type=\"ticket\" score=\"0.79\">\nSubject: Payment page\nPayment page was stuck on a spinner so I pressed Pay again. Now I've been billed twice, two pending charges on my statement. Do I have to call my bank or can you reverse one?\n</evidence>\n\n<evidence id=\"T-037\" type=\"ticket\" score=\"0.74\">\nSubject: paisa kat gaya\npaisa kat gaya do baar, ek hi appointment ke liye. refund kab milega? bank wale bol rahe hain merchant se baat karo\n</evidence>\n\n<evidence id=\"T-028\" type=\"ticket\" score=\"0.46\">\nSubject: Wheres my refund\nwheres my refund\n</evidence>\n\n<evidence id=\"M07-T037\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Maya\" score=\"0.41\">\nAnd the booking errors?\n</evidence>\n\n<evidence id=\"M07-T038\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Dev\" score=\"0.41\">\nDifferent issue. Two people tap the same slot at once, we don't lock it, the second gets an error, and sometimes the first is saved twice.\n</evidence>\n\n<evidence id=\"M04-T008\" type=\"interview\" source=\"04_interview_priya.txt\" speaker=\"Priya\" score=\"0.41\">\nIt's the same thing. They tapped confirm, got an error, tried again, and one of the tries went through twice, or not at all. And I have two bookings for one patient at the same time.\n</evidence>\n\n<evidence id=\"M07-T040\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Dev\" score=\"0.41\">\nIt is. I'll write that up as a bug, separate from reminders.\n</evidence>\n\n<evidence id=\"M07-T039\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Maya\" score=\"0.41\">\nSupport says it's causing double bookings.\n</evidence>",
+              "output_chars": 2058,
+              "error": false
+            }
+          ],
+          "input_tokens": 3874,
+          "output_tokens": 143,
+          "cost_usd": 0.018356,
+          "latency_ms": 2399
+        },
+        {
+          "number": 2,
+          "text": "",
+          "tool_calls": [
+            {
+              "tool": "verdict",
+              "input": {
+                "decision": "keep",
+                "reason": "I read all four cited tickets (T-002, T-022, T-037, T-049). They come from four different patients, and each one reports being charged twice for a single copay or appointment. T-022 explains how it happens: the payment page got stuck, so the patient pressed Pay again. T-049 says it has now happened twice. My search found no evidence against the problem and no other uncited reports of duplicate charges. The double-booking items (M07-T038, M04-T008) are about bookings, not payments. #11 shares one item, but it is about slow refunds after a cancellation, which is a different pain from being charged twice. I'm keeping the severity at high because patients lose real money and have to chase their bank or support to get it back.",
+                "evidence_ids": [
+                  "T-002",
+                  "T-022",
+                  "T-037",
+                  "T-049"
+                ]
+              },
+              "output": "Verdict recorded.",
+              "output_chars": 17,
+              "error": false
+            }
+          ],
+          "input_tokens": 5219,
+          "output_tokens": 396,
+          "cost_usd": 0.028796,
+          "latency_ms": 4841
+        }
+      ],
+      "error": null,
+      "steps_used": 2,
+      "cost_usd": 0.047152
+    },
+    {
+      "problem_number": 11,
+      "problem_title": "Refunds after cancellation take weeks with no status or answer",
+      "original_evidence_ids": [
+        "T-012",
+        "T-028",
+        "T-058",
+        "T-037"
+      ],
+      "outcome": "verdict",
+      "verdict": {
+        "decision": "keep",
+        "reason": "I read all four cited tickets. T-012 and T-058 clearly show refunds after cancellation stuck for weeks, one showing 'processing' for 18 days and one getting no reply from support. T-028 is a short refund chase that fits the same pattern. I removed T-037 because it is about a double charge, which belongs to problem #10, not a refund after cancellation. A search on refunds after cancellation turned up no other sources. Three tickets about money held back for weeks with no answer still support high severity.",
+        "evidence_ids": [
+          "T-012",
+          "T-058",
+          "T-028"
+        ],
+        "merge_target": null,
+        "new_severity": null
+      },
+      "steps": [
+        {
+          "number": 1,
+          "text": "",
+          "tool_calls": [
+            {
+              "tool": "get_evidence",
+              "input": {
+                "ids": [
+                  "T-012",
+                  "T-028",
+                  "T-058",
+                  "T-037"
+                ]
+              },
+              "output": "<evidence id=\"T-012\" type=\"ticket\">\nSubject: refund\nCancelled my appointment on the 3rd, refund still not received after 3 weeks. Bank says nothing came. Ticket number? Nobody answers\n</evidence>\n\n<evidence id=\"T-028\" type=\"ticket\">\nSubject: Wheres my refund\nwheres my refund\n</evidence>\n\n<evidence id=\"T-058\" type=\"ticket\">\nSubject: Refund after cancellation\nRefund after cancelling is taking forever. The app says 'processing' for 18 days. Mera paisa wapas karo\n</evidence>\n\n<evidence id=\"T-037\" type=\"ticket\">\nSubject: paisa kat gaya\npaisa kat gaya do baar, ek hi appointment ke liye. refund kab milega? bank wale bol rahe hain merchant se baat karo\n</evidence>",
+              "output_chars": 664,
+              "error": false
+            },
+            {
+              "tool": "search_evidence",
+              "input": {
+                "query": "refund processing after cancellation",
+                "k": 10
+              },
+              "output": "10 best matches, most relevant first (score is 0 to 1, compare within this list):\n\n<evidence id=\"T-058\" type=\"ticket\" score=\"0.90\">\nSubject: Refund after cancellation\nRefund after cancelling is taking forever. The app says 'processing' for 18 days. Mera paisa wapas karo\n</evidence>\n\n<evidence id=\"T-012\" type=\"ticket\" score=\"0.74\">\nSubject: refund\nCancelled my appointment on the 3rd, refund still not received after 3 weeks. Bank says nothing came. Ticket number? Nobody answers\n</evidence>\n\n<evidence id=\"T-028\" type=\"ticket\" score=\"0.65\">\nSubject: Wheres my refund\nwheres my refund\n</evidence>\n\n<evidence id=\"T-037\" type=\"ticket\" score=\"0.51\">\nSubject: paisa kat gaya\npaisa kat gaya do baar, ek hi appointment ke liye. refund kab milega? bank wale bol rahe hain merchant se baat karo\n</evidence>\n\n<evidence id=\"T-044\" type=\"ticket\" score=\"0.43\">\nSubject: cancel and lost slot\nI called the clinic and they said to cancel and rebook. Cancelled, and by the time I tried to book again someone else had taken my slot. So I now have no appointment at all. What was the point of that??\n</evidence>\n\n<evidence id=\"M04-T012\" type=\"interview\" source=\"04_interview_priya.txt\" speaker=\"Priya\" score=\"0.40\">\nI move it for them in the admin screen. It takes me two minutes, but it's the fifth time today.\n</evidence>\n\n<evidence id=\"M07-T036\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Dev\" score=\"0.38\">\nIt's a slot-hold problem. The cancel frees the slot immediately and anyone can grab it.\n</evidence>\n\n<evidence id=\"M07-T020\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Dev\" score=\"0.37\">\nTechnically it's simple. Waitlist table, notify on cancel. The tricky part is what 'notify' means and who gets the slot first.\n</evidence>\n\n<evidence id=\"M04-T010\" type=\"interview\" source=\"04_interview_priya.txt\" speaker=\"Priya\" score=\"0.36\">\nThat's my other pain. People can't reschedule in the app. They cancel and try to rebook, and then call me crying because the slot has gone.\n</evidence>\n\n<evidence id=\"M04-T036\" type=\"interview\" source=\"04_interview_priya.txt\" speaker=\"Priya\" score=\"0.36\">\nA notebook. If someone cancels I ring the next name. It works but it's me, not the system.\n</evidence>",
+              "output_chars": 2222,
+              "error": false
+            }
+          ],
+          "input_tokens": 3867,
+          "output_tokens": 142,
+          "cost_usd": 0.018308,
+          "latency_ms": 1875
+        },
+        {
+          "number": 2,
+          "text": "",
+          "tool_calls": [
+            {
+              "tool": "verdict",
+              "input": {
+                "decision": "keep",
+                "reason": "I read all four cited tickets. T-012 and T-058 clearly show refunds after cancellation stuck for weeks, one showing 'processing' for 18 days and one getting no reply from support. T-028 is a short refund chase that fits the same pattern. I removed T-037 because it is about a double charge, which belongs to problem #10, not a refund after cancellation. A search on refunds after cancellation turned up no other sources. Three tickets about money held back for weeks with no answer still support high severity.",
+                "evidence_ids": [
+                  "T-012",
+                  "T-058",
+                  "T-028"
+                ]
+              },
+              "output": "Verdict recorded.",
+              "output_chars": 17,
+              "error": false
+            }
+          ],
+          "input_tokens": 5256,
+          "output_tokens": 337,
+          "cost_usd": 0.027764,
+          "latency_ms": 3933
+        }
+      ],
+      "error": null,
+      "steps_used": 2,
+      "cost_usd": 0.046072
+    },
+    {
+      "problem_number": 12,
+      "problem_title": "Clinic managers can't print a weekly schedule from the portal",
+      "original_evidence_ids": [
+        "M08-T020",
+        "M08-T022",
+        "M08-T024",
+        "M08-T026"
+      ],
+      "outcome": "verdict",
+      "verdict": {
+        "decision": "drop",
+        "reason": "I read all four cited items (M08-T020, T022, T024, T026). They are all Dilip in one meeting, passing on what a single Eastside clinic manager asked for. He says outright \"only hers\" and \"It's not a patient thing. It's her.\" Two searches for printable or exported schedules found nothing from any other person or file. The rest of the meeting works against the problem: Meera says \"It's one clinic\" (M08-T029) and logs it as a feature request with one requester (M08-T027), so this is one loud voice with no corroboration.",
+        "evidence_ids": [],
+        "merge_target": null,
+        "new_severity": null
+      },
+      "steps": [
+        {
+          "number": 1,
+          "text": "",
+          "tool_calls": [
+            {
+              "tool": "get_evidence",
+              "input": {
+                "ids": [
+                  "M08-T020",
+                  "M08-T022",
+                  "M08-T024",
+                  "M08-T026"
+                ]
+              },
+              "output": "<evidence id=\"M08-T020\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Dilip\">\nI've brought up the weekly schedule export about six times. I'm annoyed. Our clinic manager at the Eastside branch can't get a printable weekly schedule out of the portal.\n</evidence>\n\n<evidence id=\"M08-T022\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Dilip\">\nWell, only hers. But she emails me every Monday. Very upset. Calls it unacceptable.\n</evidence>\n\n<evidence id=\"M08-T024\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Dilip\">\nShe says screenshots are unprofessional. She also wants it in landscape and with her logo.\n</evidence>\n\n<evidence id=\"M08-T026\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Dilip\">\nIt's not a patient thing. It's her.\n</evidence>",
+              "output_chars": 837,
+              "error": false
+            },
+            {
+              "tool": "search_evidence",
+              "input": {
+                "query": "print weekly schedule export",
+                "k": 8
+              },
+              "output": "8 best matches, most relevant first (score is 0 to 1, compare within this list):\n\n<evidence id=\"M08-T020\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Dilip\" score=\"0.76\">\nI've brought up the weekly schedule export about six times. I'm annoyed. Our clinic manager at the Eastside branch can't get a printable weekly schedule out of the portal.\n</evidence>\n\n<evidence id=\"M08-T029\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Meera\" score=\"0.72\">\nThen she escalates. It's one clinic.\n</evidence>\n\n<evidence id=\"M08-T023\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Karthik\" score=\"0.66\">\nCan she screenshot it?\n</evidence>\n\n<evidence id=\"M08-T021\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Meera\" score=\"0.65\">\nHow many clinics have asked?\n</evidence>\n\n<evidence id=\"M08-T024\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Dilip\" score=\"0.61\">\nShe says screenshots are unprofessional. She also wants it in landscape and with her logo.\n</evidence>\n\n<evidence id=\"M08-T019\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Meera\" score=\"0.57\">\nOkay. Fifth is the one Dilip is angry about.\n</evidence>\n\n<evidence id=\"M08-T027\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Meera\" score=\"0.56\">\nI'll log it as a feature request with one requester. We can't prioritise that over reliability.\n</evidence>\n\n<evidence id=\"M08-T028\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Dilip\" score=\"0.54\">\nShe'll escalate to the director.\n</evidence>",
+              "output_chars": 1624,
+              "error": false
+            }
+          ],
+          "input_tokens": 3873,
+          "output_tokens": 149,
+          "cost_usd": 0.018472,
+          "latency_ms": 2279
+        },
+        {
+          "number": 2,
+          "text": "",
+          "tool_calls": [
+            {
+              "tool": "search_evidence",
+              "input": {
+                "query": "clinic manager printable schedule screenshot week view",
+                "k": 8
+              },
+              "output": "8 best matches, most relevant first (score is 0 to 1, compare within this list):\n\n<evidence id=\"M08-T023\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Karthik\" score=\"0.81\">\nCan she screenshot it?\n</evidence>\n\n<evidence id=\"M08-T024\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Dilip\" score=\"0.72\">\nShe says screenshots are unprofessional. She also wants it in landscape and with her logo.\n</evidence>\n\n<evidence id=\"M08-T020\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Dilip\" score=\"0.70\">\nI've brought up the weekly schedule export about six times. I'm annoyed. Our clinic manager at the Eastside branch can't get a printable weekly schedule out of the portal.\n</evidence>\n\n<evidence id=\"M08-T029\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Meera\" score=\"0.68\">\nThen she escalates. It's one clinic.\n</evidence>\n\n<evidence id=\"M08-T021\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Meera\" score=\"0.58\">\nHow many clinics have asked?\n</evidence>\n\n<evidence id=\"M08-T027\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Meera\" score=\"0.50\">\nI'll log it as a feature request with one requester. We can't prioritise that over reliability.\n</evidence>\n\n<evidence id=\"M08-T019\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Meera\" score=\"0.48\">\nOkay. Fifth is the one Dilip is angry about.\n</evidence>\n\n<evidence id=\"M08-T028\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Dilip\" score=\"0.48\">\nShe'll escalate to the director.\n</evidence>",
+              "output_chars": 1624,
+              "error": false
+            }
+          ],
+          "input_tokens": 5086,
+          "output_tokens": 125,
+          "cost_usd": 0.022844,
+          "latency_ms": 1715
+        },
+        {
+          "number": 3,
+          "text": "",
+          "tool_calls": [
+            {
+              "tool": "verdict",
+              "input": {
+                "decision": "drop",
+                "reason": "I read all four cited items (M08-T020, T022, T024, T026). They are all Dilip in one meeting, passing on what a single Eastside clinic manager asked for. He says outright \"only hers\" and \"It's not a patient thing. It's her.\" Two searches for printable or exported schedules found nothing from any other person or file. The rest of the meeting works against the problem: Meera says \"It's one clinic\" (M08-T029) and logs it as a feature request with one requester (M08-T027), so this is one loud voice with no corroboration.",
+                "evidence_ids": []
+              },
+              "output": "Verdict recorded.",
+              "output_chars": 17,
+              "error": false
+            }
+          ],
+          "input_tokens": 5886,
+          "output_tokens": 268,
+          "cost_usd": 0.028904,
+          "latency_ms": 2722
+        }
+      ],
+      "error": null,
+      "steps_used": 3,
+      "cost_usd": 0.07022
+    },
+    {
+      "problem_number": 13,
+      "problem_title": "Doctor search lacks language, gender and working distance filters",
+      "original_evidence_ids": [
+        "I06",
+        "T-016",
+        "T-029",
+        "T-034"
+      ],
+      "outcome": "verdict",
+      "verdict": {
+        "decision": "downgrade_severity",
+        "reason": "Three separate tickets back this up. T-016 asks for a language filter, T-034 asks for a gender filter (the patient opened 14 profiles to find one), and T-029 reports that distance sorting is broken. Idea I06 asks for the same three filters. Searching turned up nothing against it, and no other sources: T-060 is about the app's display language, not doctor search. The patients face extra effort, but they still find a doctor and nothing blocks or harms them, so critical is too high and medium fits better.",
+        "evidence_ids": [
+          "I06",
+          "T-016",
+          "T-029",
+          "T-034"
+        ],
+        "merge_target": null,
+        "new_severity": "medium"
+      },
+      "steps": [
+        {
+          "number": 1,
+          "text": "",
+          "tool_calls": [
+            {
+              "tool": "get_evidence",
+              "input": {
+                "ids": [
+                  "I06",
+                  "T-016",
+                  "T-029",
+                  "T-034"
+                ]
+              },
+              "output": "<evidence id=\"I06\" type=\"idea\" source=\"06_idea_search_filters.txt\">\nAdd filters to doctor search: language spoken, gender, and distance from where I actually am.\n</evidence>\n\n<evidence id=\"T-016\" type=\"ticket\">\nSubject: Hindi speaking doctor\nSearch for a Hindi speaking doctor gives me everyone. No language filter?? My mother only speaks Hindi and Gujarati.\n</evidence>\n\n<evidence id=\"T-029\" type=\"ticket\">\nSubject: dentist near me\nSearched 'dentist near me' and got clinics 40 km away at the top. I'm in the city centre. Distance sorting doesn't seem to work.\n</evidence>\n\n<evidence id=\"T-034\" type=\"ticket\">\nSubject: Female doctor\nCan't filter by female doctor. I'm only comfortable with a woman gynaecologist and I had to open 14 profiles to find one.\n</evidence>",
+              "output_chars": 767,
+              "error": false
+            },
+            {
+              "tool": "search_evidence",
+              "input": {
+                "query": "filter doctors by language gender distance",
+                "k": 8
+              },
+              "output": "8 best matches, most relevant first (score is 0 to 1, compare within this list):\n\n<evidence id=\"I06\" type=\"idea\" source=\"06_idea_search_filters.txt\" score=\"0.90\">\nAdd filters to doctor search: language spoken, gender, and distance from where I actually am.\n</evidence>\n\n<evidence id=\"T-034\" type=\"ticket\" score=\"0.51\">\nSubject: Female doctor\nCan't filter by female doctor. I'm only comfortable with a woman gynaecologist and I had to open 14 profiles to find one.\n</evidence>\n\n<evidence id=\"T-029\" type=\"ticket\" score=\"0.49\">\nSubject: dentist near me\nSearched 'dentist near me' and got clinics 40 km away at the top. I'm in the city centre. Distance sorting doesn't seem to work.\n</evidence>\n\n<evidence id=\"T-016\" type=\"ticket\" score=\"0.42\">\nSubject: Hindi speaking doctor\nSearch for a Hindi speaking doctor gives me everyone. No language filter?? My mother only speaks Hindi and Gujarati.\n</evidence>\n\n<evidence id=\"M01-T020\" type=\"interview\" source=\"01_interview_ananya.txt\" speaker=\"Ananya\" score=\"0.27\">\nThe doctor profiles are good. I like seeing qualifications and the photo.\n</evidence>\n\n<evidence id=\"T-060\" type=\"ticket\" score=\"0.26\">\nSubject: Language\nPlease add Tamil\n</evidence>\n\n<evidence id=\"M01-T034\" type=\"interview\" source=\"01_interview_ananya.txt\" speaker=\"Ananya\" score=\"0.25\">\nWord of mouth, mostly. Then I look them up in the app.\n</evidence>\n\n<evidence id=\"M03-T038\" type=\"interview\" source=\"03_interview_deepa.txt\" speaker=\"Deepa\" score=\"0.24\">\nThe pediatrician I've had since Arjun was born. I don't search.\n</evidence>",
+              "output_chars": 1543,
+              "error": false
+            }
+          ],
+          "input_tokens": 3880,
+          "output_tokens": 146,
+          "cost_usd": 0.01844,
+          "latency_ms": 2009
+        },
+        {
+          "number": 2,
+          "text": "",
+          "tool_calls": [
+            {
+              "tool": "verdict",
+              "input": {
+                "decision": "downgrade_severity",
+                "reason": "Three separate tickets back this up. T-016 asks for a language filter, T-034 asks for a gender filter (the patient opened 14 profiles to find one), and T-029 reports that distance sorting is broken. Idea I06 asks for the same three filters. Searching turned up nothing against it, and no other sources: T-060 is about the app's display language, not doctor search. The patients face extra effort, but they still find a doctor and nothing blocks or harms them, so critical is too high and medium fits better.",
+                "evidence_ids": [
+                  "I06",
+                  "T-016",
+                  "T-029",
+                  "T-034"
+                ],
+                "new_severity": "medium"
+              },
+              "output": "Verdict recorded.",
+              "output_chars": 17,
+              "error": false
+            }
+          ],
+          "input_tokens": 5041,
+          "output_tokens": 362,
+          "cost_usd": 0.027404,
+          "latency_ms": 3679
+        }
+      ],
+      "error": null,
+      "steps_used": 2,
+      "cost_usd": 0.045844
+    },
+    {
+      "problem_number": 14,
+      "problem_title": "Front desk retypes paper intake form into patient record",
+      "original_evidence_ids": [
+        "D10-P007",
+        "D10-P008"
+      ],
+      "outcome": "verdict",
+      "verdict": {
+        "decision": "keep",
+        "reason": "D10-P007 and D10-P008 are front-desk SOP steps. They record that the app doesn't collect medical history, allergies or consent, so every patient fills in a paper form that staff then retype by hand, about four minutes per new patient. A written workaround like this counts as process evidence by itself, even though both items come from one file. I searched for other mentions of intake forms and found no counter-evidence and no other sources. It is a different pain from #17 (insurance retyping) and #16 (printed day sheets), and medium severity fits a recurring manual task that doesn't stop anyone working.",
+        "evidence_ids": [
+          "D10-P007",
+          "D10-P008"
+        ],
+        "merge_target": null,
+        "new_severity": null
+      },
+      "steps": [
+        {
+          "number": 1,
+          "text": "",
+          "tool_calls": [
+            {
+              "tool": "get_evidence",
+              "input": {
+                "ids": [
+                  "D10-P007",
+                  "D10-P008"
+                ]
+              },
+              "output": "<evidence id=\"D10-P007\" type=\"sop\" source=\"10_sop_front_desk.md\">\n6. Hand the patient the paper intake form. The app does not collect medical history, allergies or consent, so every patient fills the same one-page form on a clipboard.\n</evidence>\n\n<evidence id=\"D10-P008\" type=\"sop\" source=\"10_sop_front_desk.md\">\n7. Type the form into the patient record by hand once the patient sits down. Allow about four minutes per new patient.\n</evidence>",
+              "output_chars": 444,
+              "error": false
+            },
+            {
+              "tool": "search_evidence",
+              "input": {
+                "query": "paper intake form medical history allergies consent typed in by hand",
+                "k": 8
+              },
+              "output": "8 best matches, most relevant first (score is 0 to 1, compare within this list):\n\n<evidence id=\"D10-P008\" type=\"sop\" source=\"10_sop_front_desk.md\" score=\"0.83\">\n7. Type the form into the patient record by hand once the patient sits down. Allow about four minutes per new patient.\n</evidence>\n\n<evidence id=\"D10-P007\" type=\"sop\" source=\"10_sop_front_desk.md\" score=\"0.75\">\n6. Hand the patient the paper intake form. The app does not collect medical history, allergies or consent, so every patient fills the same one-page form on a clipboard.\n</evidence>\n\n<evidence id=\"D10-P009\" type=\"sop\" source=\"10_sop_front_desk.md\" score=\"0.36\">\n8. Ask for the insurance card, photocopy it, and type the policy number and group into the billing screen. The app cannot save or send insurance details, so this is repeated at every visit.\n</evidence>\n\n<evidence id=\"M04-T022\" type=\"interview\" source=\"04_interview_priya.txt\" speaker=\"Priya\" score=\"0.34\">\nWrong chart gets opened. We've had two near-misses with allergies.\n</evidence>\n\n<evidence id=\"D09-P003\" type=\"requirement\" source=\"09_requirements_family_accounts.md\" score=\"0.31\">\nAt the clinic this means the front desk opens the wrong chart. Two near-misses involving allergies have been logged.\n</evidence>\n\n<evidence id=\"D10-P010\" type=\"sop\" source=\"10_sop_front_desk.md\" score=\"0.29\">\n9. If the booking is for a child, check that the patient name matches the person present, because the app records only the account holder's name. Correct the record before the doctor opens the chart.\n</evidence>\n\n<evidence id=\"D10-P003\" type=\"sop\" source=\"10_sop_front_desk.md\" score=\"0.28\">\n2. Print the day sheet. The tool has no live view on the waiting-room tablet, so staff work from paper.\n</evidence>\n\n<evidence id=\"M04-T024\" type=\"interview\" source=\"04_interview_priya.txt\" speaker=\"Priya\" score=\"0.28\">\nIt is. I've told the manager more than once.\n</evidence>",
+              "output_chars": 1897,
+              "error": false
+            }
+          ],
+          "input_tokens": 3868,
+          "output_tokens": 149,
+          "cost_usd": 0.018452,
+          "latency_ms": 2369
+        },
+        {
+          "number": 2,
+          "text": "",
+          "tool_calls": [
+            {
+              "tool": "verdict",
+              "input": {
+                "decision": "keep",
+                "reason": "D10-P007 and D10-P008 are front-desk SOP steps. They record that the app doesn't collect medical history, allergies or consent, so every patient fills in a paper form that staff then retype by hand, about four minutes per new patient. A written workaround like this counts as process evidence by itself, even though both items come from one file. I searched for other mentions of intake forms and found no counter-evidence and no other sources. It is a different pain from #17 (insurance retyping) and #16 (printed day sheets), and medium severity fits a recurring manual task that doesn't stop anyone working.",
+                "evidence_ids": [
+                  "D10-P007",
+                  "D10-P008"
+                ]
+              },
+              "output": "Verdict recorded.",
+              "output_chars": 17,
+              "error": false
+            }
+          ],
+          "input_tokens": 4959,
+          "output_tokens": 341,
+          "cost_usd": 0.026656,
+          "latency_ms": 3823
+        }
+      ],
+      "error": null,
+      "steps_used": 2,
+      "cost_usd": 0.045108
+    },
+    {
+      "problem_number": 15,
+      "problem_title": "Patients aren't told when a fully booked doctor has an opening",
+      "original_evidence_ids": [
+        "M01-T026",
+        "M01-T028",
+        "M03-T022",
+        "M03-T024",
+        "M04-T033",
+        "M04-T034",
+        "M04-T036",
+        "I05",
+        "M07-T018"
+      ],
+      "outcome": "verdict",
+      "verdict": {
+        "decision": "merge_with",
+        "reason": "I read M01-T026, M01-T028, M03-T022, M04-T033, I05 and M07-T018. They show the same pain as #6: patients have no waitlist or alert for a fully booked doctor, so they keep checking for openings. All 9 of this problem's items are also cited by #6 (16 items), and my search turned up more of the same pain (T-011, T-030, T-045). This is a duplicate, so the smaller problem should merge into #6.",
+        "evidence_ids": [
+          "M01-T026",
+          "M01-T028",
+          "M03-T022",
+          "I05",
+          "M07-T018",
+          "T-011",
+          "T-030",
+          "T-045"
+        ],
+        "merge_target": 6,
+        "new_severity": null
+      },
+      "steps": [
+        {
+          "number": 1,
+          "text": "",
+          "tool_calls": [
+            {
+              "tool": "get_evidence",
+              "input": {
+                "ids": [
+                  "M01-T026",
+                  "M01-T028",
+                  "M03-T022",
+                  "M04-T033",
+                  "I05",
+                  "M07-T018"
+                ]
+              },
+              "output": "<evidence id=\"M01-T026\" type=\"interview\" source=\"01_interview_ananya.txt\" speaker=\"Ananya\">\nCheck back every morning. I wish it would just tell me when something opens up with Dr. Rao.\n</evidence>\n\n<evidence id=\"M01-T028\" type=\"interview\" source=\"01_interview_ananya.txt\" speaker=\"Ananya\">\nYes. Exactly like a waitlist. I'd put my name down for any cancellation in the next two weeks.\n</evidence>\n\n<evidence id=\"M03-T022\" type=\"interview\" source=\"03_interview_deepa.txt\" speaker=\"Deepa\">\nPediatricians are always full. That's the other thing. There's never a gap and nobody tells you when one opens.\n</evidence>\n\n<evidence id=\"M04-T033\" type=\"interview\" source=\"04_interview_priya.txt\" speaker=\"Interviewer\">\nDo patients ask about waiting for a cancellation?\n</evidence>\n\n<evidence id=\"I05\" type=\"idea\" source=\"05_idea_waitlist.txt\">\nWhat if a patient could join a waitlist for a fully booked doctor and get a push the moment a slot opens up?\n</evidence>\n\n<evidence id=\"M07-T018\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Maya\">\nWaitlist. This came up in the support review too. Who's heard it?\n</evidence>",
+              "output_chars": 1127,
+              "error": false
+            },
+            {
+              "tool": "search_evidence",
+              "input": {
+                "query": "waitlist notify when slot frees up fully booked doctor",
+                "k": 8
+              },
+              "output": "8 best matches, most relevant first (score is 0 to 1, compare within this list):\n\n<evidence id=\"I05\" type=\"idea\" source=\"05_idea_waitlist.txt\" score=\"0.92\">\nWhat if a patient could join a waitlist for a fully booked doctor and get a push the moment a slot opens up?\n</evidence>\n\n<evidence id=\"M01-T026\" type=\"interview\" source=\"01_interview_ananya.txt\" speaker=\"Ananya\" score=\"0.77\">\nCheck back every morning. I wish it would just tell me when something opens up with Dr. Rao.\n</evidence>\n\n<evidence id=\"T-011\" type=\"ticket\" score=\"0.69\">\nSubject: Everything is full\nEverything is booked out for the next month. Is there a waitlist or something? I'd happily take a cancellation, I keep refreshing the page every morning like a lunatic.\n</evidence>\n\n<evidence id=\"T-045\" type=\"ticket\" score=\"0.68\">\nSubject: waiting list please\nwaiting list option please. every doctor is full until next month\n</evidence>\n\n<evidence id=\"M07-T020\" type=\"transcript\" source=\"07_meeting_product_sync.md\" speaker=\"Dev\" score=\"0.65\">\nTechnically it's simple. Waitlist table, notify on cancel. The tricky part is what 'notify' means and who gets the slot first.\n</evidence>\n\n<evidence id=\"M03-T022\" type=\"interview\" source=\"03_interview_deepa.txt\" speaker=\"Deepa\" score=\"0.63\">\nPediatricians are always full. That's the other thing. There's never a gap and nobody tells you when one opens.\n</evidence>\n\n<evidence id=\"T-030\" type=\"ticket\" score=\"0.62\">\nSubject: Notify me if someone cancels\njab koi cancel kare toh mujhe notify karo please. I check the app 10 times a day for an earlier slot with Dr. Iyer.\n</evidence>\n\n<evidence id=\"M01-T028\" type=\"interview\" source=\"01_interview_ananya.txt\" speaker=\"Ananya\" score=\"0.62\">\nYes. Exactly like a waitlist. I'd put my name down for any cancellation in the next two weeks.\n</evidence>",
+              "output_chars": 1807,
+              "error": false
+            }
+          ],
+          "input_tokens": 3925,
+          "output_tokens": 223,
+          "cost_usd": 0.02016,
+          "latency_ms": 2822
+        },
+        {
+          "number": 2,
+          "text": "Every item #15 cites is also cited by #6, and #6 is bigger (16 items).",
+          "tool_calls": [
+            {
+              "tool": "verdict",
+              "input": {
+                "decision": "merge_with",
+                "reason": "I read M01-T026, M01-T028, M03-T022, M04-T033, I05 and M07-T018. They show the same pain as #6: patients have no waitlist or alert for a fully booked doctor, so they keep checking for openings. All 9 of this problem's items are also cited by #6 (16 items), and my search turned up more of the same pain (T-011, T-030, T-045). This is a duplicate, so the smaller problem should merge into #6.",
+                "evidence_ids": [
+                  "M01-T026",
+                  "M01-T028",
+                  "M03-T022",
+                  "I05",
+                  "M07-T018",
+                  "T-011",
+                  "T-030",
+                  "T-045"
+                ],
+                "merge_target": 6
+              },
+              "output": "Verdict recorded.",
+              "output_chars": 17,
+              "error": false
+            }
+          ],
+          "input_tokens": 5387,
+          "output_tokens": 346,
+          "cost_usd": 0.028468,
+          "latency_ms": 3648
+        }
+      ],
+      "error": null,
+      "steps_used": 2,
+      "cost_usd": 0.048628
+    },
+    {
+      "problem_number": 16,
+      "problem_title": "Staff work from printed day sheets; no live schedule view",
+      "original_evidence_ids": [
+        "D10-P003",
+        "D10-P015"
+      ],
+      "outcome": "verdict",
+      "verdict": {
+        "decision": "keep",
+        "reason": "D10-P003 is an SOP step stating that staff print the day sheet because the admin tool has no live view on the waiting-room tablet. D10-P015 shows the later step where staff reconcile that paper sheet against the schedule. This is a documented workaround, so it counts as process evidence and is not a loud voice. I searched for more on day sheets and live schedule views and found only #12's weekly-print request from a clinic manager (M08-T020). That is a different user and a different fix, so this is not a duplicate. Low severity fits the evidence.",
+        "evidence_ids": [
+          "D10-P003",
+          "D10-P015"
+        ],
+        "merge_target": null,
+        "new_severity": null
+      },
+      "steps": [
+        {
+          "number": 1,
+          "text": "",
+          "tool_calls": [
+            {
+              "tool": "get_evidence",
+              "input": {
+                "ids": [
+                  "D10-P003",
+                  "D10-P015"
+                ]
+              },
+              "output": "<evidence id=\"D10-P003\" type=\"sop\" source=\"10_sop_front_desk.md\">\n2. Print the day sheet. The tool has no live view on the waiting-room tablet, so staff work from paper.\n</evidence>\n\n<evidence id=\"D10-P015\" type=\"sop\" source=\"10_sop_front_desk.md\">\n14. Reconcile the day sheet against the schedule and note no-shows.\n</evidence>",
+              "output_chars": 328,
+              "error": false
+            },
+            {
+              "tool": "search_evidence",
+              "input": {
+                "query": "print day sheet waiting-room tablet live schedule",
+                "k": 8
+              },
+              "output": "8 best matches, most relevant first (score is 0 to 1, compare within this list):\n\n<evidence id=\"D10-P003\" type=\"sop\" source=\"10_sop_front_desk.md\" score=\"0.81\">\n2. Print the day sheet. The tool has no live view on the waiting-room tablet, so staff work from paper.\n</evidence>\n\n<evidence id=\"D10-P015\" type=\"sop\" source=\"10_sop_front_desk.md\" score=\"0.53\">\n14. Reconcile the day sheet against the schedule and note no-shows.\n</evidence>\n\n<evidence id=\"D10-P002\" type=\"sop\" source=\"10_sop_front_desk.md\" score=\"0.47\">\n1. Log in to the admin tool and open today's schedule.\n</evidence>\n\n<evidence id=\"M08-T029\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Meera\" score=\"0.39\">\nThen she escalates. It's one clinic.\n</evidence>\n\n<evidence id=\"M08-T020\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Dilip\" score=\"0.39\">\nI've brought up the weekly schedule export about six times. I'm annoyed. Our clinic manager at the Eastside branch can't get a printable weekly schedule out of the portal.\n</evidence>\n\n<evidence id=\"M08-T023\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Karthik\" score=\"0.38\">\nCan she screenshot it?\n</evidence>\n\n<evidence id=\"M08-T021\" type=\"transcript\" source=\"08_meeting_support_escalation.md\" speaker=\"Meera\" score=\"0.36\">\nHow many clinics have asked?\n</evidence>\n\n<evidence id=\"D10-P004\" type=\"sop\" source=\"10_sop_front_desk.md\" score=\"0.35\">\n3. Check the voicemail box and return calls about changes before 8:30.\n</evidence>",
+              "output_chars": 1517,
+              "error": false
+            }
+          ],
+          "input_tokens": 3872,
+          "output_tokens": 147,
+          "cost_usd": 0.018428,
+          "latency_ms": 2385
+        },
+        {
+          "number": 2,
+          "text": "",
+          "tool_calls": [
+            {
+              "tool": "verdict",
+              "input": {
+                "decision": "keep",
+                "reason": "D10-P003 is an SOP step stating that staff print the day sheet because the admin tool has no live view on the waiting-room tablet. D10-P015 shows the later step where staff reconcile that paper sheet against the schedule. This is a documented workaround, so it counts as process evidence and is not a loud voice. I searched for more on day sheets and live schedule views and found only #12's weekly-print request from a clinic manager (M08-T020). That is a different user and a different fix, so this is not a duplicate. Low severity fits the evidence.",
+                "evidence_ids": [
+                  "D10-P003",
+                  "D10-P015"
+                ]
+              },
+              "output": "Verdict recorded.",
+              "output_chars": 17,
+              "error": false
+            }
+          ],
+          "input_tokens": 4853,
+          "output_tokens": 333,
+          "cost_usd": 0.026072,
+          "latency_ms": 4105
+        }
+      ],
+      "error": null,
+      "steps_used": 2,
+      "cost_usd": 0.0445
+    },
+    {
+      "problem_number": 17,
+      "problem_title": "Insurance details photocopied and retyped at every visit",
+      "original_evidence_ids": [
+        "D10-P009"
+      ],
+      "outcome": "verdict",
+      "verdict": {
+        "decision": "keep",
+        "reason": "D10-P009, a front-desk SOP step, documents that staff photocopy the insurance card and retype the policy number and group at every visit because the app cannot save or send insurance details. That is process evidence and counts on its own. I searched for other sources and found no extra corroboration and nothing that contradicts it. Medium severity fits the repeated retyping and the risk of typing errors, and matches the similar intake retyping problem #14, which covers a different form.",
+        "evidence_ids": [
+          "D10-P009"
+        ],
+        "merge_target": null,
+        "new_severity": null
+      },
+      "steps": [
+        {
+          "number": 1,
+          "text": "",
+          "tool_calls": [
+            {
+              "tool": "get_evidence",
+              "input": {
+                "ids": [
+                  "D10-P009"
+                ]
+              },
+              "output": "<evidence id=\"D10-P009\" type=\"sop\" source=\"10_sop_front_desk.md\">\n8. Ask for the insurance card, photocopy it, and type the policy number and group into the billing screen. The app cannot save or send insurance details, so this is repeated at every visit.\n</evidence>",
+              "output_chars": 267,
+              "error": false
+            },
+            {
+              "tool": "search_evidence",
+              "input": {
+                "query": "insurance card photocopy policy number typed billing",
+                "k": 8
+              },
+              "output": "8 best matches, most relevant first (score is 0 to 1, compare within this list):\n\n<evidence id=\"D10-P009\" type=\"sop\" source=\"10_sop_front_desk.md\" score=\"0.91\">\n8. Ask for the insurance card, photocopy it, and type the policy number and group into the billing screen. The app cannot save or send insurance details, so this is repeated at every visit.\n</evidence>\n\n<evidence id=\"D10-P010\" type=\"sop\" source=\"10_sop_front_desk.md\" score=\"0.29\">\n9. If the booking is for a child, check that the patient name matches the person present, because the app records only the account holder's name. Correct the record before the doctor opens the chart.\n</evidence>\n\n<evidence id=\"D10-P006\" type=\"sop\" source=\"10_sop_front_desk.md\" score=\"0.28\">\n5. Search today's schedule by name. If the patient shows a confirmation but has no booking on the schedule, ask for the confirmation number, search the confirmation email inbox, and create the booking by hand in the admin tool. Tick \"created by desk\" so billing can reconcile it.\n</evidence>\n\n<evidence id=\"T-049\" type=\"ticket\" score=\"0.27\">\nSubject: Billed twice again\nCharged twice AGAIN. Second time in two months. I've attached both bank messages. I want one refunded and I want to know why this keeps happening.\n</evidence>\n\n<evidence id=\"M01-T044\" type=\"interview\" source=\"01_interview_ananya.txt\" speaker=\"Ananya\" score=\"0.27\">\nOnce. They replied the next day, which is fine for a billing question, not fine for a booking.\n</evidence>\n\n<evidence id=\"T-002\" type=\"ticket\" score=\"0.26\">\nSubject: Charged twice\ncharged twice for the same copay. please fix\n</evidence>\n\n<evidence id=\"D10-P014\" type=\"sop\" source=\"10_sop_front_desk.md\" score=\"0.25\">\n13. Record the reason in the notes field. Refunds are handled by the billing team, not the front desk.\n</evidence>\n\n<evidence id=\"T-022\" type=\"ticket\" score=\"0.24\">\nSubject: Payment page\nPayment page was stuck on a spinner so I pressed Pay again. Now I've been billed twice, two pending charges on my statement. Do I have to call my bank or can you reverse one?\n</evidence>",
+              "output_chars": 2060,
+              "error": false
+            }
+          ],
+          "input_tokens": 3860,
+          "output_tokens": 138,
+          "cost_usd": 0.0182,
+          "latency_ms": 2259
+        },
+        {
+          "number": 2,
+          "text": "",
+          "tool_calls": [
+            {
+              "tool": "verdict",
+              "input": {
+                "decision": "keep",
+                "reason": "D10-P009, a front-desk SOP step, documents that staff photocopy the insurance card and retype the policy number and group at every visit because the app cannot save or send insurance details. That is process evidence and counts on its own. I searched for other sources and found no extra corroboration and nothing that contradicts it. Medium severity fits the repeated retyping and the risk of typing errors, and matches the similar intake retyping problem #14, which covers a different form.",
+                "evidence_ids": [
+                  "D10-P009"
+                ]
+              },
+              "output": "Verdict recorded.",
+              "output_chars": 17,
+              "error": false
+            }
+          ],
+          "input_tokens": 4923,
+          "output_tokens": 317,
+          "cost_usd": 0.026032,
+          "latency_ms": 4038
+        }
+      ],
+      "error": null,
+      "steps_used": 2,
+      "cost_usd": 0.044232
+    }
+  ]
+}

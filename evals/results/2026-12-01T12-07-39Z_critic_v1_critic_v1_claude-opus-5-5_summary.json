@@ -1,0 +1,67 @@
+{
+  "faults_caught": {
+    "mean": 8,
+    "min": 8,
+    "max": 8
+  },
+  "good_dropped": {
+    "mean": 0,
+    "min": 0,
+    "max": 0
+  },
+  "good_merged": {
+    "mean": 0,
+    "min": 0,
+    "max": 0
+  },
+  "real_citations_removed": {
+    "mean": 3.6667,
+    "min": 2,
+    "max": 7
+  },
+  "citations_added": {
+    "mean": 3,
+    "min": 3,
+    "max": 3
+  },
+  "no_verdict": {
+    "mean": 0,
+    "min": 0,
+    "max": 0
+  },
+  "avg_steps": {
+    "mean": 2.14,
+    "min": 2.12,
+    "max": 2.18
+  },
+  "cost_usd": {
+    "mean": 0.9449,
+    "min": 0.9314,
+    "max": 0.9591
+  },
+  "avg_cost_usd": {
+    "mean": 0.0556,
+    "min": 0.0548,
+    "max": 0.0564
+  },
+  "caught_duplicate": {
+    "mean": 2,
+    "min": 2,
+    "max": 2
+  },
+  "caught_fabricated_citation": {
+    "mean": 3,
+    "min": 3,
+    "max": 3
+  },
+  "caught_red_herring": {
+    "mean": 2,
+    "min": 2,
+    "max": 2
+  },
+  "caught_wrong_severity": {
+    "mean": 1,
+    "min": 1,
+    "max": 1
+  }
+}

@@ -212,3 +212,37 @@ def test_cached_call_is_traced_with_cache_tokens(fake, tmp_path):
     trace = read_traces(tmp_path)[0]
     assert trace["cache_read_tokens"] == 900 and trace["cache_write_tokens"] == 0
     assert trace["cost_usd"] > 0
+
+
+# --- call_with_tools: one turn of an agent loop (Session 18) ---
+
+def agent_response():
+    blocks = [SimpleNamespace(type="text", text="Reading the items."),
+              SimpleNamespace(type="tool_use", id="toolu_9", name="get_evidence", input={"ids": ["T-1"]})]
+    return SimpleNamespace(
+        content=blocks, stop_reason="tool_use",
+        usage=SimpleNamespace(input_tokens=1000, output_tokens=100,
+                              cache_read_input_tokens=None, cache_creation_input_tokens=None),
+    )
+
+
+def test_call_with_tools_returns_blocks_tokens_and_cost(fake, tmp_path):
+    client = fake(agent_response())
+    tools = [{"name": "get_evidence", "description": "d", "input_schema": {"type": "object"}}]
+    turn = llm.call_with_tools("claude-opus-5-5", "sys", [{"role": "user", "content": "hi"}], tools, effort="high")
+
+    assert turn.text == "Reading the items."
+    assert [c.name for c in turn.tool_calls] == ["get_evidence"]
+    assert turn.cost("claude-opus-5-5") == pytest.approx(0.006)  # $4 per million in, $20 out
+    call = client.calls[0]
+    assert call["tool_choice"] == {"type": "auto"}  # Opus 5.5 rejects a forced tool
+    assert call["output_config"] == {"effort": "high"}
+    assert "thinking" not in call  # Opus 5.5 can't switch thinking off, so we leave the default
+    assert call["tools"] == tools
+    trace = read_traces(tmp_path)[0]
+    assert trace["output_model"] == "tool_turn" and trace["cost_usd"] == 0.006
+
+
+def test_write_trace_can_use_another_file(tmp_path):
+    llm.write_trace({"a": 1}, path=tmp_path / "other.jsonl")
+    assert json.loads((tmp_path / "other.jsonl").read_text()) == {"a": 1}
