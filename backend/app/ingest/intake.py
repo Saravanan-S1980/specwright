@@ -67,19 +67,46 @@ def parse_upload(
         raise NoEvidenceError(f"No evidence found in {filename!r}.")
     if source_type is SourceType.ticket:
         evidence = disambiguate_tickets(evidence, store.ids(project_id), file_index)
-    # Remember where each item came from, so a citation can name the file.
-    evidence = [
+    return digest, file_index, _tag_source(evidence, filename, file_index)
+
+
+def _tag_source(evidence: list[Evidence], filename: str, file_index: int) -> list[Evidence]:
+    """Remember where each item came from, so a citation can name the file."""
+    return [
         e.model_copy(update={"metadata": {"source": filename, "file_index": str(file_index),
                                           **e.metadata}})
         for e in evidence
     ]
-    return digest, file_index, evidence
+
+
+def reparse_upload(
+    store: EvidenceStore, project_id: str, file_index: int, source_type: SourceType
+) -> list[Evidence]:
+    """Parse a stored file again as another type and swap its evidence. Raises KeyError if the file is unknown.
+
+    This is for a wrong detected type: the model called a Word meeting a "sop", the
+    user says "transcript". The file keeps its number; its IDs change with the type
+    (D01-P001 becomes M01-T001). If the new type can't parse the file, nothing changes.
+    """
+    record = store.file_record(project_id, file_index)
+    if record.get("raw") is None:
+        raise NoEvidenceError("This file's original bytes weren't kept, so it can't be re-parsed.")
+    filename = record["filename"]
+    evidence = parse_file(filename, record["raw"], source_type, file_index=file_index)
+    if not evidence:
+        raise NoEvidenceError(f"No evidence found in {filename!r} as a {source_type.value}.")
+    if source_type is SourceType.ticket:
+        other_ids = store.ids(project_id) - set(record["ids"])
+        evidence = disambiguate_tickets(evidence, other_ids, file_index)
+    evidence = _tag_source(evidence, filename, file_index)
+    store.replace_file(project_id, file_index, evidence, source_type)
+    return evidence
 
 
 def commit_upload(
     store: EvidenceStore, project_id: str, filename: str, source_type: SourceType,
-    digest: str, file_index: int, evidence: list[Evidence],
+    digest: str, file_index: int, evidence: list[Evidence], raw: bytes | None = None,
 ) -> None:
     """Store parsed evidence. Raises DuplicateEvidenceError (and stores nothing) on an ID clash."""
     store.add_file(project_id, evidence, file_index=file_index, filename=filename,
-                   source_type=source_type, sha256=digest)
+                   source_type=source_type, sha256=digest, raw=raw)

@@ -246,3 +246,25 @@ def test_topup_sample_draws_only_changed_pairs_and_is_reproducible():
     assert all(lr.changed_or_new(new, old)[p] == "changed" for p in sample)  # never a new or unchanged pair
     assert sample == lr.audit_sample_changed(new, old)
     assert len(lr.audit_sample_changed(V2, V1)) == 1  # only one changed pair exists: take it
+
+
+# ---- Session 17: answer key always pooled, only new pairs judged ----
+
+def test_the_answer_key_is_always_in_the_pool(monkeypatch):
+    class FakeIndex:
+        def __init__(self, evidence, embedder, chunking):
+            pass
+
+        def search(self, query, k, mode):
+            return [type("H", (), {"evidence": type("E", (), {"id": "a"})})()]
+
+    monkeypatch.setattr(lr, "EvidenceIndex", FakeIndex)
+    embedder = type("Emb", (), {"rerank_model": None})()
+    pools = lr.build_pools([], [{"id": "Q1", "question": "x", "relevant_ids": ["z", "b"]}], embedder)
+    assert pools == {"Q1": ["a", "b", "z"]}  # no search returned b or z; they are pooled anyway
+
+
+def test_only_pairs_without_a_label_are_new():
+    labelled = {"a": {"label": 2, "reason": "r"}, "c": {"label": 0, "reason": "r"}}
+    assert lr.new_pairs(labelled, ["a", "b", "c", "d"]) == ["b", "d"]
+    assert lr.new_pairs(labelled, ["a", "c"]) == []

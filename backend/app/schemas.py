@@ -100,5 +100,8 @@ class SearchResult(BaseModel):
 class SearchResponse(BaseModel):
     query: str
     mode: str
-    chunking: str
+    chunking: str  # what the project is configured to use, once every file is upgraded
+    # File number -> the chunking search used for that file in this response. A file
+    # still being upgraded says "qa"; the rest say "contextual".
+    file_chunking: dict[int, str] = Field(default_factory=dict)
     results: list[SearchResult]

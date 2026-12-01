@@ -172,3 +172,58 @@ def test_route_rejects_xls_before_calling_the_model():
 def test_header_matching_ignores_case_spaces_and_underscores():
     data = workbook_bytes(("S", [["TICKET", "Message"], ["A-1", "Broken"]]))
     assert parse_file("t.xlsx", data, SourceType.ticket)[0].id == "A-1"
+
+
+# ---- Word tables (Session 17) ----
+
+def docx_with_table(rows, before="Intro paragraph.", heading="Open issues"):
+    from docx import Document
+    doc = Document()
+    doc.add_heading(heading, level=1)
+    doc.add_paragraph(before)
+    table = doc.add_table(rows=len(rows), cols=len(rows[0]))
+    for r, row in enumerate(rows):
+        for c, text in enumerate(row):
+            table.cell(r, c).text = text
+    doc.add_paragraph("Closing paragraph.")
+    out = io.BytesIO()
+    doc.save(out)
+    return out.getvalue()
+
+
+def test_word_table_rows_become_one_item_each_in_page_order():
+    data = docx_with_table([["Step", "Owner"], ["Call the patient", "Front desk"], ["Log the call", "Nurse"]])
+    ev = parse_file("sop.docx", data, SourceType.sop, file_index=2)
+    assert [e.text for e in ev] == [
+        "Intro paragraph.",
+        "Step: Call the patient; Owner: Front desk",
+        "Step: Log the call; Owner: Nurse",
+        "Closing paragraph.",
+    ]
+    assert ev[1].id == "D02-P002" and ev[1].metadata["heading"] == "Open issues"
+
+
+def test_word_table_skips_empty_cells_and_rows():
+    data = docx_with_table([["Issue", "Notes"], ["Double booking", ""], ["", ""]])
+    ev = parse_file("sop.docx", data, SourceType.sop)
+    assert [e.text for e in ev][1:-1] == ["Issue: Double booking"]
+
+
+def test_a_one_row_word_table_has_no_header():
+    data = docx_with_table([["Note", "from Asha"]])
+    ev = parse_file("sop.docx", data, SourceType.sop)
+    assert "Note | from Asha" in [e.text for e in ev]
+
+
+def test_word_table_in_meeting_notes_adds_rows_to_the_text():
+    from docx import Document
+    doc = Document()
+    doc.add_paragraph("Asha: Support saw double bookings.")
+    table = doc.add_table(rows=2, cols=2)
+    for (r, c), text in {(0, 0): "Action", (0, 1): "Owner", (1, 0): "Fix the queue", (1, 1): "Dev"}.items():
+        table.cell(r, c).text = text
+    out = io.BytesIO()
+    doc.save(out)
+    from app.ingest.document import extract_text
+    text = extract_text("m.docx", out.getvalue())
+    assert "Action: Fix the queue; Owner: Dev" in text

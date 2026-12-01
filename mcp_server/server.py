@@ -108,7 +108,7 @@ def _load(filename: str, raw: bytes, source_type: SourceType) -> dict:
     """Parse and store one file with the same rules as the API's upload route."""
     try:
         digest, file_index, evidence = parse_upload(EVIDENCE, PROJECT, filename, raw, source_type)
-        commit_upload(EVIDENCE, PROJECT, filename, source_type, digest, file_index, evidence)
+        commit_upload(EVIDENCE, PROJECT, filename, source_type, digest, file_index, evidence, raw)
     except (*PARSE_ERRORS, NoEvidenceError, *CONFLICT_ERRORS) as exc:
         raise ValueError(str(exc)) from exc
     return {"file": filename, "file_index": file_index, "source_type": source_type.value,

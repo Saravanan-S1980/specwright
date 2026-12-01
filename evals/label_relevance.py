@@ -28,8 +28,9 @@ Run from the repo root:
   python evals/label_relevance.py --labels v1     # reproduce v1 (resets its audit status!)
 
 Needs VOYAGE_API_KEY (to run the searches) and SPECWRIGHT_API_KEY (the judge).
-Questions already labelled with the same pool are skipped, so a re-run after a
-crash picks up where it stopped.
+Only pairs with no label yet are judged (Session 17), so a re-run after a crash
+picks up where it stopped, and a bigger pool costs only its new pairs. Every
+question's pool always includes its answer-key items.
 """
 
 import argparse
@@ -118,7 +119,10 @@ def build_pools(evidence: list[Evidence], questions: list[dict], embedder: Embed
                 depth: int = POOL_DEPTH,
                 chunkings: tuple[Chunking, ...] = tuple(Chunking)) -> dict[str, list[str]]:
     """Question id -> sorted, de-duplicated item ids from every configuration's top `depth`."""
-    pools: dict[str, set[str]] = {q["id"]: set() for q in questions}
+    # Always pool the answer key (Session 17). The answer key lists the items that
+    # prove a problem. If no search configuration happens to return one, it would
+    # never get a label, and the pooled score could not tell "found it" from "never judged".
+    pools: dict[str, set[str]] = {q["id"]: set(q.get("relevant_ids", [])) for q in questions}
     indexes = {c: EvidenceIndex(evidence, embedder, chunking=c) for c in chunkings}
     for chunking, mode, rerank_model in configurations(chunkings):
         if rerank_model:
@@ -132,6 +136,11 @@ def build_pools(evidence: list[Evidence], questions: list[dict], embedder: Embed
 
 
 # ---- Judging ----
+
+def new_pairs(labelled: dict, pool: list[str]) -> list[str]:
+    """The pooled item IDs that have no label yet, in pool order."""
+    return [i for i in pool if i not in labelled]
+
 
 def render_item(e: Evidence) -> str:
     # Escape so an item can't close its own tag or open a fake one.
@@ -378,18 +387,20 @@ def main() -> None:
         rejudged = False
         trace_offset = llm.TRACE_PATH.stat().st_size if llm.TRACE_PATH.exists() else 0
         for qid, ids in pools.items():
-            done = qrels["questions"].get(qid)
-            if done and sorted(done["labels"]) == ids:
-                continue  # already judged this exact pool
-            print(f"judging {qid}: {len(ids)} items", flush=True)
-            labels = judge_question(questions[qid], [by_id[i] for i in ids], args.model, prompt_name)
+            done = qrels["questions"].get(qid, {"labels": {}})
+            new_ids = new_pairs(done["labels"], ids)
+            if not new_ids:
+                continue  # every pair in this pool already has a label
+            # Judge only the pairs we have no label for. Re-judging old pairs would
+            # cost money and could flip labels a human has already audited.
+            print(f"judging {qid}: {len(new_ids)} new of {len(ids)} items", flush=True)
+            labels = judge_question(questions[qid], [by_id[i] for i in new_ids], args.model, prompt_name)
             if not rejudged:
-                # New labels haven't been audited, so the old audit no longer covers the file.
+                # The new labels haven't been audited, so the file is no longer fully audited.
                 rejudged = True
                 qrels["status"] = "pending_human_audit"
-                qrels.pop("audit", None)
             qrels["questions"][qid] = {"question": questions[qid],
-                                       "labels": {i: labels[i] for i in ids}}
+                                       "labels": {**done["labels"], **labels}}
             save_qrels(qrels, qrels_path)  # after every question, so a crash loses at most one
         qrels["labelled_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%d")
         if v2:
