@@ -25,6 +25,18 @@ Goal: given a question, return the most relevant evidence items. Voyage turns te
 >
 > Add `evals/run_retrieval_evals.py` comparing four modes: keyword only, vector only, hybrid, hybrid + rerank. Metrics per mode: hit@5 (any relevant item in the top 5), precision@5, recall@20, MRR, latency and cost. For the no-answer questions, report the top score so we can pick a cut-off. Retrieval is deterministic, so one run is enough. Gate: hybrid + rerank reaches precision@5 of 0.85 or better. Add README rows and an ADR with the results and the mode we keep. Tests must mock Voyage.
 
+## Session 15b: fair labels and better chunks
+
+Session 15 failed its gate (hybrid + rerank, precision@5 0.564 against 0.85), and the session found why: the answer key lists items that *prove* a problem, not every item *about* it, so correct results were marked wrong. Interviewer questions and one-word answers ("No.", "It's her.") also took top-5 slots. Fix the measurement first, then the chunks, and re-measure. Keep the 0.85 gate.
+
+> **1. Pooled relevance labels.** For each question in `retrieval_v1`, pool the top 10 results from all four modes (keyword, vector, hybrid, hybrid + rerank), remove duplicates, and have a judge model label each (question, item) pair 0 = not relevant, 1 = partly relevant, 2 = clearly relevant, with a one-line reason. Use the main model with a rubric prompt in `prompts/relevance_judge_v1.md`. The judge must not see which mode returned an item or its rank. Batch one question per call. Save the labels as `evals/datasets/retrieval_v1/qrels.json` and treat 2 as relevant for precision@5.
+>
+> **2. Human audit.** Write `evals/datasets/retrieval_v1/audit.md` with 30 randomly chosen judgments (fixed seed), each showing the question, the item text and the judge's label, with an empty column for my verdict. I'll fill it in. Add a script that reads my verdicts and reports agreement. Don't treat the labels as final until I've done the audit.
+>
+> **3. Better chunks for transcripts.** In the index only (stored Evidence and IDs stay the same), embed each answer together with the question before it, as "Q: ... A: ...". Keep interviewer-only turns and turns under 4 words out of the index; they stay citable but aren't search results. Mark the interviewer from the speaker label, and record the rule in an ADR.
+>
+> **4. Re-measure.** Re-run the four modes plus hybrid + `rerank-3` on the new labels, before and after the chunking change. Add README rows marked "pooled labels" so they're never compared with the Session 15 rows directly. Report capped precision@5 too.
+
 ## Session 16: put retrieval in the product
 
 > Wire retrieval into the app. When files are uploaded, embed their evidence (using the cache) and keep the project's index up to date, including on delete. Add `GET /projects/{id}/search?q=...&k=10` returning ranked evidence with scores, using the mode Session 15 chose. Add an MCP tool `search_evidence(query, k)` that searches the evidence loaded through the server, so in Claude Desktop you can ask "what did the receptionist say about insurance?" and get cited items back. Add near-duplicate detection at upload: flag (don't reject) items whose embedding is above a similarity threshold to an existing item, and report them in the upload response; pick the threshold from the clinic datasets and record it in an ADR. Tests mock Voyage.
