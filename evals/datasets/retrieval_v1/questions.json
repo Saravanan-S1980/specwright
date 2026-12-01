@@ -1,0 +1,702 @@
+{
+  "dataset": "retrieval_v1",
+  "built_on": "clinic_mixed_v1.1",
+  "questions": [
+    {
+      "id": "P1-Q1",
+      "problem": "P1",
+      "question": "Why do patients miss appointments?",
+      "relevant_ids": [
+        "M01-T010",
+        "M01-T012",
+        "M01-T038",
+        "M02-T018",
+        "M02-T020",
+        "M03-T018",
+        "M03-T020",
+        "M04-T030",
+        "M07-T002",
+        "M07-T004",
+        "M07-T005",
+        "M07-T006",
+        "M08-T017",
+        "M08-T018",
+        "T-001",
+        "T-009",
+        "T-015",
+        "T-023",
+        "T-027",
+        "T-038",
+        "T-047",
+        "T-057"
+      ]
+    },
+    {
+      "id": "P1-Q2",
+      "problem": "P1",
+      "question": "Are our appointment reminders reaching people in time?",
+      "relevant_ids": [
+        "M01-T010",
+        "M01-T012",
+        "M01-T038",
+        "M02-T018",
+        "M02-T020",
+        "M03-T018",
+        "M03-T020",
+        "M04-T030",
+        "M07-T002",
+        "M07-T004",
+        "M07-T005",
+        "M07-T006",
+        "M08-T017",
+        "M08-T018",
+        "T-001",
+        "T-009",
+        "T-015",
+        "T-023",
+        "T-027",
+        "T-038",
+        "T-047",
+        "T-057"
+      ]
+    },
+    {
+      "id": "P1-Q3",
+      "problem": "P1",
+      "question": "What goes wrong with SMS notifications before a visit?",
+      "relevant_ids": [
+        "M01-T010",
+        "M01-T012",
+        "M01-T038",
+        "M02-T018",
+        "M02-T020",
+        "M03-T018",
+        "M03-T020",
+        "M04-T030",
+        "M07-T002",
+        "M07-T004",
+        "M07-T005",
+        "M07-T006",
+        "M08-T017",
+        "M08-T018",
+        "T-001",
+        "T-009",
+        "T-015",
+        "T-023",
+        "T-027",
+        "T-038",
+        "T-047",
+        "T-057"
+      ]
+    },
+    {
+      "id": "P2-Q1",
+      "problem": "P2",
+      "question": "Can patients move their appointment to another day?",
+      "relevant_ids": [
+        "M01-T014",
+        "M01-T016",
+        "M01-T018",
+        "M01-T036",
+        "M02-T026",
+        "M02-T028",
+        "M04-T010",
+        "M04-T012",
+        "M04-T014",
+        "M04-T042",
+        "M07-T034",
+        "M07-T035",
+        "M07-T036",
+        "M08-T013",
+        "M08-T014",
+        "M08-T016",
+        "D10-P012",
+        "D10-P013",
+        "T-004",
+        "T-014",
+        "T-024",
+        "T-041",
+        "T-044",
+        "T-052"
+      ]
+    },
+    {
+      "id": "P2-Q2",
+      "problem": "P2",
+      "question": "Why do people cancel instead of changing the booking time?",
+      "relevant_ids": [
+        "M01-T014",
+        "M01-T016",
+        "M01-T018",
+        "M01-T036",
+        "M02-T026",
+        "M02-T028",
+        "M04-T010",
+        "M04-T012",
+        "M04-T014",
+        "M04-T042",
+        "M07-T034",
+        "M07-T035",
+        "M07-T036",
+        "M08-T013",
+        "M08-T014",
+        "M08-T016",
+        "D10-P012",
+        "D10-P013",
+        "T-004",
+        "T-014",
+        "T-024",
+        "T-041",
+        "T-044",
+        "T-052"
+      ]
+    },
+    {
+      "id": "P2-Q3",
+      "problem": "P2",
+      "question": "What happens when someone needs a different time slot?",
+      "relevant_ids": [
+        "M01-T014",
+        "M01-T016",
+        "M01-T018",
+        "M01-T036",
+        "M02-T026",
+        "M02-T028",
+        "M04-T010",
+        "M04-T012",
+        "M04-T014",
+        "M04-T042",
+        "M07-T034",
+        "M07-T035",
+        "M07-T036",
+        "M08-T013",
+        "M08-T014",
+        "M08-T016",
+        "D10-P012",
+        "D10-P013",
+        "T-004",
+        "T-014",
+        "T-024",
+        "T-041",
+        "T-044",
+        "T-052"
+      ]
+    },
+    {
+      "id": "P3-Q1",
+      "problem": "P3",
+      "question": "Can a parent book a visit for their child?",
+      "relevant_ids": [
+        "M03-T004",
+        "M03-T006",
+        "M03-T008",
+        "M03-T010",
+        "M03-T012",
+        "M03-T014",
+        "M03-T016",
+        "M03-T040",
+        "M04-T020",
+        "M04-T022",
+        "M04-T042",
+        "M07-T012",
+        "M07-T014",
+        "M08-T030",
+        "M08-T031",
+        "D09-P002",
+        "D09-P003",
+        "D09-P004",
+        "D10-P010",
+        "T-008",
+        "T-021",
+        "T-032",
+        "T-040",
+        "T-050"
+      ]
+    },
+    {
+      "id": "P3-Q2",
+      "problem": "P3",
+      "question": "What problems do people have managing care for relatives?",
+      "relevant_ids": [
+        "M03-T004",
+        "M03-T006",
+        "M03-T008",
+        "M03-T010",
+        "M03-T012",
+        "M03-T014",
+        "M03-T016",
+        "M03-T040",
+        "M04-T020",
+        "M04-T022",
+        "M04-T042",
+        "M07-T012",
+        "M07-T014",
+        "M08-T030",
+        "M08-T031",
+        "D09-P002",
+        "D09-P003",
+        "D09-P004",
+        "D10-P010",
+        "T-008",
+        "T-021",
+        "T-032",
+        "T-040",
+        "T-050"
+      ]
+    },
+    {
+      "id": "P3-Q3",
+      "problem": "P3",
+      "question": "Do we support family accounts or dependants?",
+      "relevant_ids": [
+        "M03-T004",
+        "M03-T006",
+        "M03-T008",
+        "M03-T010",
+        "M03-T012",
+        "M03-T014",
+        "M03-T016",
+        "M03-T040",
+        "M04-T020",
+        "M04-T022",
+        "M04-T042",
+        "M07-T012",
+        "M07-T014",
+        "M08-T030",
+        "M08-T031",
+        "D09-P002",
+        "D09-P003",
+        "D09-P004",
+        "D10-P010",
+        "T-008",
+        "T-021",
+        "T-032",
+        "T-040",
+        "T-050"
+      ]
+    },
+    {
+      "id": "P4-Q1",
+      "problem": "P4",
+      "question": "Why do bookings disappear after people confirm them?",
+      "relevant_ids": [
+        "M01-T006",
+        "M01-T008",
+        "M01-T036",
+        "M03-T026",
+        "M03-T028",
+        "M04-T004",
+        "M04-T006",
+        "M04-T008",
+        "M04-T042",
+        "M07-T038",
+        "M07-T039",
+        "M08-T002",
+        "M08-T003",
+        "M08-T005",
+        "M08-T007",
+        "D10-P006",
+        "T-007",
+        "T-019",
+        "T-026",
+        "T-035",
+        "T-056"
+      ]
+    },
+    {
+      "id": "P4-Q2",
+      "problem": "P4",
+      "question": "Are we double-booking doctors?",
+      "relevant_ids": [
+        "M01-T006",
+        "M01-T008",
+        "M01-T036",
+        "M03-T026",
+        "M03-T028",
+        "M04-T004",
+        "M04-T006",
+        "M04-T008",
+        "M04-T042",
+        "M07-T038",
+        "M07-T039",
+        "M08-T002",
+        "M08-T003",
+        "M08-T005",
+        "M08-T007",
+        "D10-P006",
+        "T-007",
+        "T-019",
+        "T-026",
+        "T-035",
+        "T-056"
+      ]
+    },
+    {
+      "id": "P4-Q3",
+      "problem": "P4",
+      "question": "What errors happen at the booking confirmation step?",
+      "relevant_ids": [
+        "M01-T006",
+        "M01-T008",
+        "M01-T036",
+        "M03-T026",
+        "M03-T028",
+        "M04-T004",
+        "M04-T006",
+        "M04-T008",
+        "M04-T042",
+        "M07-T038",
+        "M07-T039",
+        "M08-T002",
+        "M08-T003",
+        "M08-T005",
+        "M08-T007",
+        "D10-P006",
+        "T-007",
+        "T-019",
+        "T-026",
+        "T-035",
+        "T-056"
+      ]
+    },
+    {
+      "id": "P5-Q1",
+      "problem": "P5",
+      "question": "Why can't people log in?",
+      "relevant_ids": [
+        "M01-T022",
+        "M01-T024",
+        "M02-T022",
+        "M02-T024",
+        "M03-T032",
+        "M04-T026",
+        "M04-T028",
+        "M08-T008",
+        "M08-T009",
+        "T-006",
+        "T-017",
+        "T-033",
+        "T-046",
+        "T-059"
+      ]
+    },
+    {
+      "id": "P5-Q2",
+      "problem": "P5",
+      "question": "Do one-time passwords arrive too late?",
+      "relevant_ids": [
+        "M01-T022",
+        "M01-T024",
+        "M02-T022",
+        "M02-T024",
+        "M03-T032",
+        "M04-T026",
+        "M04-T028",
+        "M08-T008",
+        "M08-T009",
+        "T-006",
+        "T-017",
+        "T-033",
+        "T-046",
+        "T-059"
+      ]
+    },
+    {
+      "id": "P5-Q3",
+      "problem": "P5",
+      "question": "What do users say about the verification code?",
+      "relevant_ids": [
+        "M01-T022",
+        "M01-T024",
+        "M02-T022",
+        "M02-T024",
+        "M03-T032",
+        "M04-T026",
+        "M04-T028",
+        "M08-T008",
+        "M08-T009",
+        "T-006",
+        "T-017",
+        "T-033",
+        "T-046",
+        "T-059"
+      ]
+    },
+    {
+      "id": "P6-Q1",
+      "problem": "P6",
+      "question": "Is the app hard to read for elderly users?",
+      "relevant_ids": [
+        "M02-T008",
+        "M02-T010",
+        "M02-T012",
+        "M02-T014",
+        "M02-T032",
+        "M02-T034",
+        "M02-T044",
+        "M04-T016",
+        "M04-T018"
+      ]
+    },
+    {
+      "id": "P6-Q2",
+      "problem": "P6",
+      "question": "What do older patients say about font size and contrast?",
+      "relevant_ids": [
+        "M02-T008",
+        "M02-T010",
+        "M02-T012",
+        "M02-T014",
+        "M02-T032",
+        "M02-T034",
+        "M02-T044",
+        "M04-T016",
+        "M04-T018"
+      ]
+    },
+    {
+      "id": "P6-Q3",
+      "problem": "P6",
+      "question": "Is the app accessible for people with poor eyesight?",
+      "relevant_ids": [
+        "M02-T008",
+        "M02-T010",
+        "M02-T012",
+        "M02-T014",
+        "M02-T032",
+        "M02-T034",
+        "M02-T044",
+        "M04-T016",
+        "M04-T018"
+      ]
+    },
+    {
+      "id": "P7-Q1",
+      "problem": "P7",
+      "question": "What do receptionists type by hand?",
+      "relevant_ids": [
+        "D10-P007",
+        "D10-P008",
+        "D10-P009"
+      ]
+    },
+    {
+      "id": "P7-Q2",
+      "problem": "P7",
+      "question": "Where does the front desk enter the same data twice?",
+      "relevant_ids": [
+        "D10-P007",
+        "D10-P008",
+        "D10-P009"
+      ]
+    },
+    {
+      "id": "P7-Q3",
+      "problem": "P7",
+      "question": "How is insurance information captured at check-in?",
+      "relevant_ids": [
+        "D10-P007",
+        "D10-P008",
+        "D10-P009"
+      ]
+    },
+    {
+      "id": "P8-Q1",
+      "problem": "P8",
+      "question": "Are patients being charged twice?",
+      "relevant_ids": [
+        "T-002",
+        "T-012",
+        "T-022",
+        "T-028",
+        "T-037",
+        "T-049",
+        "T-058"
+      ]
+    },
+    {
+      "id": "P8-Q2",
+      "problem": "P8",
+      "question": "How long do refunds take?",
+      "relevant_ids": [
+        "T-002",
+        "T-012",
+        "T-022",
+        "T-028",
+        "T-037",
+        "T-049",
+        "T-058"
+      ]
+    },
+    {
+      "id": "P8-Q3",
+      "problem": "P8",
+      "question": "What billing and payment complaints do we get?",
+      "relevant_ids": [
+        "T-002",
+        "T-012",
+        "T-022",
+        "T-028",
+        "T-037",
+        "T-049",
+        "T-058"
+      ]
+    },
+    {
+      "id": "P9-Q1",
+      "problem": "P9",
+      "question": "Can patients filter doctors by language or gender?",
+      "relevant_ids": [
+        "I06",
+        "T-016",
+        "T-029",
+        "T-034"
+      ]
+    },
+    {
+      "id": "P9-Q2",
+      "problem": "P9",
+      "question": "How do people search for a doctor near them?",
+      "relevant_ids": [
+        "I06",
+        "T-016",
+        "T-029",
+        "T-034"
+      ]
+    },
+    {
+      "id": "P9-Q3",
+      "problem": "P9",
+      "question": "What do users want from the find-a-doctor screen?",
+      "relevant_ids": [
+        "I06",
+        "T-016",
+        "T-029",
+        "T-034"
+      ]
+    },
+    {
+      "id": "P10-Q1",
+      "problem": "P10",
+      "question": "What happens when a doctor is fully booked?",
+      "relevant_ids": [
+        "M01-T026",
+        "M01-T028",
+        "M03-T022",
+        "M03-T024",
+        "M04-T034",
+        "M04-T036",
+        "I05",
+        "M07-T019",
+        "M07-T020",
+        "M08-T033",
+        "M08-T034",
+        "T-011",
+        "T-030",
+        "T-045",
+        "T-053"
+      ]
+    },
+    {
+      "id": "P10-Q2",
+      "problem": "P10",
+      "question": "Do patients want a waitlist?",
+      "relevant_ids": [
+        "M01-T026",
+        "M01-T028",
+        "M03-T022",
+        "M03-T024",
+        "M04-T034",
+        "M04-T036",
+        "I05",
+        "M07-T019",
+        "M07-T020",
+        "M08-T033",
+        "M08-T034",
+        "T-011",
+        "T-030",
+        "T-045",
+        "T-053"
+      ]
+    },
+    {
+      "id": "P10-Q3",
+      "problem": "P10",
+      "question": "Can people get notified when an earlier slot opens up?",
+      "relevant_ids": [
+        "M01-T026",
+        "M01-T028",
+        "M03-T022",
+        "M03-T024",
+        "M04-T034",
+        "M04-T036",
+        "I05",
+        "M07-T019",
+        "M07-T020",
+        "M08-T033",
+        "M08-T034",
+        "T-011",
+        "T-030",
+        "T-045",
+        "T-053"
+      ]
+    },
+    {
+      "id": "P11-Q1",
+      "problem": "P11",
+      "question": "How does the front desk know today's schedule?",
+      "relevant_ids": [
+        "D10-P003",
+        "D10-P015"
+      ]
+    },
+    {
+      "id": "P11-Q2",
+      "problem": "P11",
+      "question": "Why do receptionists rely on paper printouts?",
+      "relevant_ids": [
+        "D10-P003",
+        "D10-P015"
+      ]
+    },
+    {
+      "id": "P11-Q3",
+      "problem": "P11",
+      "question": "Does the admin tool show appointments in real time?",
+      "relevant_ids": [
+        "D10-P003",
+        "D10-P015"
+      ]
+    },
+    {
+      "id": "NA-Q1",
+      "problem": null,
+      "question": "Do patients want video consultations instead of coming in?",
+      "relevant_ids": []
+    },
+    {
+      "id": "NA-Q2",
+      "problem": null,
+      "question": "Is there demand for a loyalty or rewards programme?",
+      "relevant_ids": []
+    },
+    {
+      "id": "NA-Q3",
+      "problem": null,
+      "question": "Are patients asking for medicines to be delivered from a pharmacy?",
+      "relevant_ids": []
+    },
+    {
+      "id": "NA-Q4",
+      "problem": null,
+      "question": "Does the app drain the phone battery?",
+      "relevant_ids": []
+    },
+    {
+      "id": "NA-Q5",
+      "problem": null,
+      "question": "Can wheelchair users get into the clinics easily?",
+      "relevant_ids": []
+    }
+  ]
+}
