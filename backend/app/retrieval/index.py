@@ -9,6 +9,10 @@ Four ways to search, so the eval can compare them:
 Everything lives in memory. A few thousand evidence items is a few MB of
 vectors, and numpy compares a query against all of them in well under a
 millisecond. A vector database earns its keep at millions of items, not here.
+
+What gets indexed for each item is decided in chunks.py. With the default
+`qa` chunking, transcript answers carry their question and noise turns aren't
+searchable. Results always point back to the stored Evidence.
 """
 
 from dataclasses import dataclass
@@ -16,6 +20,7 @@ from enum import Enum
 
 import numpy as np
 
+from app.retrieval.chunks import Chunking, make_chunks
 from app.retrieval.embed import Embedder
 from app.retrieval.keyword import KeywordIndex
 from app.schemas import Evidence
@@ -48,11 +53,6 @@ class Hit:
     score: float
 
 
-def text_for(e: Evidence) -> str:
-    """What we embed and keyword-index for one item: its title (if any) and text."""
-    return f"{e.title}\n{e.text}" if e.title else e.text
-
-
 def reciprocal_rank_fusion(rankings: list[list[int]], k: int = RRF_K) -> list[tuple[int, float]]:
     """Merge ranked lists of item indexes into one, best first.
 
@@ -68,17 +68,22 @@ def reciprocal_rank_fusion(rankings: list[list[int]], k: int = RRF_K) -> list[tu
 
 
 class EvidenceIndex:
-    def __init__(self, evidence: list[Evidence], embedder: Embedder):
+    def __init__(self, evidence: list[Evidence], embedder: Embedder,
+                 chunking: Chunking = Chunking.qa):
         self.evidence = list(evidence)
         self.embedder = embedder
-        texts = [text_for(e) for e in self.evidence]
+        self.chunking = Chunking(chunking)
+        # Every ranking below works on positions in self.chunks, and maps back
+        # to self.evidence only at the end.
+        self.chunks = make_chunks(self.evidence, self.chunking)
+        texts = [c.text for c in self.chunks]
         self.keyword = KeywordIndex(texts)
         vectors = embedder.embed(texts, input_type="document")
         # Normalise once, so cosine similarity is a plain dot product later.
         self.vectors = _normalise(vectors) if len(texts) else vectors
 
     def _vector_ranking(self, query: str, k: int) -> list[tuple[int, float]]:
-        if not self.evidence:
+        if not self.chunks:
             return []
         q = _normalise(self.embedder.embed([query], input_type="query"))[0]
         sims = self.vectors @ q
@@ -100,10 +105,11 @@ class EvidenceIndex:
                 ranked = fused[:k]
             else:
                 pool = [i for i, _ in fused[:RERANK_POOL]]
-                reranked = self.embedder.rerank(query, [text_for(self.evidence[i]) for i in pool])
-                # The reranker returns positions in `pool`; map back to evidence.
+                # The reranker reads the chunk text, so it sees the Q+A context too.
+                reranked = self.embedder.rerank(query, [self.chunks[i].text for i in pool])
+                # The reranker returns positions in `pool`; map back to chunks.
                 ranked = [(pool[j], score) for j, score in reranked][:k]
-        return [Hit(self.evidence[i], score) for i, score in ranked]
+        return [Hit(self.evidence[self.chunks[i].evidence_index], score) for i, score in ranked]
 
 
 def _normalise(vectors: np.ndarray) -> np.ndarray:

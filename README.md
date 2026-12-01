@@ -98,9 +98,32 @@ Given a PM's question, return the evidence items that answer it. `backend/app/re
 | **hybrid + `rerank-2.5` (kept)** | 0.909 | 0.564, **gate failed** | 0.606 | 0.554 | 0.829 | 394 ms | $0.042 | 2026-12-01 |
 | hybrid + `rerank-3` | 0.909 | 0.576, gate failed | 0.615 | 0.553 | 0.862 | 460 ms | price not known | 2026-12-01 |
 
-Run it with `python evals/run_retrieval_evals.py` (add `--rerank-model rerank-3` to compare). It needs `VOYAGE_API_KEY`. Embeddings are cached in `.cache/embeddings/`, so only the first run pays to embed the evidence. On Voyage's free tier (3 requests a minute) a run takes about 13 minutes.
+Run the Session 15 numbers with `python evals/run_retrieval_evals.py --chunking plain --labels answer_key --rerank-models rerank-2.5,rerank-3`. It needs `VOYAGE_API_KEY`. Embeddings are cached in `.cache/embeddings/`, so only the first run pays to embed the evidence. On Voyage's free tier (3 requests a minute) a run takes about 13 minutes.
 
 A perfect retriever scores 0.891 on precision@5 here, because three problems have fewer than 5 relevant items. Capped precision@5 divides by min(5, relevant), so perfect is 1.0. Most of the gap is the labels, not the search: the answer key lists which items prove a problem, not every item on the topic, so a requirements line like "A parent can book a visit for a child" counts as wrong for "Can a parent book a visit for their child?". Interviewer questions and short turns like "No." also take top-5 slots. See ADR 0016 for the full read-through and the next steps.
+
+#### Pooled labels (Session 15b)
+
+The rows above use the answer key as labels. These rows use **pooled labels**: every configuration's top 10 per question, judged 0/1/2 by the main model (`evals/datasets/retrieval_v1/qrels.json`, only 2 counts). They measure against different answers, so never compare them with the rows above. The labels passed a 30-row human audit (`audit.md`): 90% agreement on "is it a 2?", Cohen's kappa 0.706.
+
+`qa` chunking indexes each transcript answer with the question before it and leaves interviewer turns and turns under 4 words out of search (ADR 0017). A perfect retriever scores 0.879 on precision@5 with these labels.
+
+| Mode (pooled labels) | Chunking | hit@5 | precision@5 (gate 0.85) | capped precision@5 | recall@20 | MRR | Latency median | Cost per 1,000 queries | Date |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| keyword | plain | 0.697 | 0.248 | 0.294 | 0.447 | 0.464 | 0.3 ms | $0 | 2026-12-01 |
+| vector | plain | 0.909 | 0.521 | 0.601 | 0.817 | 0.738 | 295 ms | $0.0002 | 2026-12-01 |
+| hybrid | plain | 0.879 | 0.388 | 0.442 | 0.747 | 0.726 | 295 ms | $0.0002 | 2026-12-01 |
+| hybrid + `rerank-2.5` | plain | 0.970 | 0.582, gate failed | 0.675 | 0.833 | 0.844 | 400 ms | $0.042 | 2026-12-01 |
+| hybrid + `rerank-3` | plain | 0.939 | 0.600, gate failed | 0.690 | 0.824 | 0.917 | 404 ms | price not known | 2026-12-01 |
+| keyword | qa | 0.758 | 0.345 | 0.395 | 0.520 | 0.593 | 0.3 ms | $0 | 2026-12-01 |
+| vector | qa | 0.939 | 0.636 | 0.718 | 0.899 | 0.896 | 127 ms | $0.0002 | 2026-12-01 |
+| hybrid | qa | 0.879 | 0.497 | 0.556 | 0.815 | 0.805 | 127 ms | $0.0002 | 2026-12-01 |
+| **hybrid + `rerank-2.5` (kept)** | **qa** | 0.970 | 0.685, **gate failed** | 0.779 | 0.895 | 0.908 | 231 ms | $0.054 | 2026-12-01 |
+| hybrid + `rerank-3` | qa | 0.970 | 0.685, gate failed | 0.775 | 0.901 | 0.958 | 238 ms | price not known | 2026-12-01 |
+
+Latency varies with Voyage's response time on the day (the query embedding was 295 ms in the first run and 127 ms in the second), so compare it within a run, not across rows.
+
+Re-run them with `python evals/run_retrieval_evals.py --chunking qa --labels pooled --rerank-models rerank-2.5,rerank-3`. Rebuild the labels with `python evals/label_relevance.py` (needs both API keys), and score the audit with `python evals/audit_agreement.py`. See ADR 0018 for what the judge found and why the gate still fails.
 
 ## Use Specwright from Claude (MCP server)
 
