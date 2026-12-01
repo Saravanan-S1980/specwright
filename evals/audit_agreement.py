@@ -152,13 +152,14 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Agreement between the judge and your audit verdicts.")
     parser.add_argument("--labels", choices=["v1", "v2"], default="v1")
     parser.add_argument("--audit", type=Path, default=None, help="sheet to read (default: the label set's sheet)")
+    parser.add_argument("--key", type=Path, default=None, help="judge-label key for a v2 sheet")
     args = parser.parse_args()
     audit = args.audit or (AUDIT_V2_PATH if args.labels == "v2" else AUDIT_PATH)
     if not audit.exists():
         sys.exit(f"{audit} not found. Run evals/label_relevance.py first.")
     key = None
     if args.labels == "v2":
-        key = {r["n"]: r for r in json.loads(AUDIT_V2_KEY_PATH.read_text(encoding="utf-8"))["rows"]}
+        key = {r["n"]: r for r in json.loads((args.key or AUDIT_V2_KEY_PATH).read_text(encoding="utf-8"))["rows"]}
     print(render(agreement(parse_audit(audit.read_text(encoding="utf-8"), key))))
 
 

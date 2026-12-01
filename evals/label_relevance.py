@@ -79,6 +79,13 @@ AUDIT_V2_SEED = 1520  # a new seed, so the sample isn't v1's
 AUDIT_V2_MIN_CHANGED = 8  # at least this many rows are labels that changed from v1, or are new
 AUDIT_V2_CHANGED_ROWS = 10  # we draw this many (half the sheet), which satisfies the minimum
 
+# Top-up audit: the first v2 audit drew no pair whose label moved from v1, so
+# the rubric v2 rule went untested. This draws only from the changed pairs.
+AUDIT_TOPUP_PATH = DATASET_DIR / "audit_v2_topup.md"
+AUDIT_TOPUP_KEY_PATH = DATASET_DIR / "audit_v2_topup_key.json"
+AUDIT_TOPUP_SIZE = 8
+AUDIT_TOPUP_SEED = 1521
+
 V1_CHUNKINGS = (Chunking.plain, Chunking.qa)
 
 
@@ -250,6 +257,13 @@ def audit_sample_v2(qrels: dict, old: dict, n: int = AUDIT_V2_SIZE, seed: int = 
     return picked
 
 
+def audit_sample_changed(qrels: dict, old: dict, n: int = AUDIT_TOPUP_SIZE,
+                         seed: int = AUDIT_TOPUP_SEED) -> list[tuple[str, str]]:
+    """n pairs chosen at random from those whose label differs from v1 (not the new ones)."""
+    changed = sorted(p for p, kind in changed_or_new(qrels, old).items() if kind == "changed")
+    return random.Random(seed).sample(changed, min(n, len(changed)))
+
+
 def render_audit_v2(sample: list[tuple[str, str]], qrels: dict, questions: dict[str, str],
                     evidence: dict[str, Evidence]) -> str:
     """The sheet for the human: question, item, an empty verdict. No judge label."""
@@ -319,6 +333,8 @@ def main() -> None:
     parser.add_argument("--labels", choices=["v1", "v2"], default="v2",
                         help="v2 (default): Session 15c. v1: Session 15b, frozen and audited.")
     parser.add_argument("--audit-only", action="store_true", help="only rewrite the audit files")
+    parser.add_argument("--topup", action="store_true",
+                        help="only draw the top-up audit: 8 pairs whose label changed from v1")
     parser.add_argument("--force", action="store_true", help="overwrite an audit sheet that holds verdicts")
     parser.add_argument("--model", default=settings.model_main)
     args = parser.parse_args()
@@ -331,6 +347,17 @@ def main() -> None:
     evidence = load_evidence(ROOT / "evals" / "datasets" / data["built_on"])
     by_id = {e.id: e for e in evidence}
     questions = {q["id"]: q["question"] for q in data["questions"]}
+
+    if args.topup:
+        qrels, old = load_qrels(QRELS_V2_PATH), load_qrels(QRELS_PATH)
+        if AUDIT_TOPUP_PATH.exists() and not args.force and any(
+                r["verdict"] is not None for r in audit_agreement.parse_audit(AUDIT_TOPUP_PATH.read_text(encoding="utf-8"))):
+            sys.exit(f"{AUDIT_TOPUP_PATH.name} already holds verdicts. Use --force to overwrite it.")
+        sample = audit_sample_changed(qrels, old)
+        AUDIT_TOPUP_PATH.write_text(render_audit_v2(sample, qrels, questions, by_id), encoding="utf-8")
+        AUDIT_TOPUP_KEY_PATH.write_text(json.dumps(audit_key_v2(sample, qrels, old), indent=2) + "\n", encoding="utf-8")
+        print(f"wrote {AUDIT_TOPUP_PATH.name} and {AUDIT_TOPUP_KEY_PATH.name}")
+        return
 
     if not args.audit_only:
         if not settings.voyage_api_key or not settings.api_key:

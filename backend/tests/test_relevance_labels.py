@@ -236,3 +236,13 @@ def test_changes_vs_v1_summary():
     assert s["pairs_v2"] == 8 and s["pairs_in_both"] == 6
     assert s["label_changed"] == 1 and s["new_pairs"] == 2
     assert s["relevant_flipped"] == 1 and s["stopped_being_relevant"] == 1 and s["became_relevant"] == 0
+
+
+def test_topup_sample_draws_only_changed_pairs_and_is_reproducible():
+    old, new = big_qrels()  # every third pair changed 0 -> 2; none are new
+    new["questions"]["Q0"]["labels"]["extra"] = {"label": 2, "reason": "new pair"}
+    sample = lr.audit_sample_changed(new, old)
+    assert len(sample) == 8 and len(set(sample)) == 8
+    assert all(lr.changed_or_new(new, old)[p] == "changed" for p in sample)  # never a new or unchanged pair
+    assert sample == lr.audit_sample_changed(new, old)
+    assert len(lr.audit_sample_changed(V2, V1)) == 1  # only one changed pair exists: take it
