@@ -21,7 +21,7 @@ Teams keep ticket exports and idea backlogs in Excel, and meeting minutes in Wor
 - Number idea rows by the sheet's own row number: matches what a person sees in Excel, but blank rows would leave gaps, and a CSV has no such numbering.
 
 ## Consequences
-Formulas are read as their last saved value, so a file never opened in Excel after a formula was added may show blanks. A Word table isn't read (only paragraphs). Hidden sheets are ignored. Scanned PDFs still need OCR.
+Formulas are read as their last saved value, so a file never opened in Excel after a formula was added may show blanks. A Word table wasn't read at first (only paragraphs); Session 17 reads tables as rows, see ADR 0022. Hidden sheets are ignored. Scanned PDFs still need OCR.
 
 ## What the classifier scored on the new files
 `doc_types_v1` (33 files): 100% on all 3 runs. `doc_types_hard_v1` (15 files): 14 of 15 on all 3 runs. The miss is `request_tracker.xlsx`, an idea backlog I gave a ref column, a status and a "requested by", so Haiku called it a ticket log. That is a fair mistake on a file built to be confusable, and I'm leaving it as a known miss and not tuning the prompt to it.

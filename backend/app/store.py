@@ -58,6 +58,7 @@ class EvidenceStore(dict):
         filename: str,
         source_type: SourceType,
         sha256: str | None = None,
+        raw: bytes | None = None,
     ) -> None:
         """Store one parsed file, or raise DuplicateEvidenceError and store nothing."""
         seen = self.ids(project_id)
@@ -75,6 +76,7 @@ class EvidenceStore(dict):
             "filename": filename,
             "source_type": source_type,
             "sha256": sha256,  # lets the route spot an exact re-upload
+            "raw": raw,  # the uploaded bytes, so a wrong detected type can be corrected and re-parsed
             "ids": [e.id for e in evidence],
         }
 
@@ -84,6 +86,36 @@ class EvidenceStore(dict):
              "evidence": len(f["ids"])}
             for n, f in sorted(self._files.get(project_id, {}).items())
         ]
+
+    def file_record(self, project_id: str, file_index: int) -> dict:
+        """What we kept about one file (filename, source_type, raw bytes, ids). Raises KeyError if unknown."""
+        return self._files[project_id][file_index]
+
+    def replace_file(self, project_id: str, file_index: int, evidence: list[Evidence],
+                     source_type: SourceType) -> None:
+        """Swap one file's evidence for a re-parse of the same bytes. Keeps the file number.
+
+        Raises DuplicateEvidenceError (and changes nothing) if a new ID clashes with
+        another file's. The new items take the old items' place in the list.
+        """
+        record = self._files[project_id][file_index]
+        old = set(record["ids"])
+        taken = {e.id for e in self.get(project_id, []) if e.id not in old}
+        seen = set(taken)
+        for item in evidence:
+            if item.id in seen:
+                raise DuplicateEvidenceError(
+                    f"Evidence ID {item.id!r} is already used in project {project_id!r} "
+                    f"(while re-parsing {record['filename']!r}). IDs must be unique."
+                )
+            seen.add(item.id)
+        items = self[project_id]
+        position = next((i for i, e in enumerate(items) if e.id in old), len(items))
+        kept_before = [e for e in items[:position] if e.id not in old]
+        kept_after = [e for e in items[position:] if e.id not in old]
+        self[project_id] = kept_before + list(evidence) + kept_after
+        record["source_type"] = source_type
+        record["ids"] = [e.id for e in evidence]
 
     def file_ids(self, project_id: str) -> dict[int, tuple[str, ...]]:
         """File number -> the evidence IDs it holds. The search index syncs against this."""

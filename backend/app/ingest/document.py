@@ -11,6 +11,8 @@ import io
 import re
 
 from docx import Document
+from docx.table import Table
+from docx.text.paragraph import Paragraph
 from pypdf import PdfReader
 
 from app.schemas import Evidence, SourceType
@@ -70,16 +72,58 @@ def _split_text(text: str, *, markdown: bool) -> list[tuple[str | None, str]]:
     return items
 
 
+def _is_heading(paragraph: Paragraph) -> bool:
+    style = (paragraph.style.name or "") if paragraph.style is not None else ""
+    return style.startswith("Heading") or style == "Title"
+
+
+def table_rows(table: Table) -> list[str]:
+    """One text line per table row, so each row is one citable item.
+
+    The first row is the header when there are two or more rows, and every other
+    row reads "Header: value; Header: value". A one-row table has no header, so
+    its cells are joined with " | ". Empty cells and empty rows are skipped, and
+    a merged cell (which python-docx returns once per column it spans) counts once.
+    """
+    grid: list[list[str]] = []
+    for row in table.rows:
+        cells: list[str] = []
+        previous = None
+        for cell in row.cells:
+            if previous is not None and cell._tc is previous:
+                continue  # same merged cell again
+            previous = cell._tc
+            cells.append(" ".join(cell.text.split()))
+        grid.append(cells)
+    if len(grid) < 2:
+        return [" | ".join(c for c in row if c) for row in grid if any(row)]
+    header, body = grid[0], grid[1:]
+    rows = []
+    for cells in body:
+        pairs = [f"{header[i]}: {c}" if i < len(header) and header[i] else c
+                 for i, c in enumerate(cells) if c]
+        if pairs:
+            rows.append("; ".join(pairs))
+    return rows
+
+
+def _docx_blocks(doc) -> list[Paragraph | Table]:
+    """Paragraphs and tables in the order they appear on the page."""
+    return list(doc.iter_inner_content())
+
+
 def _docx_items(data: bytes) -> list[tuple[str | None, str]]:
     doc = Document(io.BytesIO(data))
     items: list[tuple[str | None, str]] = []
     heading: str | None = None
-    for p in doc.paragraphs:
-        text = p.text.strip()
+    for block in _docx_blocks(doc):
+        if isinstance(block, Table):
+            items += [(heading, row) for row in table_rows(block)]
+            continue
+        text = block.text.strip()
         if not text:
             continue
-        style = (p.style.name or "") if p.style is not None else ""
-        if style.startswith("Heading") or style == "Title":
+        if _is_heading(block):
             heading = text
         else:
             items.append((heading, text))
@@ -113,11 +157,14 @@ def extract_text(filename: str, data: bytes) -> str:
         try:
             # A blank line between paragraphs keeps each Word paragraph its own turn.
             # Headings ("Product sync, 12 March") are labels, not things anyone said.
-            paragraphs = Document(io.BytesIO(data)).paragraphs
-            return "\n\n".join(
-                p.text for p in paragraphs
-                if p.text.strip() and not (p.style is not None and (p.style.name or "").startswith(("Heading", "Title")))
-            )
+            # A table (an action-item grid, say) contributes one paragraph per row.
+            parts: list[str] = []
+            for block in _docx_blocks(Document(io.BytesIO(data))):
+                if isinstance(block, Table):
+                    parts += table_rows(block)
+                elif block.text.strip() and not _is_heading(block):
+                    parts.append(block.text)
+            return "\n\n".join(parts)
         except Exception as exc:
             raise DocumentParseError(f"Could not read .docx: {exc}") from exc
     if ext == "pdf":

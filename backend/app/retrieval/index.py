@@ -90,9 +90,10 @@ class EvidenceIndex:
                  chunking: Chunking = Chunking.qa, contextualizer: Contextualizer | None = None):
         self.embedder = embedder
         self.chunking = Chunking(chunking)
-        if self.chunking is Chunking.contextual:
-            # Created here (not as a default argument) so the plain and qa
-            # modes never need an Anthropic key.
+        # Created here (not as a default argument) so the plain and qa modes never
+        # need an Anthropic key. A qa index may still be handed a contextualizer: it
+        # builds contextual segments for files being upgraded (see projects.py).
+        if contextualizer is not None or self.chunking is Chunking.contextual:
             self.contextualizer = contextualizer or Contextualizer()
         # Every ranking below works on positions in self.chunks, and maps back
         # to self.evidence only at the end.
@@ -103,11 +104,18 @@ class EvidenceIndex:
         if evidence:
             self.attach(self.prepare(evidence))
 
-    def prepare(self, evidence: list[Evidence]) -> Segment:
-        """Chunk, contextualize and embed some evidence. Slow, and changes nothing here."""
+    def prepare(self, evidence: list[Evidence], chunking: Chunking | None = None) -> Segment:
+        """Chunk, contextualize and embed some evidence. Slow, and changes nothing here.
+
+        `chunking` overrides the index's own for this one segment. That is how a
+        file is first built as `qa` (seconds) and later rebuilt as `contextual`.
+        """
         evidence = list(evidence)
-        chunks = make_chunks(evidence, self.chunking)
-        if self.chunking is Chunking.contextual:
+        chunking = Chunking(chunking or self.chunking)
+        chunks = make_chunks(evidence, chunking)
+        if chunking is Chunking.contextual:
+            if not hasattr(self, "contextualizer"):
+                self.contextualizer = Contextualizer()
             contexts = self.contextualizer.contexts(evidence, chunks)
             chunks = [Chunk(c.evidence_index, with_context(ctx, c.text)) for c, ctx in zip(chunks, contexts)]
         vectors = self.embedder.embed([c.text for c in chunks], input_type="document")

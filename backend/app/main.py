@@ -6,13 +6,19 @@ is an in-memory store until Postgres arrives.
 
 Every upload also feeds the project's search index (app/retrieval/projects.py),
 which powers GET /projects/{id}/search and flags near-duplicates at upload.
+
+Routes that wait on a model or Voyage (classify, the duplicate check) are `async`
+so they can read the upload, but the blocking call itself runs in a worker thread
+(`asyncio.to_thread`). Otherwise one slow call would freeze every other request.
 """
+
+import asyncio
 
 from fastapi import BackgroundTasks, FastAPI, Form, HTTPException, Query, UploadFile
 
 from app.config import settings
 from app.ingest.intake import (
-    CONFLICT_ERRORS, PARSE_ERRORS, NoEvidenceError, commit_upload, parse_upload, reject_repeat,
+    CONFLICT_ERRORS, PARSE_ERRORS, NoEvidenceError, commit_upload, parse_upload, reject_repeat, reparse_upload,
 )
 from app.ingest.document import DocumentParseError
 from app.ingest.preview import text_head
@@ -20,6 +26,8 @@ from app.ingest.router import SUPPORTED_EXTENSIONS, _ext
 from app.ingest.spreadsheet import OLD_XLS_MESSAGE
 from app.llm import StructuredOutputError
 from app.retrieval.projects import ProjectSearch, SearchUnavailableError, UnknownProjectError
+from pydantic import BaseModel
+
 from app.schemas import Evidence, ProblemList, SearchResponse, SearchResult, SourceType
 from app.stages.classify import classify
 from app.stages.synthesize import synthesize
@@ -73,12 +81,13 @@ def _ingest(
         duplicate_error = f"{type(exc).__name__}: {exc}"
 
     try:
-        commit_upload(EVIDENCE, project_id, filename, source_type, digest, file_index, evidence)
+        commit_upload(EVIDENCE, project_id, filename, source_type, digest, file_index, evidence, raw)
     except CONFLICT_ERRORS as exc:
         raise HTTPException(409, str(exc)) from exc  # clashes with what's already stored
 
-    # Index after the response is sent: contextual chunks make one Haiku call per
-    # chunk, which can take a minute. A search that arrives first waits for it.
+    # Index after the response is sent, in two passes (ADR 0022): qa chunks first, so
+    # search works within seconds, then contextual chunks (a Haiku call per chunk,
+    # minutes for a big file) swapped in when ready. A search never waits for pass 2.
     background.add_task(SEARCH.sync_quietly, project_id)
 
     return {
@@ -106,7 +115,8 @@ async def _read_upload(file: UploadFile) -> bytes:
 @app.post("/projects/{project_id}/tickets")
 async def upload_tickets(project_id: str, file: UploadFile, background: BackgroundTasks) -> dict:
     raw = await _read_upload(file)
-    return _ingest(project_id, file.filename or "tickets.csv", raw, SourceType.ticket, background)
+    return await asyncio.to_thread(
+        _ingest, project_id, file.filename or "tickets.csv", raw, SourceType.ticket, background)
 
 
 @app.post("/projects/{project_id}/documents")
@@ -129,7 +139,7 @@ async def upload_document(
                 422, f"Unsupported file type. Accepted: {', '.join(SUPPORTED_EXTENSIONS)}"
             )
         try:
-            result = classify(filename, text_head(filename, raw))
+            result = await asyncio.to_thread(classify, filename, text_head(filename, raw))
         except DocumentParseError as exc:
             raise HTTPException(422, str(exc)) from exc
         except StructuredOutputError as exc:
@@ -138,13 +148,54 @@ async def upload_document(
             ) from exc
         source_type, reason, classified_by = result.source_type, result.reason, "model"
 
-    response = _ingest(project_id, filename, raw, source_type, background)
+    response = await asyncio.to_thread(_ingest, project_id, filename, raw, source_type, background)
     return {**response, "classified_by": classified_by, "reason": reason}
+
+
+def _file_entry(project_id: str, entry: dict, statuses: dict[int, dict]) -> dict:
+    """One file as listed: the store's facts plus how far its search index has got."""
+    return {**entry, **statuses.get(entry["file_index"],
+                                    {"status": "indexing", "chunking": None, "error": None})}
 
 
 @app.get("/projects/{project_id}/files")
 def list_files(project_id: str) -> list[dict]:
-    return EVIDENCE.files(project_id)
+    """Every file with its indexing state.
+
+    status: "indexing" (building, or searchable and still being upgraded),
+    "ready" (built with the configured chunking) or "failed" (see error; a file
+    that failed its upgrade is still searchable with qa chunks, see chunking).
+    """
+    statuses = SEARCH.file_status(project_id)
+    return [_file_entry(project_id, f, statuses) for f in EVIDENCE.files(project_id)]
+
+
+class FileCorrection(BaseModel):
+    source_type: SourceType
+
+
+@app.patch("/projects/{project_id}/files/{file_index}")
+async def correct_file(
+    project_id: str, file_index: int, body: FileCorrection, background: BackgroundTasks
+) -> dict:
+    """Fix a wrong detected type: parse the stored file again as `source_type`.
+
+    The file keeps its number but its evidence IDs change with the type. Anything
+    that cited the old IDs (a saved problem list, say) must be regenerated.
+    """
+    try:
+        evidence = reparse_upload(EVIDENCE, project_id, file_index, body.source_type)
+    except KeyError as exc:
+        raise HTTPException(404, f"No file {file_index} in project {project_id!r}") from exc
+    except PARSE_ERRORS + (NoEvidenceError,) as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except CONFLICT_ERRORS as exc:
+        raise HTTPException(409, str(exc)) from exc
+    SEARCH.drop_missing(project_id)  # the old items stop appearing in results at once
+    background.add_task(SEARCH.sync_quietly, project_id)  # index the new ones
+    entry = next(f for f in EVIDENCE.files(project_id) if f["file_index"] == file_index)
+    return {**_file_entry(project_id, entry, SEARCH.file_status(project_id)),
+            "added": len(evidence), "preview": [e.model_dump() for e in evidence[:3]]}
 
 
 @app.delete("/projects/{project_id}/files/{file_index}")
@@ -196,6 +247,7 @@ def search_project(
         raise HTTPException(503, str(exc)) from exc
     return SearchResponse(
         query=q, mode=SEARCH.mode.value, chunking=SEARCH.chunking.value,
+        file_chunking=SEARCH.file_chunking(project_id),
         results=[SearchResult(rank=i, score=h.score, evidence=h.evidence)
                  for i, h in enumerate(hits, start=1)],
     )

@@ -31,7 +31,7 @@ Every file is split into small, citable pieces by plain code (no AI). The ID say
 | Meeting notes, interviews | `.txt`, `.md`, `.vtt`, `.docx`, `.pdf` | speaker turn | `M01-T014` | `speaker` |
 | SOPs, requirements | `.md`, `.txt`, `.docx`, `.pdf` | paragraph or numbered step | `D02-P007` | nearest `heading` |
 
-Old `.xls` files are rejected with a message asking for `.xlsx`. Excel dates and numbers are read as text (`2026-03-04`, `1001`). Blank rows are skipped, and an Excel ticket export uses the first sheet that has an ID column and a body column.
+Word tables are read as rows: each row becomes one item written as `Header: value; Header: value` (the first row is the header), in page order under the nearest heading. Old `.xls` files are rejected with a message asking for `.xlsx`. Excel dates and numbers are read as text (`2026-03-04`, `1001`). Blank rows are skipped, and an Excel ticket export uses the first sheet that has an ID column and a body column.
 
 ## AI concepts in this repo
 
@@ -162,7 +162,9 @@ curl "localhost:8000/projects/demo/search?q=what+did+the+receptionist+say+about+
 
 It returns `results`, each with a `rank`, a `score` (the reranker's relevance, 0 to 1) and the stored `evidence`. Compare scores within one response. A question the evidence can't answer still returns its best items, with low scores (0.23 for "what is the weather on mars" in the live check).
 
-- **Indexing happens after the upload response.** Contextual chunks make a Haiku call per chunk, so a 45-item interview takes about 20 seconds. A search that arrives first waits for the build. If Voyage or the model fails, the upload is kept and the next search retries.
+- **Indexing happens after the upload response, in two passes (Session 17, ADR 0022).** Pass 1 builds the file with `qa` chunks, one Voyage call, so search works within seconds. Pass 2 rebuilds it with `contextual` chunks (a Haiku call per chunk, about 4 minutes for 350 items) and swaps it in when ready. A search never waits for pass 2. Until the swap, that file is searched with `qa`, about 8 points of capped precision@5 lower. If Voyage or the model fails, the upload is kept.
+- **Every response says what it used.** `GET /projects/{id}/search` returns `file_chunking` (file number to `qa` or `contextual`). `GET /projects/{id}/files` returns each file's `status` (`indexing`, `ready` or `failed`), its `chunking` now and the `error` if a background build failed. A file whose upgrade failed is still searchable as `qa`, and the next upload retries it.
+- **A wrong detected type is fixable.** `PATCH /projects/{id}/files/{n}` with `{"source_type": "transcript"}` parses the stored file again as that type. The file keeps its number; its evidence IDs change with the type, so regenerate anything that cited the old ones. If the new type can't read the file, nothing changes.
 - **Delete is immediate.** A deleted file's items stop appearing in results without any API call.
 - **Near-duplicates are flagged, not rejected.** The upload response lists `near_duplicates` (`id`, `duplicate_of`, `similarity`) for new items that are at least 0.93 similar to an item from an earlier upload, plus `near_duplicate_count`. Items inside the same upload aren't compared. The threshold is in ADR 0021.
 
@@ -190,7 +192,7 @@ Five tools:
 - `list_datasets()`: lists the golden datasets and their planted problems.
 - `load_text(filename, text, source_type)`: loads pasted text (an interview, an SOP, a ticket CSV) as evidence and starts indexing it.
 - `load_dataset(name)`: loads a golden dataset, such as `clinic_mixed_v1.1`, as evidence.
-- `search_evidence(query, k)`: searches the loaded evidence and returns the best items with their IDs, sources, speakers and scores, so Claude can cite them. The first search after loading waits for indexing, which can take a minute or two for a full dataset.
+- `search_evidence(query, k)`: searches the loaded evidence and returns the best items with their IDs, sources, speakers and scores, so Claude can cite them. The first search after loading waits for the fast `qa` pass only, a few seconds.
 
 Search needs `VOYAGE_API_KEY` as well as `SPECWRIGHT_API_KEY` in the server's `env`. Try: "Load clinic_mixed_v1.1 with specwright, then what did the receptionist say about insurance?"
 
