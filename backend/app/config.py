@@ -38,6 +38,16 @@ class Settings:
     # disk too, so changing nothing means paying nothing. Gitignored with .cache/.
     context_cache_dir: str = os.getenv("SPECWRIGHT_CONTEXT_CACHE", ".cache/contexts")
     context_prompt: str = os.getenv("SPECWRIGHT_CONTEXT_PROMPT", "contextualize_v1")
+    # What the product searches with (Session 16). These are the winners from
+    # Session 15c: contextual chunks, hybrid search, reranked. Plain strings so
+    # this file doesn't import the retrieval package. Valid values are the
+    # Chunking and Mode names in app/retrieval. "qa" skips the Haiku calls at
+    # upload and costs about 8 points of capped precision@5 (0.768 against 0.850, ADR 0019).
+    search_chunking: str = os.getenv("SPECWRIGHT_SEARCH_CHUNKING", "contextual")
+    search_mode: str = os.getenv("SPECWRIGHT_SEARCH_MODE", "hybrid_rerank")
+    # Cosine similarity at or above which a new item is flagged as a near-duplicate
+    # of an existing one. Chosen from the clinic datasets, see ADR 0021.
+    duplicate_threshold: float = float(os.getenv("SPECWRIGHT_DUPLICATE_THRESHOLD", "0.93"))
 
 
 # USD per million tokens, (input, output). Prices live here so cost tracking in

@@ -3,29 +3,39 @@
 Upload any supported file (tickets, interviews, meeting notes, SOPs, requirements,
 ideas), get Evidence back, then synthesize it into a ranked problem list. Storage
 is an in-memory store until Postgres arrives.
+
+Every upload also feeds the project's search index (app/retrieval/projects.py),
+which powers GET /projects/{id}/search and flags near-duplicates at upload.
 """
 
-import hashlib
-
-from fastapi import FastAPI, Form, HTTPException, UploadFile
+from fastapi import BackgroundTasks, FastAPI, Form, HTTPException, Query, UploadFile
 
 from app.config import settings
+from app.ingest.intake import (
+    CONFLICT_ERRORS, PARSE_ERRORS, NoEvidenceError, commit_upload, parse_upload, reject_repeat,
+)
 from app.ingest.document import DocumentParseError
-from app.ingest.idea import IdeaParseError
 from app.ingest.preview import text_head
-from app.ingest.router import SUPPORTED_EXTENSIONS, UnsupportedInputError, _ext, parse_file
-from app.ingest.spreadsheet import OLD_XLS_MESSAGE, SpreadsheetParseError
-from app.ingest.tickets import TicketParseError
+from app.ingest.router import SUPPORTED_EXTENSIONS, _ext
+from app.ingest.spreadsheet import OLD_XLS_MESSAGE
 from app.llm import StructuredOutputError
-from app.schemas import Evidence, ProblemList, SourceType
+from app.retrieval.projects import ProjectSearch, SearchUnavailableError, UnknownProjectError
+from app.schemas import Evidence, ProblemList, SearchResponse, SearchResult, SourceType
 from app.stages.classify import classify
 from app.stages.synthesize import synthesize
-from app.store import DuplicateEvidenceError, EvidenceStore, disambiguate_tickets
+from app.store import EvidenceStore
 
 app = FastAPI(title="Specwright", version="0.1.0")
 
 # project_id -> evidence list, plus the per-project file counter. Lost on restart.
 EVIDENCE = EvidenceStore()
+
+# One search index per project, built from EVIDENCE. Nothing calls Voyage until
+# the first upload, so the app starts without a key.
+SEARCH = ProjectSearch(EVIDENCE)
+
+# The upload response lists at most this many near-duplicates. The count is always complete.
+MAX_LISTED_DUPLICATES = 50
 
 
 @app.get("/health")
@@ -34,50 +44,42 @@ def health() -> dict[str, str]:
 
 
 def _reject_repeat(project_id: str, raw: bytes) -> str:
-    """Return the file's SHA-256, or raise 409 if these exact bytes are already stored.
-
-    A hash of the bytes catches the same file uploaded twice, whatever it is
-    called. Edited files hash differently, so they still go through.
-    """
-    digest = hashlib.sha256(raw).hexdigest()
-    earlier = EVIDENCE.find_by_hash(project_id, digest)
-    if earlier is not None:
-        raise HTTPException(
-            409, f"This exact file is already in project {project_id!r} as file {earlier}. "
-                 "Uploading it again would double-count its evidence."
-        )
-    return digest
-
-
-def _ingest(project_id: str, filename: str, raw: bytes, source_type: SourceType) -> dict:
-    """Parse one file and store its evidence. Shared by /tickets and /documents."""
-    digest = _reject_repeat(project_id, raw)
-    # Peek at the file number, parse with it, and only commit if everything worked.
-    # A file that fails to parse doesn't use a number up.
-    file_index = EVIDENCE.next_file_index(project_id)
+    """Return the file's SHA-256, or raise 409 if these exact bytes are already stored."""
     try:
-        evidence = parse_file(filename, raw, source_type, file_index=file_index)
-    except (
-        UnsupportedInputError, TicketParseError, IdeaParseError, SpreadsheetParseError,
-        DocumentParseError, UnicodeDecodeError,
-    ) as exc:
+        return reject_repeat(EVIDENCE, project_id, raw)
+    except CONFLICT_ERRORS as exc:
+        raise HTTPException(409, str(exc)) from exc
+
+
+def _ingest(
+    project_id: str, filename: str, raw: bytes, source_type: SourceType,
+    background: BackgroundTasks,
+) -> dict:
+    """Parse one file, store its evidence, and start indexing it. Shared by /tickets and /documents."""
+    try:
+        # Nothing is stored yet. A file that fails to parse doesn't use up a file number.
+        digest, file_index, evidence = parse_upload(EVIDENCE, project_id, filename, raw, source_type)
+    except PARSE_ERRORS + (NoEvidenceError,) as exc:
         raise HTTPException(422, str(exc)) from exc
-    if not evidence:
-        raise HTTPException(422, f"No evidence found in {filename!r}.")
+    except CONFLICT_ERRORS as exc:
+        raise HTTPException(409, str(exc)) from exc
 
-    if source_type is SourceType.ticket:
-        evidence = disambiguate_tickets(evidence, EVIDENCE.ids(project_id), file_index)
-    # Remember where each item came from, so a citation can name the file.
-    evidence = [
-        e.model_copy(update={"metadata": {"source": filename, "file_index": str(file_index),
-                                          **e.metadata}})
-        for e in evidence
-    ]
+    # Look for copies of what's already stored BEFORE storing, so a new item is
+    # never compared with itself. A failed check must not fail the upload.
+    duplicates, duplicate_error = [], None
     try:
-        EVIDENCE.add_file(project_id, evidence, file_index=file_index, filename=filename,
-                          source_type=source_type, sha256=digest)
-    except DuplicateEvidenceError as exc:
-        raise HTTPException(409, str(exc)) from exc  # 409: clashes with what's already stored
+        duplicates = SEARCH.near_duplicates(project_id, evidence)
+    except Exception as exc:  # Voyage down, key missing, ...
+        duplicate_error = f"{type(exc).__name__}: {exc}"
+
+    try:
+        commit_upload(EVIDENCE, project_id, filename, source_type, digest, file_index, evidence)
+    except CONFLICT_ERRORS as exc:
+        raise HTTPException(409, str(exc)) from exc  # clashes with what's already stored
+
+    # Index after the response is sent: contextual chunks make one Haiku call per
+    # chunk, which can take a minute. A search that arrives first waits for it.
+    background.add_task(SEARCH.sync_quietly, project_id)
 
     return {
         "project_id": project_id,
@@ -86,6 +88,11 @@ def _ingest(project_id: str, filename: str, raw: bytes, source_type: SourceType)
         "added": len(evidence),
         "total": len(EVIDENCE[project_id]),
         "preview": [e.model_dump() for e in evidence[:3]],
+        "near_duplicate_count": len(duplicates),
+        "near_duplicates": [d.as_dict() for d in duplicates[:MAX_LISTED_DUPLICATES]],
+        "near_duplicate_threshold": SEARCH.duplicate_threshold,
+        "near_duplicate_error": duplicate_error,  # set when the check couldn't run
+        "indexing": "started",
     }
 
 
@@ -97,14 +104,15 @@ async def _read_upload(file: UploadFile) -> bytes:
 
 
 @app.post("/projects/{project_id}/tickets")
-async def upload_tickets(project_id: str, file: UploadFile) -> dict:
+async def upload_tickets(project_id: str, file: UploadFile, background: BackgroundTasks) -> dict:
     raw = await _read_upload(file)
-    return _ingest(project_id, file.filename or "tickets.csv", raw, SourceType.ticket)
+    return _ingest(project_id, file.filename or "tickets.csv", raw, SourceType.ticket, background)
 
 
 @app.post("/projects/{project_id}/documents")
 async def upload_document(
-    project_id: str, file: UploadFile, source_type: SourceType | None = Form(default=None)
+    project_id: str, file: UploadFile, background: BackgroundTasks,
+    source_type: SourceType | None = Form(default=None),
 ) -> dict:
     """Upload any supported file. If the caller doesn't say what it is, Haiku decides."""
     raw = await _read_upload(file)
@@ -130,7 +138,7 @@ async def upload_document(
             ) from exc
         source_type, reason, classified_by = result.source_type, result.reason, "model"
 
-    response = _ingest(project_id, filename, raw, source_type)
+    response = _ingest(project_id, filename, raw, source_type, background)
     return {**response, "classified_by": classified_by, "reason": reason}
 
 
@@ -146,6 +154,7 @@ def delete_file(project_id: str, file_index: int) -> dict:
         removed = EVIDENCE.delete_file(project_id, file_index)
     except KeyError as exc:
         raise HTTPException(404, f"No file {file_index} in project {project_id!r}") from exc
+    SEARCH.drop_missing(project_id)  # the file's items stop appearing in search results now
     return {"removed": removed}
 
 
@@ -164,3 +173,29 @@ def synthesize_project(project_id: str) -> ProblemList:
     except StructuredOutputError as exc:
         # 502: an upstream service (the model) gave us something unusable.
         raise HTTPException(502, f"The model didn't return a valid problem list: {exc}") from exc
+
+
+@app.get("/projects/{project_id}/search")
+def search_project(
+    project_id: str,
+    q: str = Query(min_length=1, description="A question or keywords"),
+    k: int = Query(default=10, ge=1, le=50, description="How many results"),
+) -> SearchResponse:
+    """The evidence items that best answer a question, best first, with scores.
+
+    Uses the mode Session 15 chose: hybrid search (keywords plus embeddings)
+    reranked by Voyage. The score is the reranker's relevance, 0 to 1. Compare
+    scores within one response, not as absolute truth.
+    """
+    try:
+        hits = SEARCH.search(project_id, q, k)
+    except UnknownProjectError as exc:
+        raise HTTPException(404, "No evidence for this project. Upload a file first.") from exc
+    except SearchUnavailableError as exc:
+        # 503: a service we depend on (Voyage, the model) isn't available right now.
+        raise HTTPException(503, str(exc)) from exc
+    return SearchResponse(
+        query=q, mode=SEARCH.mode.value, chunking=SEARCH.chunking.value,
+        results=[SearchResult(rank=i, score=h.score, evidence=h.evidence)
+                 for i, h in enumerate(hits, start=1)],
+    )

@@ -85,6 +85,15 @@ class EvidenceStore(dict):
             for n, f in sorted(self._files.get(project_id, {}).items())
         ]
 
+    def file_ids(self, project_id: str) -> dict[int, tuple[str, ...]]:
+        """File number -> the evidence IDs it holds. The search index syncs against this."""
+        return {n: tuple(f["ids"]) for n, f in self._files.get(project_id, {}).items()}
+
+    def file_evidence(self, project_id: str, file_index: int) -> list[Evidence]:
+        """One file's evidence, in file order."""
+        wanted = set(self._files[project_id][file_index]["ids"])
+        return [e for e in self.get(project_id, []) if e.id in wanted]
+
     def delete_file(self, project_id: str, file_index: int) -> int:
         """Remove a file's evidence. The file number stays used. Raises KeyError if unknown."""
         record = self._files.get(project_id, {}).pop(file_index)

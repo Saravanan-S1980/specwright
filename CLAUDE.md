@@ -36,9 +36,10 @@ backend/app/
   main.py        FastAPI routes
   config.py      settings and model IDs
   schemas.py     Pydantic models: Evidence, Problem, ProblemList
-  ingest/        one parser per input type
+  ingest/        one parser per input type; intake.py stores an upload (shared by API and MCP)
   stages/        one module per pipeline stage (synthesize.py, define.py, ...)
   prompts/       versioned prompt files, e.g. synthesize_v1.md
+  retrieval/     search: chunks, embed (the only Voyage caller), keyword, index, projects, duplicates
   llm.py         the only place that calls the Anthropic API
 backend/tests/
 evals/

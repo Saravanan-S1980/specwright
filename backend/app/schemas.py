@@ -87,3 +87,18 @@ class Problem(BaseModel):
 
 class ProblemList(BaseModel):
     problems: list[Problem]
+
+
+class SearchResult(BaseModel):
+    rank: int
+    # What the score means depends on the search mode. For the default
+    # (hybrid + rerank) it is the reranker's relevance, 0 to 1.
+    score: float
+    evidence: Evidence
+
+
+class SearchResponse(BaseModel):
+    query: str
+    mode: str
+    chunking: str
+    results: list[SearchResult]

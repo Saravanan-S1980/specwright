@@ -152,16 +152,47 @@ The context lines cost $0.0204 once (245 chunks, `claude-haiku-5-5`, cached on d
 
 Re-run them with `python evals/run_retrieval_evals.py --chunking contextual --labels pooled_v2 --rerank-models rerank-2.5` (same for `qa` and `plain`). The contextual run needs `SPECWRIGHT_API_KEY` the first time. Rebuild the labels with `python evals/label_relevance.py` (both API keys) and score the audit with `python evals/audit_agreement.py --labels v2`.
 
+### Search in the product (Session 16)
+
+Retrieval is wired into the app. Every upload feeds the project's index, and the app uses the Session 15c winner: contextual chunks, hybrid search, reranked with `rerank-2.5` (ADR 0019, 0020).
+
+```bash
+curl "localhost:8000/projects/demo/search?q=what+did+the+receptionist+say+about+insurance&k=5"
+```
+
+It returns `results`, each with a `rank`, a `score` (the reranker's relevance, 0 to 1) and the stored `evidence`. Compare scores within one response. A question the evidence can't answer still returns its best items, with low scores (0.23 for "what is the weather on mars" in the live check).
+
+- **Indexing happens after the upload response.** Contextual chunks make a Haiku call per chunk, so a 45-item interview takes about 20 seconds. A search that arrives first waits for the build. If Voyage or the model fails, the upload is kept and the next search retries.
+- **Delete is immediate.** A deleted file's items stop appearing in results without any API call.
+- **Near-duplicates are flagged, not rejected.** The upload response lists `near_duplicates` (`id`, `duplicate_of`, `similarity`) for new items that are at least 0.93 similar to an item from an earlier upload, plus `near_duplicate_count`. Items inside the same upload aren't compared. The threshold is in ADR 0021.
+
+| Check | Result |
+| --- | --- |
+| Live run, `clinic_mixed_v1.1`, 11 uploads then search | 350 items indexed in about 4 minutes, 0.6 s per search |
+| "what did the receptionist say about insurance?" | top result D10-P009, the SOP step that types the insurance number (score 0.58) |
+| Near-duplicates flagged across the 11 files | 2 items in file 08, both remarks repeated from file 07 |
+| Highest non-copy similarity in the mixed set (apart from those two pairs) | 0.910 |
+| Copies caught at 0.93 (synthetic edits) | re-export 100%, lowercase 94%, reworded 97%, forwarded 88%, trimmed 60% |
+
+Re-measure the threshold with `python evals/calibrate_duplicates.py` (needs `VOYAGE_API_KEY`, embeddings are cached). The ticket datasets are templated, so about half their tickets have a word-for-word twin and can't set a threshold. Only the mixed dataset can, and it is small. See ADR 0021 for what this can't tell us.
+
+Settings: `SPECWRIGHT_SEARCH_CHUNKING` (`contextual`, `qa` or `plain`), `SPECWRIGHT_SEARCH_MODE`, `SPECWRIGHT_DUPLICATE_THRESHOLD`. Set chunking to `qa` to skip the Haiku calls at upload, at a cost of about 8 points of capped precision@5.
+
 ## Use Specwright from Claude (MCP server)
 
 **What MCP is.** The Model Context Protocol is a standard plug for AI tools. A client such as Claude Desktop or Claude Code asks a server "what tools do you have?", shows them to Claude, and runs one when Claude picks it. Think USB-C for tools: write the server once and every MCP client can use it.
 
 **How it differs from the FastAPI route.** FastAPI is built for a program you wrote, such as a future web UI. That caller knows the URL and the JSON shape in advance. MCP is built for a model. The server describes each tool in words, and Claude decides when to call it from what you say. Same pipeline underneath, different door.
 
-Two tools:
+Five tools:
 
 - `synthesize_tickets(csv_text)`: runs ingest and synthesize, returns the ranked problem list as JSON.
 - `list_datasets()`: lists the golden datasets and their planted problems.
+- `load_text(filename, text, source_type)`: loads pasted text (an interview, an SOP, a ticket CSV) as evidence and starts indexing it.
+- `load_dataset(name)`: loads a golden dataset, such as `clinic_mixed_v1.1`, as evidence.
+- `search_evidence(query, k)`: searches the loaded evidence and returns the best items with their IDs, sources, speakers and scores, so Claude can cite them. The first search after loading waits for indexing, which can take a minute or two for a full dataset.
+
+Search needs `VOYAGE_API_KEY` as well as `SPECWRIGHT_API_KEY` in the server's `env`. Try: "Load clinic_mixed_v1.1 with specwright, then what did the receptionist say about insurance?"
 
 Install it once (Python 3.12). Use a virtual environment so the path in the config is stable:
 
@@ -191,7 +222,7 @@ claude mcp add specwright --env SPECWRIGHT_API_KEY=sk-ant-... -- backend/.venv/b
 }
 ```
 
-Quit Claude Desktop from the system tray and reopen it. Then ask: "Use specwright to find the problems in this CSV," and paste your tickets.
+Quit Claude Desktop from the system tray and reopen it. Then ask: "Use specwright to find the problems in this CSV," and paste your tickets. Add `"VOYAGE_API_KEY": "pa-..."` to `env` to use the search tools.
 
 **Windows gotchas we hit**
 
