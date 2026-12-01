@@ -184,7 +184,7 @@ def render_audit(qrels: dict, questions: dict[str, str], evidence: dict[str, Evi
         e = evidence[iid]
         j = qrels["questions"][qid]["labels"][iid]
         speaker = f" ({e.metadata['speaker']})" if e.metadata.get("speaker") else ""
-        lines.append(f"| {n} | {qid}: {_cell(questions[qid])} | {iid}{_cell(speaker)} | {_cell(e.text)} "
+        lines.append(f"| {n} | {qid}: {_cell(questions[qid])} | {_cell(iid + speaker)} | {_cell(e.text)} "
                      f"| {j['label']} | {_cell(j['reason'])} |  |")
     return "\n".join(lines) + "\n"
 
