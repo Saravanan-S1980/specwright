@@ -213,3 +213,67 @@ def test_hybrid_does_not_call_the_reranker(embedder, fake):
 def test_empty_index(embedder):
     idx = EvidenceIndex([], embedder)
     assert idx.search("anything", mode=Mode.hybrid_rerank) == []
+
+
+# ---- rerank cache (Session 15b) ----
+
+def test_rerank_cache_skips_the_api_and_keeps_live_cost(embedder, fake):
+    first = embedder.rerank("late reminder", ["late reminder sms", "double charge"])
+    second = embedder.rerank("late reminder", ["late reminder sms", "double charge"])
+    assert first == second
+    assert len(fake.rerank_calls) == 1
+    # The cached answer still reports what the live call billed, for eval cost.
+    assert embedder.usage.rerank_cache_hits == 1
+    assert embedder.usage.rerank_tokens_cached == embedder.usage.rerank_tokens == 20
+
+
+def test_rerank_cache_key_includes_shortlist_and_model(fake, tmp_path):
+    a = Embedder(rerank_model="r1", cache_dir=tmp_path, client=fake)
+    b = Embedder(rerank_model="r2", cache_dir=tmp_path, client=fake)
+    a.rerank("q", ["one", "two"])
+    a.rerank("q", ["two", "one"])  # same texts, different order: new request
+    b.rerank("q", ["one", "two"])  # different model
+    assert len(fake.rerank_calls) == 3
+
+
+# ---- chunking in the index (Session 15b) ----
+
+TRANSCRIPT = [
+    Evidence(id="M01-T001", source_type=SourceType.interview, text="What about appointment reminders?",
+             metadata={"source": "i.txt", "speaker": "Interviewer"}),
+    Evidence(id="M01-T002", source_type=SourceType.interview, text="They arrive after the visit, every time.",
+             metadata={"source": "i.txt", "speaker": "Priya"}),
+    Evidence(id="M01-T003", source_type=SourceType.interview, text="Yes.",
+             metadata={"source": "i.txt", "speaker": "Priya"}),
+]
+# BM25 scores a word that's in every document as negative, so a one-chunk index
+# finds nothing by keyword. Unrelated tickets give it a realistic corpus.
+CORPUS = TRANSCRIPT + EVIDENCE[1:4]
+
+
+@pytest.mark.parametrize("mode", list(Mode))
+def test_qa_index_never_returns_interviewer_or_short_turns(embedder, mode):
+    idx = EvidenceIndex(CORPUS, embedder)
+    ids = [h.evidence.id for h in idx.search("appointment reminders", k=10, mode=mode)]
+    assert ids[0] == "M01-T002"
+    assert "M01-T001" not in ids and "M01-T003" not in ids
+
+
+def test_qa_answer_is_found_by_the_words_of_its_question(embedder):
+    # "appointment" only appears in the question; the Q+A chunk still matches it.
+    idx = EvidenceIndex(CORPUS, embedder)
+    assert idx.search("appointment", k=1, mode=Mode.keyword)[0].evidence.id == "M01-T002"
+    plain = EvidenceIndex(CORPUS, embedder, chunking="plain")
+    assert plain.search("appointment", k=1, mode=Mode.keyword)[0].evidence.id == "M01-T001"
+
+
+def test_rerank_reads_the_chunk_text(embedder, fake):
+    EvidenceIndex(TRANSCRIPT, embedder).search("reminders", mode=Mode.hybrid_rerank)
+    assert fake.rerank_calls[0][1] == ["Q: What about appointment reminders?\n"
+                                       "A: They arrive after the visit, every time."]
+
+
+def test_index_keeps_every_item_citable(embedder):
+    idx = EvidenceIndex(TRANSCRIPT, embedder)
+    assert [e.id for e in idx.evidence] == ["M01-T001", "M01-T002", "M01-T003"]
+    assert len(idx.chunks) == 1

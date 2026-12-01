@@ -8,11 +8,13 @@ Two jobs:
   two vectors made separately. It's slower and costs per call, so it only sees
   a shortlist.
 
-Embeddings are cached on disk, one small file per text. Re-running an eval
-reads them back instead of paying Voyage again.
+Both are cached on disk: one small file per embedded text, and one per rerank
+request (query + shortlist). Re-running an eval reads them back instead of
+paying Voyage again, or waiting out its rate limit.
 """
 
 import hashlib
+import json
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -78,6 +80,12 @@ class Usage:
     # Time spent waiting out rate limits. Evals subtract it from latency, since
     # it measures our plan's limits, not how fast search is.
     wait_seconds: float = 0.0
+    # Rerank answers read from the disk cache, with the tokens and seconds the
+    # original live call took. Evals add these back so a cached re-run still
+    # reports what a real query costs and how long it takes.
+    rerank_cache_hits: int = 0
+    rerank_tokens_cached: int = 0
+    rerank_seconds_cached: float = 0.0
 
     def cost_usd(self, embed_model: str, rerank_model: str) -> float:
         return voyage_cost_usd(embed_model, self.embed_tokens) + voyage_cost_usd(
@@ -156,11 +164,35 @@ class Embedder:
     def rerank(self, query: str, documents: list[str], top_k: int | None = None) -> list[tuple[int, float]]:
         """Return (index into documents, relevance score) pairs, best first.
 
-        Not cached: the result depends on the query and the whole shortlist.
+        Cached on the whole request: same model, query, shortlist (in order)
+        and top_k give the same answer, so we only ever pay for it once.
         """
         if not documents:
             return []
+        path = self._rerank_cache_path(query, documents, top_k)
+        if path is not None and path.exists():
+            cached = json.loads(path.read_text(encoding="utf-8"))
+            self.usage.rerank_cache_hits += 1
+            self.usage.rerank_tokens_cached += cached["total_tokens"]
+            self.usage.rerank_seconds_cached += cached["seconds"]
+            return [(i, s) for i, s in cached["ranked"]]
+        wait_before = self.usage.wait_seconds
+        start = time.perf_counter()
         result = self._call(self._client().rerank, query, documents, model=self.rerank_model, top_k=top_k)
+        seconds = time.perf_counter() - start - (self.usage.wait_seconds - wait_before)
         self.usage.rerank_tokens += result.total_tokens
         self.usage.rerank_calls += 1
-        return [(r.index, float(r.relevance_score)) for r in result.results]
+        ranked = [(r.index, float(r.relevance_score)) for r in result.results]
+        if path is not None:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps({"ranked": ranked, "total_tokens": result.total_tokens,
+                                        "seconds": round(seconds, 4)}), encoding="utf-8")
+        return ranked
+
+    def _rerank_cache_path(self, query: str, documents: list[str], top_k: int | None) -> Path | None:
+        if self.cache_dir is None:
+            return None
+        # json.dumps of the list keeps document boundaries unambiguous in the hash.
+        payload = json.dumps([self.rerank_model, query, documents, top_k])
+        key = hashlib.sha256(payload.encode()).hexdigest()
+        return self.cache_dir / "rerank" / self.rerank_model / f"{key}.json"

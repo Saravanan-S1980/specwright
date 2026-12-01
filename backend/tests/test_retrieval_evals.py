@@ -14,6 +14,8 @@ from run_retrieval_evals import (  # noqa: E402
     cutoff_check,
     precision_ceiling,
     hit_at,
+    load_labels,
+    mode_name,
     mean_metrics,
     precision_at,
     recall_at,
@@ -41,8 +43,8 @@ def test_capped_precision_reaches_one_for_small_problems():
 
 
 def test_precision_ceiling():
-    qs = [{"relevant_ids": list("abcdef")}, {"relevant_ids": ["a", "b"]}, {"relevant_ids": []}]
-    assert precision_ceiling(qs) == pytest.approx((1.0 + 0.4) / 2)
+    rel = {"q1": set("abcdef"), "q2": {"a", "b"}, "q3": set()}
+    assert precision_ceiling(rel) == pytest.approx((1.0 + 0.4) / 2)
 
 
 def test_cutoff_check():
@@ -75,3 +77,27 @@ def test_question_set_matches_the_answer_key():
     assert len(answerable) == 33 and len(q["questions"]) == 38
     for x in answerable:
         assert set(x["relevant_ids"]) == by_problem[x["problem"]]
+
+
+def test_load_labels_answer_key():
+    qs = [{"id": "Q1", "relevant_ids": ["a", "b"]}]
+    relevant, judged = load_labels(qs, "answer_key")
+    assert relevant == {"Q1": {"a", "b"}} and judged is None
+
+
+def test_load_labels_pooled_treats_only_2_as_relevant(tmp_path, monkeypatch):
+    import run_retrieval_evals as r
+    qrels = {"relevant_label": 2, "questions": {"Q1": {"labels": {
+        "a": {"label": 2, "reason": ""}, "b": {"label": 1, "reason": ""}, "c": {"label": 0, "reason": ""}}}}}
+    path = tmp_path / "qrels.json"
+    path.write_text(json.dumps(qrels))
+    monkeypatch.setattr(r, "QRELS_PATH", path)
+    relevant, judged = load_labels([{"id": "Q1", "relevant_ids": []}, {"id": "Q2", "relevant_ids": []}], "pooled")
+    assert relevant == {"Q1": {"a"}, "Q2": set()}
+    assert judged == {"Q1": {"a", "b", "c"}, "Q2": set()}
+
+
+def test_mode_name():
+    from app.retrieval.index import Mode
+    assert mode_name(Mode.vector, None) == "vector"
+    assert mode_name(Mode.hybrid_rerank, "rerank-3") == "hybrid_rerank:rerank-3"
