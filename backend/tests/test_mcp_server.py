@@ -13,7 +13,7 @@ from app.retrieval.contextualize import Contextualizer  # noqa: E402
 from app.retrieval.embed import Embedder  # noqa: E402
 from app.retrieval.projects import ProjectSearch  # noqa: E402
 from app.schemas import Problem, ProblemList, Severity  # noqa: E402
-from app.store import EvidenceStore  # noqa: E402
+from app.store import EvidenceStore, ProblemStore  # noqa: E402
 from mcp_server import server  # noqa: E402
 from tests.fakes import FakeVoyage, fake_context_call  # noqa: E402
 
@@ -78,7 +78,8 @@ def test_tools_are_registered():
     import asyncio
     tools = asyncio.run(server.mcp.list_tools())
     assert {t.name for t in tools} == {
-        "synthesize_tickets", "list_datasets", "load_text", "load_dataset", "search_evidence"}
+        "synthesize_tickets", "list_datasets", "load_text", "load_dataset", "search_evidence",
+        "find_problems", "define_features"}
 
 
 # ---- search_evidence and the tools that load its evidence ----
@@ -149,3 +150,85 @@ def test_load_dataset_only_accepts_real_dataset_names(loaded_server):
     for bad in ("..", "../backend", "nope", "clinic_mixed_v1.1/files"):
         with pytest.raises(ValueError, match="Unknown dataset"):
             loaded_server.load_dataset(bad)
+
+
+# ---- find_problems and define_features ----
+
+def scripted_opus(item_id):
+    """Plays the problem critic and the feature critic for one evidence item."""
+    from types import SimpleNamespace
+    from app.llm import ToolTurn
+
+    def use(call_id, name, **args):
+        return SimpleNamespace(type="tool_use", id=call_id, name=name, input=args)
+
+    def turn(*blocks):
+        return ToolTurn(content=list(blocks), stop_reason="tool_use", input_tokens=1000, output_tokens=100,
+                        cache_read_tokens=0, cache_write_tokens=0, latency_ms=1)
+
+    def fake(model, system, messages, tools, effort="medium", max_tokens=8000):
+        first_step = len(messages) == 1
+        if "verdict" in [t["name"] for t in tools]:  # the problem critic
+            if first_step:
+                return turn(use("g", "get_evidence", ids=[item_id]), use("s", "search_evidence", query="insurance"))
+            return turn(use("v", "verdict", decision="keep", reason="ok", evidence_ids=[item_id]))
+        if first_step:  # the feature critic
+            return turn(use("g", "get_evidence", ids=[item_id]))
+        return turn(use("r", "submit_review", summary="ok", stories=[dict(story=1, supported=True, reason="ok")],
+                        criteria=[dict(criterion=1, testable=True, reason="ok"),
+                                  dict(criterion=2, testable=True, reason="ok")]))
+    return fake
+
+
+@pytest.fixture
+def mcp_with_problem(loaded_server, monkeypatch, tmp_path):
+    from app.agents import critic, feature_critic
+    monkeypatch.setattr(loaded_server, "PROBLEMS", ProblemStore())
+    monkeypatch.setattr(critic, "CRITIC_TRACE_PATH", tmp_path / "c.jsonl")
+    monkeypatch.setattr(feature_critic, "TRACE_PATH", tmp_path / "f.jsonl")
+    loaded_server.load_text("maya.txt", INTERVIEW, "interview")
+    monkeypatch.setattr("app.stages.synthesize.call_structured", lambda **kw: ProblemList(problems=[Problem(
+        title="Insurance typed twice", description="d", persona="front desk", severity=Severity.medium,
+        evidence_ids=["M01-T002"])]))
+    return loaded_server
+
+
+def test_find_problems_numbers_the_problems(mcp_with_problem):
+    found = mcp_with_problem.find_problems()
+    assert [p["id"] for p in found["problems"]] == ["PR-1"]
+    assert found["problems"][0]["title"] == "Insurance typed twice" and found["problems"][0]["severity"] == "medium"
+
+
+def test_define_features_returns_a_feature_for_a_found_problem(mcp_with_problem, monkeypatch):
+    from app.agents import critic, feature_critic
+    from app.stages import define
+    from tests.test_define import draft
+
+    mcp_with_problem.find_problems()
+    opus = scripted_opus("M01-T002")
+    monkeypatch.setattr(critic, "call_with_tools", opus)
+    monkeypatch.setattr(feature_critic, "call_with_tools", opus)
+    monkeypatch.setattr(define, "call_structured", lambda **kw: draft(story_ids=(("M01-T002",),)))
+
+    out = mcp_with_problem.define_features(["PR-1"])
+    feature = out["features"][0]
+    assert feature["id"] == "FT-1" and feature["user_stories"][0]["evidence_ids"] == ["M01-T002"]
+    assert feature["rice"]["effort"] is None and feature["rice"]["reach"] == 1
+    assert "steps" not in feature["review"]  # the trajectory is left out of the tool answer
+
+
+def test_define_and_find_say_what_to_do_first(loaded_server, monkeypatch):
+    monkeypatch.setattr(loaded_server, "PROBLEMS", ProblemStore())
+    with pytest.raises(ValueError, match="load_text or load_dataset"):
+        loaded_server.find_problems()
+    with pytest.raises(ValueError, match="load_text or load_dataset"):
+        loaded_server.define_features(["PR-1"])
+    loaded_server.load_text("maya.txt", INTERVIEW, "interview")
+    with pytest.raises(ValueError, match="find_problems"):
+        loaded_server.define_features(["PR-1"])
+
+
+def test_define_features_names_an_unknown_id(mcp_with_problem):
+    mcp_with_problem.find_problems()
+    with pytest.raises(ValueError, match="PR-9"):
+        mcp_with_problem.define_features(["PR-9"])

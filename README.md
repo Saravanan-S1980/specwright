@@ -207,13 +207,42 @@ Both models catch every planted fault, so that number can't pick a model. The ti
 
 Run it with `python evals/run_critic_evals.py --runs 3` (needs both API keys, about $1 a run on Opus). `--problems 4,8` reviews only those problem numbers, and `--model claude-sonnet-5-5` swaps the model. Each run saves a report and a `_trajectories.md` to `evals/results/`. Rebuild the dataset with `python evals/datasets/critic_v1/build.py`.
 
+### Define features (Session 19)
+
+Stage 3 turns the problems you pick into features (`backend/app/stages/define.py`, ADR 0024 and 0025). Each feature has a title, user stories ("As a ..., I want ..., so that ..."), Given/When/Then acceptance criteria, edge cases, out-of-scope items and a RICE score. Every story cites evidence IDs, and code removes any ID the feature isn't allowed to cite.
+
+Problems get IDs now. `POST /projects/{id}/synthesize` remembers its list as PR-1, PR-2, ... and `GET /projects/{id}/problems` shows it. Running synthesize again replaces the list.
+
+```bash
+curl -X POST localhost:8000/projects/demo/synthesize
+curl localhost:8000/projects/demo/problems
+curl -X POST localhost:8000/projects/demo/features -H "content-type: application/json" -d '{"problem_ids": ["PR-1", "PR-4"]}'
+```
+
+Three phases: the problem critic reviews every selected problem (Opus, reused if it already did), duplicates are folded together, then the writer drafts each feature (Sonnet, `prompts/define_v2.md`) and a second critic checks that each story is backed by the evidence it cites and each criterion is testable (Opus, `agents/feature_critic.py`). The critic reports and doesn't edit: findings come back as `warnings` and in `review`, with the full trajectory in `review.steps`. A problem the critic drops comes back in `skipped`. **A problem the critic calls a duplicate (`merge_with`) of another selected problem is folded into that problem's feature**: `problem_ids` lists both, `folded` says what was merged and why, and RICE counts the evidence of both. If the duplicate's target wasn't selected, the duplicate gets its own feature with a warning. A run takes a minute or two and about $0.18 a feature.
+
+**RICE is computed, not asked for.** Reach is the number of evidence items the critic vouched for. Impact comes from the critic-adjusted severity (low 0.5, medium 1, high 2, critical 3). Confidence is the critic's decision (keep 1.0, downgrade 0.9, merge or split 0.7, no verdict 0.5) times how many source files the evidence comes from (1 file 0.6, 2 files 0.8, 3 or more 1.0). Effort is empty for you to fill in, and `score` appears once you do. `rice.notes` says how each number was worked out.
+
+**Eval.** `define_v1` (the dataset) runs the stage on the 13 real problems from the v4 synthesis run. An LLM judge (Opus, rubric `define_judge_v1`) labels every story for evidence support and every criterion for testability, 0 to 2.
+
+| Writing prompt | Stories supported (label 2) | Criteria testable (label 2) | Stories labelled as assuming their benefit | Cost | Date |
+| --- | --- | --- | --- | --- | --- |
+| `define_v1` (1 run, 13 features) | 38 of 45 (84%), 7 partly, 0 not | 74 of 100 (74%), 16 with a question, 10 not testable | not possible | $2.34 ($0.18 a feature) | 2026-12-01 |
+| **`define_v2`** (1 run, 13 features), the default | 37 of 44 (84%), 7 partly, 0 not | **90 of 98 (92%)**, 7 with a question, 1 not testable | 9 of 44 (6 of the 7 stories below 2) | $2.29 | 2026-12-02 |
+
+`define_v2` asks for one behaviour per Then, a "so that" that comes from the cited items or is labelled as an assumption, and a persona the evidence names. Criteria got much better. Story support didn't move: what changed is that the writer's guesses are now labelled (`assumption`) and shown as warnings instead of hidden. Folding duplicates wasn't exercised in this run (the critic kept all 13 problems), so it is tested with scripted verdicts only.
+
+**The audit.** The owner checked 15 of the judge's labels from the `define_v1` run (`evals/datasets/define_v1/audit.md`, judge's label hidden in `audit_key.json` until done). They gave all 15 a 2. The judge agreed on 9 and gave a 1 on the other 6, never higher than the owner. The owner decided the judge's stricter standard is the right one, so the rubric stays as it is and the writing prompt changed. All 15 verdicts are the same label, so there is no kappa. The feature critic and the judge are the same model, each prompt ran once, and the `define_v2` judgments weren't audited. Details and caveats in ADR 0024 and 0025.
+
+Run it with `python evals/run_define_evals.py` (needs both API keys, about $2.30). `--prompt define_v1` runs the older writing prompt, `--problems 1,4` defines only those, and `--force-audit` redraws the audit sheet. Settings: `SPECWRIGHT_DEFINE_PROMPT`, `SPECWRIGHT_FEATURE_CRITIC_PROMPT`, `SPECWRIGHT_DEFINE_MAX_PROBLEMS`, and the critic settings above.
+
 ## Use Specwright from Claude (MCP server)
 
 **What MCP is.** The Model Context Protocol is a standard plug for AI tools. A client such as Claude Desktop or Claude Code asks a server "what tools do you have?", shows them to Claude, and runs one when Claude picks it. Think USB-C for tools: write the server once and every MCP client can use it.
 
 **How it differs from the FastAPI route.** FastAPI is built for a program you wrote, such as a future web UI. That caller knows the URL and the JSON shape in advance. MCP is built for a model. The server describes each tool in words, and Claude decides when to call it from what you say. Same pipeline underneath, different door.
 
-Five tools:
+Seven tools:
 
 - `synthesize_tickets(csv_text)`: runs ingest and synthesize, returns the ranked problem list as JSON.
 - `list_datasets()`: lists the golden datasets and their planted problems.
@@ -221,7 +250,10 @@ Five tools:
 - `load_dataset(name)`: loads a golden dataset, such as `clinic_mixed_v1.1`, as evidence.
 - `search_evidence(query, k)`: searches the loaded evidence and returns the best items with their IDs, sources, speakers and scores, so Claude can cite them. The first search after loading waits for the fast `qa` pass only, a few seconds.
 
-Search needs `VOYAGE_API_KEY` as well as `SPECWRIGHT_API_KEY` in the server's `env`. Try: "Load clinic_mixed_v1.1 with specwright, then what did the receptionist say about insurance?"
+- `find_problems()`: finds the problems in the loaded evidence and gives each an ID (PR-1, PR-2, ...).
+- `define_features(problem_ids)`: turns the chosen problems into features with cited stories, Given/When/Then criteria, edge cases and RICE (reach, impact, confidence; effort is yours). Duplicates among the chosen problems are folded into one feature. It runs the critics too, takes a minute or two and costs about $0.18 a feature.
+
+Search needs `VOYAGE_API_KEY` as well as `SPECWRIGHT_API_KEY` in the server's `env`. Try: "Load clinic_mixed_v1.1 with specwright, then what did the receptionist say about insurance?" or "Find the problems, then define features for the top two."
 
 Install it once (Python 3.12). Use a virtual environment so the path in the config is stable:
 

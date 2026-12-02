@@ -105,3 +105,54 @@ class SearchResponse(BaseModel):
     # still being upgraded says "qa"; the rest say "contextual".
     file_chunking: dict[int, str] = Field(default_factory=dict)
     results: list[SearchResult]
+
+
+# ---- Stage 3: features (Session 19) ----------------------------------------
+
+class UserStory(BaseModel):
+    """One user story, backed by evidence."""
+
+    story: str = Field(description="'As a <persona>, I want <goal>, so that <benefit>.'")
+    evidence_ids: list[str] = Field(
+        min_length=1, description="IDs of the Evidence items that show this persona wants this"
+    )
+    # Session 19, define_v2. Empty when the "so that" comes from the cited items.
+    assumption: str | None = Field(
+        default=None,
+        description="Set only when the 'so that' is NOT in the cited items: one line saying what is assumed",
+    )
+
+
+class AcceptanceCriterion(BaseModel):
+    """One Given/When/Then check. A tester should be able to pass or fail it without asking anyone."""
+
+    given: str = Field(description="The starting state, with concrete values")
+    when: str = Field(description="One action or event")
+    then: str = Field(description="What an observer can see or measure afterwards, with numbers where they matter")
+
+
+class FeatureDraft(BaseModel):
+    """What Claude writes for one problem. Code adds the ID, the RICE score and the review."""
+
+    title: str = Field(description="Short feature name, under 10 words, naming the capability and not the pain")
+    user_stories: list[UserStory] = Field(min_length=1)
+    acceptance_criteria: list[AcceptanceCriterion] = Field(min_length=1)
+    edge_cases: list[str] = Field(description="Situations that could break the feature, one line each")
+    out_of_scope: list[str] = Field(description="Things this feature deliberately does not do, one line each")
+
+
+class Rice(BaseModel):
+    """RICE prioritization: Reach x Impact x Confidence / Effort. Effort is the user's call."""
+
+    reach: int = Field(description="Number of evidence items that show the problem")
+    impact: float = Field(description="0.5 low, 1 medium, 2 high, 3 critical, from the (critic-adjusted) severity")
+    confidence: float = Field(description="0 to 1: the critic's verdict times how widely the evidence is spread")
+    effort: float | None = Field(default=None, description="Person-months. Left empty for the user to fill in")
+    notes: list[str] = Field(default_factory=list, description="How each number was worked out")
+
+    @property
+    def score(self) -> float | None:
+        """None until the user sets effort."""
+        if not self.effort or self.effort <= 0:
+            return None
+        return round(self.reach * self.impact * self.confidence / self.effort, 2)
