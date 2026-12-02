@@ -20,6 +20,7 @@ Good problems are the 13 real ones. Dropping one is a failure, and the target is
 import argparse
 import json
 import statistics
+import tempfile
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -29,6 +30,7 @@ sys.path.insert(0, str(ROOT / "backend"))
 
 from app.agents import critic  # noqa: E402
 from app.config import PRICES, settings  # noqa: E402
+from app.db import Database  # noqa: E402
 from app.ingest.router import parse_file  # noqa: E402
 from app.retrieval.projects import ProjectSearch  # noqa: E402
 from app.schemas import Evidence, ProblemList, Severity, SourceType  # noqa: E402
@@ -236,7 +238,8 @@ def render_summary(summary: dict, results: list[dict]) -> str:
 def load_evidence_and_search(evidence_dataset: str):
     """Ingest the evidence files the way the API does, and build the product's search index over them."""
     folder = DATASETS_DIR / evidence_dataset
-    store = EvidenceStore()
+    # A temporary database file, so an eval never writes into the product's database.
+    store = EvidenceStore(Database(f"sqlite:///{tempfile.mkdtemp(prefix='specwright_eval_')}/eval.db"))
     evidence: list[Evidence] = []
     for index, entry in enumerate(json.loads((folder / "manifest.json").read_text(encoding="utf-8"))["files"], start=1):
         raw = (folder / "files" / entry["file"]).read_bytes()

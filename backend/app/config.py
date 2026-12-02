@@ -8,6 +8,12 @@ environment variables without touching code.
 
 import os
 from dataclasses import dataclass
+from pathlib import Path
+
+# The default database is a file inside backend/, not relative to wherever you run from.
+# Claude Desktop starts the MCP server from a folder we don't control, and the API and the
+# MCP server should see the same projects.
+DEFAULT_DATABASE_URL = f"sqlite:///{Path(__file__).resolve().parents[1] / '.data' / 'specwright.db'}"
 
 
 @dataclass(frozen=True)
@@ -19,6 +25,10 @@ class Settings:
     # Prompt files are named synthesize_vN.md in app/prompts/.
     synthesize_prompt: str = os.getenv("SPECWRIGHT_SYNTHESIZE_PROMPT", "synthesize_v4")
     max_upload_bytes: int = 5 * 1024 * 1024  # 5 MB is plenty for a demo CSV
+    # Where projects, evidence, problems and features are saved (Session 20, ADR 0026). SQLite is a
+    # single file. To move to Postgres, set this to e.g. postgresql+psycopg://user:pw@host/db
+    # and install the driver. No code changes: every table uses types both databases have.
+    database_url: str = os.getenv("SPECWRIGHT_DATABASE_URL", DEFAULT_DATABASE_URL)
     # Why a custom name first? Claude Code cloud sessions don't pass
     # ANTHROPIC_API_KEY through (it's reserved for Claude Code's own auth),
     # so the app reads SPECWRIGHT_API_KEY and falls back to the standard name

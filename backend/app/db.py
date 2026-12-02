@@ -1,0 +1,219 @@
+"""The database: how we connect, and the tables. Session 20, ADR 0026.
+
+SQLAlchemy sits between our code and the database. We describe tables as Python classes and
+SQLAlchemy writes the SQL for whichever database the URL names. SQLite today (one file, no
+server). Postgres later is a different URL in `SPECWRIGHT_DATABASE_URL`, nothing else.
+
+To stay portable the tables use only plain types: strings, integers, booleans, text, bytes and
+JSON. Pydantic models (a Problem, a Feature) are stored as JSON documents. Columns exist only for
+what we filter or join on (IDs, status, stale flag, file number).
+
+Each store call opens its own short transaction (`database.begin()`) and closes it. Nothing holds
+a connection between calls, so the API's worker threads and the background indexer don't fight over one.
+"""
+
+import threading
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Iterator
+
+from sqlalchemy import (
+    JSON, Boolean, DateTime, ForeignKeyConstraint, Integer, LargeBinary, String, Text, create_engine, event,
+)
+from sqlalchemy.engine import Engine, make_url
+from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
+
+from app.config import settings
+
+
+def utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def as_utc(moment: datetime) -> datetime:
+    """SQLite drops the time zone when it stores a datetime. Everything we store is UTC, so put it back."""
+    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class ProjectRow(Base):
+    __tablename__ = "projects"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    # Highest file number ever handed out. It only goes up, so a number is never reused,
+    # even after the file that had it is deleted.
+    last_file_index: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class FileRow(Base):
+    __tablename__ = "files"
+
+    project_id: Mapped[str] = mapped_column(String, primary_key=True)
+    file_index: Mapped[int] = mapped_column(Integer, primary_key=True)
+    filename: Mapped[str] = mapped_column(String)
+    source_type: Mapped[str] = mapped_column(String)
+    sha256: Mapped[str | None] = mapped_column(String, nullable=True, index=True)
+    # The uploaded bytes, so a wrong detected type can be fixed and the file parsed again.
+    # Cleared when the file is deleted.
+    raw: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    # "active", or "deleted". A deleted file keeps its row, so its number stays used.
+    # (The search index's own "indexing / ready / failed" state is live, not saved: ADR 0026.)
+    status: Mapped[str] = mapped_column(String, default="active")
+
+
+class EvidenceRow(Base):
+    __tablename__ = "evidence"
+    __table_args__ = (
+        ForeignKeyConstraint(["project_id", "file_index"], ["files.project_id", "files.file_index"]),
+    )
+
+    # The ID is the one the parser made ("T-0042", "M01-T014"). It is stored, never regenerated,
+    # so a citation written today still points at the same item after a restart.
+    project_id: Mapped[str] = mapped_column(String, primary_key=True)
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    file_index: Mapped[int] = mapped_column(Integer)
+    position: Mapped[int] = mapped_column(Integer)  # order inside the file
+    source_type: Mapped[str] = mapped_column(String)
+    text: Mapped[str] = mapped_column(Text)
+    title: Mapped[str | None] = mapped_column(Text, nullable=True)
+    meta: Mapped[dict] = mapped_column(JSON, default=dict)
+
+
+class ProblemListRow(Base):
+    """One row per synthesize run, even one that found nothing. Without it an empty run would leave no trace."""
+
+    __tablename__ = "problem_lists"
+
+    project_id: Mapped[str] = mapped_column(String, primary_key=True)
+    list_version: Mapped[int] = mapped_column(Integer, primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class ProblemRow(Base):
+    __tablename__ = "problems"
+
+    project_id: Mapped[str] = mapped_column(String, primary_key=True)
+    # Each synthesize run is a new list (1, 2, 3, ...), and its problems are numbered PR-1... again.
+    # Old lists stay, so a saved feature can still say which list its PR-n came from.
+    list_version: Mapped[int] = mapped_column(Integer, primary_key=True)
+    id: Mapped[str] = mapped_column(String, primary_key=True)  # "PR-3"
+    position: Mapped[int] = mapped_column(Integer)
+    data: Mapped[dict] = mapped_column(JSON)  # a Problem
+    stale: Mapped[bool] = mapped_column(Boolean, default=False)
+    stale_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class CritiqueRow(Base):
+    __tablename__ = "critiques"
+
+    project_id: Mapped[str] = mapped_column(String, primary_key=True)
+    list_version: Mapped[int] = mapped_column(Integer, primary_key=True)
+    problem_id: Mapped[str] = mapped_column(String, primary_key=True)
+    data: Mapped[dict] = mapped_column(JSON)  # a Critique: the verdict and the whole trajectory
+
+
+class FeatureRow(Base):
+    __tablename__ = "features"
+
+    project_id: Mapped[str] = mapped_column(String, primary_key=True)
+    id: Mapped[str] = mapped_column(String, primary_key=True)  # "FT-3", or "FT-3-r2" from the second synthesize run
+    list_version: Mapped[int] = mapped_column(Integer)
+    # These four columns are the truth for review state. `data` holds the rest of the Feature.
+    status: Mapped[str] = mapped_column(String, default="draft")
+    reject_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    stale: Mapped[bool] = mapped_column(Boolean, default=False)
+    stale_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    data: Mapped[dict] = mapped_column(JSON)  # a Feature
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class FeatureHistoryRow(Base):
+    """One row per field that changed: who changed it, when, and the value before and after."""
+
+    __tablename__ = "feature_history"
+
+    seq: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    project_id: Mapped[str] = mapped_column(String, index=True)
+    feature_id: Mapped[str] = mapped_column(String, index=True)
+    changed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    changed_by: Mapped[str] = mapped_column(String)
+    field: Mapped[str] = mapped_column(String)
+    old_value: Mapped[object] = mapped_column(JSON(none_as_null=True), nullable=True)
+    new_value: Mapped[object] = mapped_column(JSON(none_as_null=True), nullable=True)
+
+
+# ---- connecting ----------------------------------------------------------------------
+
+def make_engine(url: str) -> Engine:
+    """Connect, and create any table that doesn't exist yet. (No migrations: ADR 0026 says when that changes.)"""
+    kwargs: dict = {}
+    sqlite = url.startswith("sqlite")
+    if sqlite:
+        path = make_url(url).database
+        if path and path != ":memory:":
+            Path(path).parent.mkdir(parents=True, exist_ok=True)
+        # Our API runs requests on worker threads, and SQLite refuses a connection used from a
+        # thread other than the one that made it unless told it's fine. "timeout" makes a writer
+        # wait (up to 30 s) for another writer instead of failing at once.
+        kwargs["connect_args"] = {"check_same_thread": False, "timeout": 30}
+    engine = create_engine(url, **kwargs)
+    if sqlite:
+        @event.listens_for(engine, "connect")
+        def _pragmas(dbapi_connection, _record):
+            cursor = dbapi_connection.cursor()
+            cursor.execute("PRAGMA foreign_keys=ON")  # SQLite ignores foreign keys unless asked
+            cursor.execute("PRAGMA journal_mode=WAL")  # readers don't block the writer, and the reverse
+            cursor.close()
+    Base.metadata.create_all(engine)
+    return engine
+
+
+class Database:
+    """A connection that is made on first use, so importing the app never touches the disk.
+
+    The app has one of these (`database`, below). Tests point it at a temporary file, and an
+    eval makes its own, so neither writes into the real database.
+    """
+
+    def __init__(self, url: str | None = None):
+        self._url = url
+        self._engine: Engine | None = None
+        self._lock = threading.Lock()
+
+    @property
+    def url(self) -> str:
+        return self._url or settings.database_url
+
+    @property
+    def engine(self) -> Engine:
+        with self._lock:
+            if self._engine is None:
+                self._engine = make_engine(self.url)
+            return self._engine
+
+    @contextmanager
+    def begin(self) -> Iterator[Session]:
+        """A session that commits when the block ends cleanly and rolls back if it raises."""
+        # expire_on_commit=False: rows stay readable after the commit, which our stores rely on.
+        with Session(self.engine, expire_on_commit=False) as session, session.begin():
+            yield session
+
+    def configure(self, url: str | None) -> None:
+        """Point at another database (None means the one in settings). Drops the open connection."""
+        self.dispose()
+        self._url = url
+
+    def dispose(self) -> None:
+        with self._lock:
+            if self._engine is not None:
+                self._engine.dispose()
+                self._engine = None
+
+
+# The app-wide database. Stores use it unless handed another one.
+database = Database()

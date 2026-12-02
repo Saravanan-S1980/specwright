@@ -236,13 +236,34 @@ Three phases: the problem critic reviews every selected problem (Opus, reused if
 
 Run it with `python evals/run_define_evals.py` (needs both API keys, about $2.30). `--prompt define_v1` runs the older writing prompt, `--problems 1,4` defines only those, and `--force-audit` redraws the audit sheet. Settings: `SPECWRIGHT_DEFINE_PROMPT`, `SPECWRIGHT_FEATURE_CRITIC_PROMPT`, `SPECWRIGHT_DEFINE_MAX_PROBLEMS`, and the critic settings above.
 
+### Save, edit and approve (Session 20)
+
+Until now everything lived in Python dicts and vanished on restart. Now projects, files (with hash, type and status), evidence, problem lists, critic verdicts and features are saved in a database through SQLAlchemy (`backend/app/db.py`, ADR 0026). The default is one SQLite file at `backend/.data/specwright.db`. Set `SPECWRIGHT_DATABASE_URL` to point somewhere else. Evidence IDs are stored, not regenerated, so a citation still points at the same item after a restart. The embedding cache stays on disk as before.
+
+Features are now records a PM can review. Define saves each one as a `draft`. You then edit it, accept it or reject it:
+
+| Route | What it does |
+| --- | --- |
+| `GET /projects/{id}/features` | Every feature with `status`, `stale` flag and RICE (the score appears once Effort is set) |
+| `PATCH /projects/{id}/features/{fid}` | Change `title`, `user_stories`, `acceptance_criteria`, `effort` or `status`. Send only what changes. `changed_by` says who |
+| `GET /projects/{id}/features/{fid}/history` | Every change: who, when, field, old value, new value |
+
+- **Effort** is the PM's number. Setting it recomputes the RICE score (Reach x Impact x Confidence / Effort) and leaves a note saying who set it. Reach, Impact and Confidence can't be edited, because they are computed from the evidence.
+- **Reject** needs a one-line `reason` (300 characters at most). A reason with any other status is refused.
+- **Stories can only cite evidence that exists.** A PATCH that cites a missing ID is a 422.
+- **Stale.** Deleting a file, or re-typing it so its IDs change, marks every problem and feature that cited one of the vanished IDs as `stale` with the reason. The delete and re-type responses list them. Stale is a flag next to the status, so a feature can be accepted and stale. Editing the stories to cite IDs that exist clears it.
+- **The approval gate.** `FeatureStore.require_accepted()` returns the accepted features, or refuses with a message saying how many drafts and rejections there are and how to accept one. The PRD stage (Session 21) calls it.
+- **Define doesn't overwrite your work.** A second define on a problem whose feature you edited, accepted or rejected skips it (reason in `skipped`, no model calls). A draft nobody touched is rewritten. Re-running synthesize starts a new problem list that is numbered PR-1 again, so its features get IDs like `FT-3-r2` and the old ones stay.
+
+**Known gaps.** The search index is rebuilt from the saved evidence after a restart, not saved. Until you upload something, files show `indexing` and search uses the cheaper `qa` chunks. History records who a caller says they are: there are no logins yet. Tables are created, not migrated: a change to an existing table needs a migration tool first. Nobody has run the stores on Postgres. The schema compiles for it and that is all that is checked.
+
 ## Use Specwright from Claude (MCP server)
 
 **What MCP is.** The Model Context Protocol is a standard plug for AI tools. A client such as Claude Desktop or Claude Code asks a server "what tools do you have?", shows them to Claude, and runs one when Claude picks it. Think USB-C for tools: write the server once and every MCP client can use it.
 
 **How it differs from the FastAPI route.** FastAPI is built for a program you wrote, such as a future web UI. That caller knows the URL and the JSON shape in advance. MCP is built for a model. The server describes each tool in words, and Claude decides when to call it from what you say. Same pipeline underneath, different door.
 
-Seven tools:
+Nine tools:
 
 - `synthesize_tickets(csv_text)`: runs ingest and synthesize, returns the ranked problem list as JSON.
 - `list_datasets()`: lists the golden datasets and their planted problems.
@@ -251,7 +272,11 @@ Seven tools:
 - `search_evidence(query, k)`: searches the loaded evidence and returns the best items with their IDs, sources, speakers and scores, so Claude can cite them. The first search after loading waits for the fast `qa` pass only, a few seconds.
 
 - `find_problems()`: finds the problems in the loaded evidence and gives each an ID (PR-1, PR-2, ...).
-- `define_features(problem_ids)`: turns the chosen problems into features with cited stories, Given/When/Then criteria, edge cases and RICE (reach, impact, confidence; effort is yours). Duplicates among the chosen problems are folded into one feature. It runs the critics too, takes a minute or two and costs about $0.18 a feature.
+- `define_features(problem_ids)`: turns the chosen problems into features with cited stories, Given/When/Then criteria, edge cases and RICE (reach, impact, confidence; effort is yours). Duplicates among the chosen problems are folded into one feature. It runs the critics too, takes a minute or two and costs about $0.18 a feature. The features are saved as drafts.
+- `list_features()`: shows the saved features with status, stale flag, stories, criteria and RICE, so you can review them in Claude Desktop.
+- `review_feature(fid, status, reason, effort)`: accepts or rejects a feature (rejecting needs a one-line reason) and sets its Effort. The change is kept in the history as made by `mcp`.
+
+Evidence you load through the MCP server is saved in the same database the API uses, so it is still there when Claude Desktop restarts. Loading the same text again is refused as a repeat.
 
 Search needs `VOYAGE_API_KEY` as well as `SPECWRIGHT_API_KEY` in the server's `env`. Try: "Load clinic_mixed_v1.1 with specwright, then what did the receptionist say about insurance?" or "Find the problems, then define features for the top two."
 

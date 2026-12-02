@@ -31,7 +31,7 @@ from app.agents.feature_critic import FeatureReview, review_feature
 from app.config import settings
 from app.llm import StructuredOutputError, call_structured
 from app.schemas import (
-    AcceptanceCriterion, Evidence, FeatureDraft, Problem, Rice, Severity, UserStory,
+    AcceptanceCriterion, Evidence, FeatureDraft, FeatureStatus, Problem, Rice, Severity, UserStory,
 )
 from app.stages.synthesize import SEVERITY_RANK
 from app.store import ProblemStore, StoredProblem
@@ -84,6 +84,12 @@ class Feature(BaseModel):
     problem_review: ProblemReview
     review: FeatureReview
     warnings: list[str] = Field(default_factory=list, description="Things the PM should know before trusting this")
+    # Review state (Session 20). Define always writes a draft. The PM changes these through
+    # PATCH /features/{id} (app/features.py), and the saved copy is the one that counts.
+    status: FeatureStatus = FeatureStatus.draft
+    reject_reason: str | None = Field(default=None, description="One line. Required when status is rejected")
+    stale: bool = Field(default=False, description="True when a file it cited was deleted or re-typed")
+    stale_reason: str | None = None
 
 
 class Skipped(BaseModel):
@@ -408,9 +414,13 @@ class NoProblemsError(ValueError):
 
 def define_for_project(
     problems: ProblemStore, project_id: str, problem_ids: list[str],
-    evidence: list[Evidence], search: Searcher,
+    evidence: list[Evidence], search: Searcher, *, exclude: dict[str, str] | None = None,
 ) -> FeatureResult:
-    """What the API route and the MCP tool both call: look up, define, remember the critic's verdicts."""
+    """Look up, define, remember the critic's verdicts. Saving the features is app/features.py's job.
+
+    `exclude` maps a problem ID to why it must not be defined again (a PM already reviewed its
+    feature). Those problems cost nothing: the critic never sees them, and they come back in `skipped`.
+    """
     everyone = problems.get(project_id)
     if not everyone:
         raise NoProblemsError("No problems yet for this project. Run synthesize (or find_problems) first.")
@@ -421,7 +431,11 @@ def define_for_project(
     except KeyError as exc:
         raise UnknownProblemError(
             f"Unknown problem ID(s): {', '.join(exc.args[0])}. Known: {', '.join(s.id for s in everyone)}.") from exc
-    result = define_features(selected, everyone, evidence, search,
+    exclude = exclude or {}
+    result = define_features([s for s in selected if s.id not in exclude], everyone, evidence, search,
                              cached_critiques=problems.critiques(project_id))
     problems.save_critiques(project_id, result.new_critiques)
+    result.skipped = sorted(result.skipped + [Skipped(problem_id=i, reason=why) for i, why in exclude.items()
+                                              if i in {s.id for s in selected}],
+                            key=lambda k: number_of(k.problem_id))
     return result
