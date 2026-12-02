@@ -11,3 +11,4 @@ dist/
 traces/
 node_modules/
 .cache/
+.data/

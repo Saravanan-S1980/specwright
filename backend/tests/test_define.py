@@ -153,7 +153,8 @@ def run(selected_ids, store, stored, **kwargs):
 def test_ids_follow_list_order_and_a_new_list_starts_over():
     store, stored = stored_list()
     assert [s.id for s in stored] == ["PR-1", "PR-2"]
-    store.save_critiques("p", {"PR-1": object()})
+    store.save_critiques("p", {"PR-1": crit("keep")})
+    assert set(store.critiques("p")) == {"PR-1"}  # saved and read back from the database
     again = store.replace("p", [make_problem("Only one")])
     assert [s.id for s in again] == ["PR-1"] and again[0].problem.title == "Only one"
     assert store.critiques("p") == {}  # verdicts belonged to the old list
@@ -366,8 +367,7 @@ CSV = "ticket_id,subject,body\nT-1,Late,Reminder came late\nT-2,Late again,Remin
 
 @pytest.fixture
 def project():
-    EVIDENCE.clear()
-    PROBLEMS.replace("demo", [])
+    EVIDENCE.clear()  # (each test already has its own empty database, so no problem list needs resetting)
     assert client.post("/projects/demo/tickets", files={"file": ("t.csv", CSV)}).status_code == 200
 
 

@@ -1,4 +1,4 @@
-"""Keep every test offline.
+"""Keep every test offline, and give every test its own empty database.
 
 The app wires a real search index (Voyage embeddings, Haiku context lines) into
 every upload. Without this fixture, any test that uploads a file would call the
@@ -9,6 +9,7 @@ search index backed by the fakes in tests/fakes.py.
 import pytest
 
 from app import main
+from app.db import database
 from app.retrieval.contextualize import Contextualizer
 from app.retrieval.embed import Embedder
 from app.retrieval.projects import ProjectSearch
@@ -18,6 +19,14 @@ from tests.fakes import FakeVoyage, fake_context_call
 @pytest.fixture
 def fake_voyage() -> FakeVoyage:
     return FakeVoyage()
+
+
+@pytest.fixture(autouse=True)
+def temp_database(tmp_path):
+    """Point the app's database at a fresh file, so tests never touch the real one and never see each other's data."""
+    database.configure(f"sqlite:///{tmp_path / 'specwright_test.db'}")
+    yield database
+    database.configure(None)  # closes the connection and goes back to the configured URL
 
 
 @pytest.fixture(autouse=True)

@@ -1,8 +1,8 @@
 """FastAPI entry point.
 
 Upload any supported file (tickets, interviews, meeting notes, SOPs, requirements,
-ideas), get Evidence back, then synthesize it into a ranked problem list. Storage
-is an in-memory store until Postgres arrives.
+ideas), get Evidence back, then synthesize it into a ranked problem list, define
+features, and review them. Everything is saved in a database (app/db.py), SQLite by default.
 
 Every upload also feeds the project's search index (app/retrieval/projects.py),
 which powers GET /projects/{id}/search and flags near-duplicates at upload.
@@ -13,11 +13,16 @@ so they can read the upload, but the blocking call itself runs in a worker threa
 """
 
 import asyncio
+import threading
+from contextlib import asynccontextmanager
 
 from fastapi import BackgroundTasks, FastAPI, Form, HTTPException, Query, UploadFile
 
 from app.agents.critic import Critique, critique_problems
 from app.config import settings
+from app.features import (
+    FeatureEditError, FeatureNotFoundError, FeaturePatch, FeatureStore, HistoryEntry, define_and_save,
+)
 from app.ingest.intake import (
     CONFLICT_ERRORS, PARSE_ERRORS, NoEvidenceError, commit_upload, parse_upload, reject_repeat, reparse_upload,
 )
@@ -31,17 +36,35 @@ from pydantic import BaseModel, Field
 
 from app.schemas import Evidence, ProblemList, SearchResponse, SearchResult, SourceType
 from app.stages.classify import classify
-from app.stages.define import FeatureResult, NoProblemsError, UnknownProblemError, define_for_project
+from app.stages.define import Feature, FeatureResult, NoProblemsError, UnknownProblemError
 from app.stages.synthesize import synthesize
 from app.store import EvidenceStore, ProblemStore, StoredProblem
 
-app = FastAPI(title="Specwright", version="0.1.0")
+@asynccontextmanager
+async def lifespan(application: FastAPI):
+    """Runs once when the server starts. Rebuilds the search index from the saved evidence in the background.
 
-# project_id -> evidence list, plus the per-project file counter. Lost on restart.
+    The index is a copy held in memory (ADR 0022), so a restart empties it. Without this, files would
+    show "indexing" and search would stay on the cheaper chunks until someone uploaded something.
+    A thread, so the server answers requests straight away. `SEARCH` is looked up here, not at import time.
+    """
+    sync = threading.Thread(target=lambda: SEARCH.sync_all_quietly(), daemon=True, name="startup-sync")
+    application.state.startup_sync = sync  # tests join it
+    sync.start()
+    yield
+
+
+app = FastAPI(title="Specwright", version="0.1.0", lifespan=lifespan)
+
+# Evidence, problem lists and features live in the database, so they survive a restart.
+# The stores open it on first use, so importing this module never touches the disk.
 EVIDENCE = EvidenceStore()
 
 # The latest problem list per project, with IDs (PR-1, PR-2, ...). Features point at these.
 PROBLEMS = ProblemStore()
+
+# Features with their review status, edit history and stale flag (Session 20).
+FEATURES = FeatureStore()
 
 # One search index per project, built from EVIDENCE. Nothing calls Voyage until
 # the first upload, so the app starts without a key.
@@ -185,11 +208,11 @@ async def correct_file(
 ) -> dict:
     """Fix a wrong detected type: parse the stored file again as `source_type`.
 
-    The file keeps its number but its evidence IDs change with the type. Anything
-    that cited the old IDs (a saved problem list, say) must be regenerated.
+    The file keeps its number but its evidence IDs change with the type. Any problem or
+    feature that cited an old ID is marked stale, and the response lists them.
     """
     try:
-        evidence = reparse_upload(EVIDENCE, project_id, file_index, body.source_type)
+        evidence, stale = reparse_upload(EVIDENCE, project_id, file_index, body.source_type)
     except KeyError as exc:
         raise HTTPException(404, f"No file {file_index} in project {project_id!r}") from exc
     except PARSE_ERRORS + (NoEvidenceError,) as exc:
@@ -200,18 +223,22 @@ async def correct_file(
     background.add_task(SEARCH.sync_quietly, project_id)  # index the new ones
     entry = next(f for f in EVIDENCE.files(project_id) if f["file_index"] == file_index)
     return {**_file_entry(project_id, entry, SEARCH.file_status(project_id)),
-            "added": len(evidence), "preview": [e.model_dump() for e in evidence[:3]]}
+            "added": len(evidence), "preview": [e.model_dump() for e in evidence[:3]],
+            "stale_problems": stale.problems, "stale_features": stale.features}
 
 
 @app.delete("/projects/{project_id}/files/{file_index}")
 def delete_file(project_id: str, file_index: int) -> dict:
-    """Remove a file's evidence. Its file number is never given to another file."""
+    """Remove a file's evidence. Its file number is never given to another file.
+
+    Problems and features that cited it are marked stale and listed in the response.
+    """
     try:
-        removed = EVIDENCE.delete_file(project_id, file_index)
+        removed, stale = EVIDENCE.delete_file(project_id, file_index)
     except KeyError as exc:
         raise HTTPException(404, f"No file {file_index} in project {project_id!r}") from exc
     SEARCH.drop_missing(project_id)  # the file's items stop appearing in search results now
-    return {"removed": removed}
+    return {"removed": removed, "stale_problems": stale.problems, "stale_features": stale.features}
 
 
 @app.get("/projects/{project_id}/evidence")
@@ -252,6 +279,8 @@ async def define_project_features(project_id: str, body: DefineRequest) -> Featu
     Each problem is reviewed by the critic first (Opus), then written up (Sonnet), then the
     feature is reviewed (Opus). It takes a minute or two and costs a few cents per problem.
     A problem the critic drops comes back in `skipped`. Effort in `rice` is left for you to fill in.
+    The features are saved as drafts. A problem whose feature you already reviewed or edited is
+    skipped, so a second run can't overwrite your work.
     """
     evidence = EVIDENCE.get(project_id)
     if not evidence:
@@ -261,13 +290,47 @@ async def define_project_features(project_id: str, body: DefineRequest) -> Featu
         return SEARCH.search(project_id, query, k)
 
     try:
-        return await asyncio.to_thread(define_for_project, PROBLEMS, project_id, body.problem_ids, evidence, search)
+        return await asyncio.to_thread(
+            define_and_save, PROBLEMS, FEATURES, project_id, body.problem_ids, evidence, search)
     except NoProblemsError as exc:
         raise HTTPException(409, str(exc)) from exc
     except UnknownProblemError as exc:
         raise HTTPException(422, str(exc)) from exc
     except ValueError as exc:  # too many problems at once
         raise HTTPException(422, str(exc)) from exc
+
+
+@app.get("/projects/{project_id}/features")
+def list_project_features(project_id: str) -> list[Feature]:
+    """Every feature in the project with its status (draft, accepted, rejected), stale flag and RICE."""
+    return FEATURES.list_features(project_id)
+
+
+@app.patch("/projects/{project_id}/features/{feature_id}")
+def edit_feature(project_id: str, feature_id: str, body: FeaturePatch) -> Feature:
+    """Edit a feature, or accept or reject it. Send only what changes.
+
+    Title, stories, criteria, Effort and status can change. Setting Effort recomputes the RICE score.
+    Status `rejected` needs a one-line `reason`. Every change is kept in the history
+    (GET .../history): who (`changed_by`), when, the old value and the new one.
+    """
+    # Only look up the project's evidence IDs when stories are being edited: that's the one case that needs them.
+    known = EVIDENCE.ids(project_id) if body.user_stories is not None else None
+    try:
+        return FEATURES.edit(project_id, feature_id, body, known)
+    except FeatureNotFoundError as exc:
+        raise HTTPException(404, f"No feature {feature_id!r} in project {project_id!r}") from exc
+    except FeatureEditError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@app.get("/projects/{project_id}/features/{feature_id}/history")
+def feature_history(project_id: str, feature_id: str) -> list[HistoryEntry]:
+    """Every change to one feature, oldest first: who, when, field, old value, new value."""
+    try:
+        return FEATURES.history(project_id, feature_id)
+    except FeatureNotFoundError as exc:
+        raise HTTPException(404, f"No feature {feature_id!r} in project {project_id!r}") from exc
 
 
 @app.post("/projects/{project_id}/critique")

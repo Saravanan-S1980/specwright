@@ -208,9 +208,14 @@ def setup_function():
     EVIDENCE.clear()
 
 
+def store_evidence():
+    """Put the six tickets into the demo project, as the upload route would."""
+    EVIDENCE.add_file("demo", EVIDENCE_IN, file_index=1, filename="tickets.csv", source_type=SourceType.ticket)
+
+
 def test_route_returns_ranked_problems(monkeypatch):
     fake_model(monkeypatch, [problem("Late reminders", "high", ["T-1", "T-2"])])
-    EVIDENCE["demo"] = EVIDENCE_IN
+    store_evidence()
 
     r = client.post("/projects/demo/synthesize")
     assert r.status_code == 200
@@ -226,7 +231,7 @@ def test_route_502_when_model_output_is_invalid(monkeypatch):
         raise StructuredOutputError("bad output")
 
     monkeypatch.setattr(stage, "call_structured", broken)
-    EVIDENCE["demo"] = EVIDENCE_IN
+    store_evidence()
 
     assert client.post("/projects/demo/synthesize").status_code == 502
 

@@ -138,7 +138,8 @@ def test_failed_parse_does_not_use_up_a_file_number(monkeypatch):
 
 def test_file_numbers_are_never_reused_after_a_delete():
     first = upload("a.txt", b"idea one", source_type="idea").json()
-    assert client.delete(f"/projects/p/files/{first['file_index']}").json() == {"removed": 1}
+    assert client.delete(f"/projects/p/files/{first['file_index']}").json() == {
+        "removed": 1, "stale_problems": [], "stale_features": []}
     second = upload("b.txt", b"idea two", source_type="idea").json()
     assert (first["file_index"], second["file_index"]) == (1, 2)
     assert [e.id for e in EVIDENCE["p"]] == ["I02"]

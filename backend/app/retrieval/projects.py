@@ -227,6 +227,21 @@ class ProjectSearch:
         except SearchUnavailableError:
             pass
 
+    def sync_all_quietly(self) -> None:
+        """Rebuild the index for every saved project. The app runs this once when it starts.
+
+        The index lives in memory, so after a restart it is empty even though the evidence is saved.
+        Embeddings and context lines are cached on disk, so when nothing changed this makes no
+        Voyage or Haiku calls and needs no key. Projects go one after another (Voyage's free tier
+        allows 3 requests a minute). A project that fails is recorded in its files' status, and
+        the next one still runs.
+        """
+        for project_id in self.store.project_ids():
+            try:
+                self.sync(project_id)
+            except Exception:  # SearchUnavailableError is in the file status; anything else must not stop the rest
+                continue
+
     def file_status(self, project_id: str) -> dict[int, dict]:
         """File number -> {status, chunking, error} for every file in the store.
 

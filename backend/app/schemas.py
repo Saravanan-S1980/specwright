@@ -7,7 +7,7 @@ evidence_id exists, and so on.
 
 from enum import Enum
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, computed_field
 
 
 class SourceType(str, Enum):
@@ -141,6 +141,14 @@ class FeatureDraft(BaseModel):
     out_of_scope: list[str] = Field(description="Things this feature deliberately does not do, one line each")
 
 
+class FeatureStatus(str, Enum):
+    """Where a feature stands in the PM's review (Session 20). Only `accepted` features reach the PRD."""
+
+    draft = "draft"  # written by the model, not reviewed yet
+    accepted = "accepted"
+    rejected = "rejected"  # needs a one-line reason
+
+
 class Rice(BaseModel):
     """RICE prioritization: Reach x Impact x Confidence / Effort. Effort is the user's call."""
 
@@ -150,6 +158,8 @@ class Rice(BaseModel):
     effort: float | None = Field(default=None, description="Person-months. Left empty for the user to fill in")
     notes: list[str] = Field(default_factory=list, description="How each number was worked out")
 
+    # computed_field puts the score in the JSON too, so an API caller sees it update when Effort is set.
+    @computed_field
     @property
     def score(self) -> float | None:
         """None until the user sets effort."""

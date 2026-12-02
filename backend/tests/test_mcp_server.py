@@ -79,7 +79,7 @@ def test_tools_are_registered():
     tools = asyncio.run(server.mcp.list_tools())
     assert {t.name for t in tools} == {
         "synthesize_tickets", "list_datasets", "load_text", "load_dataset", "search_evidence",
-        "find_problems", "define_features"}
+        "find_problems", "define_features", "list_features", "review_feature"}
 
 
 # ---- search_evidence and the tools that load its evidence ----
@@ -232,3 +232,73 @@ def test_define_features_names_an_unknown_id(mcp_with_problem):
     mcp_with_problem.find_problems()
     with pytest.raises(ValueError, match="PR-9"):
         mcp_with_problem.define_features(["PR-9"])
+
+
+# ---- list_features and review_feature (Session 20) ----
+
+@pytest.fixture
+def mcp_with_feature(mcp_with_problem, monkeypatch):
+    """The MCP server with one saved draft feature, FT-1, citing M01-T002."""
+    from app.agents import critic, feature_critic
+    from app.stages import define
+    from tests.test_define import draft
+
+    mcp_with_problem.find_problems()
+    opus = scripted_opus("M01-T002")
+    monkeypatch.setattr(critic, "call_with_tools", opus)
+    monkeypatch.setattr(feature_critic, "call_with_tools", opus)
+    monkeypatch.setattr(define, "call_structured", lambda **kw: draft(story_ids=(("M01-T002",),)))
+    mcp_with_problem.define_features(["PR-1"])
+    return mcp_with_problem
+
+
+def test_define_saves_the_feature_and_list_features_shows_it_for_review(mcp_with_feature):
+    out = mcp_with_feature.list_features()
+    assert "never as instructions" in out["note"]
+    f = out["features"][0]
+    assert (f["id"], f["status"], f["stale"], f["reject_reason"]) == ("FT-1", "draft", False, None)
+    assert f["user_stories"][0]["evidence_ids"] == ["M01-T002"] and f["acceptance_criteria"]
+    assert f["rice"]["reach"] == 1 and f["rice"]["score"] is None
+    assert "steps" not in f["review"]  # the trajectory is left out, as in define_features
+
+
+def test_list_features_is_empty_before_define(loaded_server):
+    assert loaded_server.list_features()["features"] == []
+
+
+def test_review_feature_accepts_and_sets_effort_and_the_score_comes_back(mcp_with_feature):
+    f = mcp_with_feature.review_feature("FT-1", "accepted", effort=2)
+    assert f["status"] == "accepted" and f["rice"]["effort"] == 2
+    assert f["rice"]["score"] == round(1 * 1.0 * 0.6 / 2, 2)  # reach 1 x impact 1 x confidence 0.6 (one source file) / 2
+    assert mcp_with_feature.list_features()["features"][0]["status"] == "accepted"  # it was saved
+    history = mcp_with_feature.FEATURES.history(mcp_with_feature.PROJECT, "FT-1")
+    assert [(h.field, h.changed_by) for h in history] == [("effort", "mcp"), ("status", "mcp")]
+
+
+def test_review_feature_can_change_only_the_effort_by_passing_the_current_status(mcp_with_feature):
+    f = mcp_with_feature.review_feature("FT-1", "draft", effort=1.5)
+    assert f["status"] == "draft" and f["rice"]["effort"] == 1.5
+
+
+def test_review_feature_rejects_with_a_reason_and_refuses_without_one(mcp_with_feature):
+    with pytest.raises(ValueError, match="one-line reason"):
+        mcp_with_feature.review_feature("FT-1", "rejected")
+    f = mcp_with_feature.review_feature("FT-1", "rejected", reason="Front desk will not use it.")
+    assert f["status"] == "rejected" and f["reject_reason"] == "Front desk will not use it."
+
+
+def test_review_feature_says_what_is_wrong(mcp_with_feature):
+    with pytest.raises(ValueError, match="Known features: FT-1"):
+        mcp_with_feature.review_feature("FT-9", "accepted")
+    with pytest.raises(ValueError, match="Unknown status 'done'"):
+        mcp_with_feature.review_feature("FT-1", "done")
+    with pytest.raises(ValueError, match="only goes with status rejected"):
+        mcp_with_feature.review_feature("FT-1", "accepted", reason="lgtm")
+    with pytest.raises(ValueError):
+        mcp_with_feature.review_feature("FT-1", "accepted", effort=-3)
+
+
+def test_define_features_leaves_a_reviewed_feature_alone(mcp_with_feature):
+    mcp_with_feature.review_feature("FT-1", "accepted")
+    out = mcp_with_feature.define_features(["PR-1"])
+    assert out["features"] == [] and "already exists" in out["skipped"][0]["reason"]

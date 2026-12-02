@@ -14,7 +14,7 @@ from app.ingest.router import UnsupportedInputError, parse_file
 from app.ingest.spreadsheet import SpreadsheetParseError
 from app.ingest.tickets import TicketParseError
 from app.schemas import Evidence, SourceType
-from app.store import DuplicateEvidenceError, EvidenceStore, disambiguate_tickets
+from app.store import DuplicateEvidenceError, EvidenceStore, StaleReport, disambiguate_tickets
 
 # A file we can't read. The API answers 422 (the caller sent something unusable).
 PARSE_ERRORS = (
@@ -81,8 +81,10 @@ def _tag_source(evidence: list[Evidence], filename: str, file_index: int) -> lis
 
 def reparse_upload(
     store: EvidenceStore, project_id: str, file_index: int, source_type: SourceType
-) -> list[Evidence]:
+) -> tuple[list[Evidence], StaleReport]:
     """Parse a stored file again as another type and swap its evidence. Raises KeyError if the file is unknown.
+
+    Returns the new evidence and the problems and features whose citations broke (marked stale).
 
     This is for a wrong detected type: the model called a Word meeting a "sop", the
     user says "transcript". The file keeps its number; its IDs change with the type
@@ -99,8 +101,8 @@ def reparse_upload(
         other_ids = store.ids(project_id) - set(record["ids"])
         evidence = disambiguate_tickets(evidence, other_ids, file_index)
     evidence = _tag_source(evidence, filename, file_index)
-    store.replace_file(project_id, file_index, evidence, source_type)
-    return evidence
+    stale = store.replace_file(project_id, file_index, evidence, source_type)
+    return evidence, stale
 
 
 def commit_upload(

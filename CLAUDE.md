@@ -36,6 +36,9 @@ backend/app/
   main.py        FastAPI routes
   config.py      settings and model IDs
   schemas.py     Pydantic models: Evidence, Problem, ProblemList
+  db.py          SQLAlchemy tables and the connection (SQLite by default)
+  store.py       evidence and problem stores, saved in the database
+  features.py    editable features: status, edit history, stale, the approval gate
   ingest/        one parser per input type; intake.py stores an upload (shared by API and MCP)
   stages/        one module per pipeline stage (synthesize.py, define.py, ...)
   agents/        agents that run a tool loop (critic.py): Claude picks tools, our code runs them
