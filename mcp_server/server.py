@@ -231,7 +231,7 @@ def define_features(problem_ids: list[str]) -> dict:
 
     problem_ids: IDs from find_problems, e.g. ["PR-1", "PR-4"] (up to 20).
     Each problem is reviewed by a critic first, written up, and the feature is reviewed again.
-    A problem the critic drops comes back under "skipped". Reach, impact and confidence in the
+    A problem the critic drops comes back under "skipped". Problems the critic calls duplicates of another chosen problem are folded into that problem's feature (see "folded"). Reach, impact and confidence in the
     RICE score are computed. Effort is empty: it is yours to fill in. Every story cites evidence
     IDs. This takes a minute or two per call and costs a few cents per problem.
     """

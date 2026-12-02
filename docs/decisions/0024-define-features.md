@@ -8,7 +8,7 @@ Session 19 adds stage 3. A PM picks problems and gets features: user stories, Gi
 ## Decision
 **Problems get IDs and a home.** `ProblemStore` (in `store.py`) keeps the latest list per project and numbers it PR-1, PR-2, ... in list order. `POST /synthesize` saves its list (the response is unchanged), `GET /projects/{id}/problems` shows it, and a new MCP tool `find_problems` does the same for Claude. Running synthesize again replaces the list and restarts at PR-1, so an ID only means something for the newest list. I chose a store over sending the problems in each request because the MCP tool `define_features(problem_ids)` has nothing else to read from.
 
-**One feature per selected problem.** `Feature.problem_ids` is a list because the brief says so, but it holds one ID today. A problem the critic drops gets no feature and comes back in `skipped` with the critic's reason. I didn't fold a `merge_with` problem into its target's feature. That is the next step if the PM wants it.
+**One feature per selected problem.** `Feature.problem_ids` is a list because the brief says so, but it holds one ID today. A problem the critic drops gets no feature and comes back in `skipped` with the critic's reason. This first version didn't fold a `merge_with` problem into its target's feature. ADR 0025 does.
 
 **Three steps per problem, in this order.**
 1. The problem critic (ADR 0023, Opus) reviews it. A stored verdict is reused, so a second define call doesn't pay again. You asked for this: no verdict, no score.
@@ -32,7 +32,7 @@ Every number comes with a note in `rice.notes` saying how it was worked out.
 
 **The judge.** The eval's judge uses the deep model, so it isn't the model that wrote the feature. It reads the problem, the cited evidence and the feature, and labels every story (evidence support) and every criterion (testability) 0, 1 or 2 with a reason. The rubric is `prompts/define_judge_v1.md`. One call per feature.
 
-## Measured
+## Measured (the `define_v1` prompt)
 `define_v1`: the 13 real problems from the v4 synthesis run on `clinic_mixed_v1.1`, run once.
 
 | | Result |
@@ -46,7 +46,7 @@ Every number comes with a note in `rice.notes` saying how it was worked out.
 | Cost | $2.34 for the run: $0.69 problem critic, $0.80 feature critic, $0.85 writer and judge. About $0.18 a feature |
 | Feature critic steps | 2 per feature, every time |
 
-The criteria are the weak part. The judge's reasons for the 10 untestable ones are mostly the same fault: a Then that holds two behaviours ("the refund is flagged and the patient gets a message"), so no single pass or fail exists. The stories are rarely wrong, but the 7 partial ones share a pattern too: the "so that" is the writer's inference. The writing prompt already asks for one behaviour per criterion, and the writer still bundled them. The fix to try next is a stricter line in `define_v2`, scored on the same 13 problems.
+The criteria are the weak part. The judge's reasons for the 10 untestable ones are mostly the same fault: a Then that holds two behaviours ("the refund is flagged and the patient gets a message"), so no single pass or fail exists. The stories are rarely wrong, but the 7 partial ones share a pattern too: the "so that" is the writer's inference. The writing prompt already asked for one behaviour per criterion, and the writer still bundled them. ADR 0025 tries a stricter prompt, `define_v2`, on the same 13 problems.
 
 ## Alternatives considered
 - **Send the problem list in each request, no store.** No state to explain. The MCP tool then has to take the whole list as an argument, and the brief's `define_features(problem_ids)` signature stops working.
@@ -56,7 +56,7 @@ The criteria are the weak part. The judge's reasons for the 10 untestable ones a
 - **Judge with the writer's model.** Cheaper (Sonnet is half the price). A model grading its own writing favours it.
 
 ## Consequences
-- **The judge is unaudited until you check 15 of its judgments.** `evals/datasets/define_v1/audit.md` holds them, with the judge's label hidden. Until then 84% and 74% are the judge's numbers, not a measured truth. The retrieval judge needed a v2 rubric after its audit (ADR 0018), so expect this one might too.
+- **The audit: the owner gave all 15 judgments a 2, and the judge was stricter.** The owner labelled 15 judgments (8 stories, 7 criteria, judge's label hidden) in chat on 2026-12-02. The judge agreed on 9 and gave a 1 on the other 6, never higher than the owner. All 15 verdicts are the same label, so there is no kappa to compute. The owner decided the judge's standard is the right one: the rubric stays `define_judge_v1`, and the writing prompt has to change to meet it. The 6 disagreements are three Thens that hold more than one outcome and three stories whose benefit or persona isn't in the cited items. 15 items is a small sample, and this is a decision about the standard, not a measurement that the judge is right. Rows and reasons are in `evals/datasets/define_v1/README.md`.
 - **The feature critic and the judge are the same model.** When the critic flags what the judge rates below 2, some of that agreement is two copies of one opinion. The 7 of 28 flags on criteria the judge rated 2 are the disagreements I can see.
 - **One run, 13 problems.** LLM output varies, and I didn't repeat the run. Two or three percent differences mean nothing.
 - **Criteria numbers are invented.** The prompt tells the writer to pick a sensible round number when the evidence has none ("within 5 minutes"). The judge accepts it, as the rubric says. A PM must check every threshold before building.

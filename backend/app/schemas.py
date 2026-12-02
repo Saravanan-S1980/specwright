@@ -116,6 +116,11 @@ class UserStory(BaseModel):
     evidence_ids: list[str] = Field(
         min_length=1, description="IDs of the Evidence items that show this persona wants this"
     )
+    # Session 19, define_v2. Empty when the "so that" comes from the cited items.
+    assumption: str | None = Field(
+        default=None,
+        description="Set only when the 'so that' is NOT in the cited items: one line saying what is assumed",
+    )
 
 
 class AcceptanceCriterion(BaseModel):

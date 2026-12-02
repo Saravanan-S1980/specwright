@@ -78,8 +78,12 @@ def judge_brief(feature: "define.Feature", problem: Problem, evidence_by_id: dic
         speaker = f' speaker="{escape(e.metadata["speaker"], quote=True)}"' if e and e.metadata.get("speaker") else ""
         text = escape(e.text, quote=False) if e else "(no evidence item has this ID)"
         blocks.append(f'<evidence id="{escape(item_id, quote=True)}"{speaker}>\n{text}\n</evidence>')
+    # define_v2 lets the writer label a "so that" it assumed. The judge sees the label, because the PM does.
+    # The rubric itself is unchanged: a benefit that isn't in the cited items still can't earn a 2.
     stories = [f'<story number="{n}" cites="{escape(", ".join(s.evidence_ids), quote=True)}">\n'
-               f"{escape(s.story, quote=False)}\n</story>" for n, s in enumerate(feature.user_stories, start=1)]
+               f"{escape(s.story, quote=False)}\n"
+               + (f"The writer says the benefit is an assumption: {escape(s.assumption, quote=False)}\n" if s.assumption else "")
+               + "</story>" for n, s in enumerate(feature.user_stories, start=1)]
     criteria = [f'<criterion number="{n}">\nGiven {escape(c.given, quote=False)}\nWhen {escape(c.when, quote=False)}\n'
                 f"Then {escape(c.then, quote=False)}\n</criterion>" for n, c in enumerate(feature.acceptance_criteria, start=1)]
     return (f"<problem>\n{escape(problem.title, quote=False)}: {escape(problem.description, quote=False)}\n</problem>\n\n"
@@ -124,6 +128,9 @@ def score_judgments(rows: list[dict]) -> dict:
             "mean_label": round(statistics.mean(labels), 3) if labels else None,
             # The feature critic against the judge: of items below 2, how many did the critic flag,
             # and of items the critic flagged, how many were below 2?
+            # Stories the writer labelled as resting on an assumption (define_v2), and how the judge rated them.
+            "assumed": sum(r.get("assumed", False) for r in mine),
+            "assumed_label_2": sum(r.get("assumed", False) and r["label"] == 2 for r in mine),
             "below_2": len(below), "below_2_flagged": sum(r["flagged"] for r in below),
             "flagged": len(flagged), "flagged_rated_2": sum(r["label"] == 2 for r in flagged),
         }
@@ -145,7 +152,8 @@ def flatten(features: list[dict], judgments: dict[str, dict]) -> list[dict]:
             text = (f["user_stories"][item["number"] - 1]["story"] if item["kind"] == "story" else
                     _criterion_text(f["acceptance_criteria"][item["number"] - 1]))
             flagged = item["number"] in (unsupported if item["kind"] == "story" else untestable)
-            rows.append({"feature": f["id"], "kind": item["kind"], "number": item["number"], "label": item["label"],
+            assumed = item["kind"] == "story" and bool(f["user_stories"][item["number"] - 1].get("assumption"))
+            rows.append({"assumed": assumed, "feature": f["id"], "kind": item["kind"], "number": item["number"], "label": item["label"],
                          "reason": item["reason"], "text": text, "flagged": flagged and reviewed,
                          "cited": f["user_stories"][item["number"] - 1]["evidence_ids"] if item["kind"] == "story" else []})
     return rows
@@ -218,6 +226,8 @@ def render(result: dict) -> str:
         f"partly {st['label_1']}, not {st['label_0']}, mean label {st['mean_label']}",
         f"- **Criteria judged testable (label 2): {cr['label_2']} of {cr['n']} ({pct(cr['share_2'])})**, "
         f"with a question {cr['label_1']}, not testable {cr['label_0']}, mean label {cr['mean_label']}",
+        f"- Stories the writer labelled as assuming their benefit: {st['assumed']} of {st['n']}"
+        + (f", {st['assumed_label_2']} of them still judged 2" if st["assumed"] else ""),
         f"- Feature critic against the judge, stories: flagged {st['below_2_flagged']} of the {st['below_2']} the judge rated below 2; "
         f"{st['flagged_rated_2']} of its {st['flagged']} flags were on stories the judge rated 2",
         f"- Feature critic against the judge, criteria: flagged {cr['below_2_flagged']} of the {cr['below_2']} the judge rated below 2; "

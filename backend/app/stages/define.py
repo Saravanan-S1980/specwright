@@ -8,10 +8,12 @@ answer (ADR 0004 again, ADR 0024 for this stage):
 - the RICE numbers. Reach, Impact and Confidence are arithmetic on facts we hold,
   so a model never gets to "feel" a score. Effort is left for the PM.
 
-For each selected problem the pipeline runs three steps:
-    1. the problem critic (agents/critic.py) reviews the problem, unless it already has
-    2. Claude (the main model) writes the feature
-    3. the feature critic (agents/feature_critic.py) checks stories and criteria
+The pipeline runs in three phases:
+    1. the problem critic (agents/critic.py) reviews every selected problem, unless it already has
+    2. problems the critic called duplicates are folded into the feature of the problem they
+       duplicate (when both are selected), so one pain gets one feature
+    3. Claude (the main model) writes each feature, then the feature critic
+       (agents/feature_critic.py) checks its stories and criteria
 
 A problem the critic drops gets no feature: it comes back in `skipped` with the reason.
 """
@@ -31,7 +33,7 @@ from app.llm import StructuredOutputError, call_structured
 from app.schemas import (
     AcceptanceCriterion, Evidence, FeatureDraft, Problem, Rice, Severity, UserStory,
 )
-from app.stages.synthesize import format_evidence
+from app.stages.synthesize import SEVERITY_RANK
 from app.store import ProblemStore, StoredProblem
 
 PROMPT_DIR = Path(__file__).parent.parent / "prompts"
@@ -61,10 +63,19 @@ class ProblemReview(BaseModel):
     cost_usd: float = 0.0
 
 
-class Feature(BaseModel):
-    id: str = Field(description="FT-n, where n is the number of the problem (PR-n) it was written from")
+class Folded(BaseModel):
+    """A problem that was folded into another problem's feature because the critic called it a duplicate."""
+
+    problem_id: str
     title: str
-    problem_ids: list[str] = Field(description="The problems this feature addresses")
+    reason: str = Field(description="The critic's reason for the merge")
+
+
+class Feature(BaseModel):
+    id: str = Field(description="FT-n, where n is the number of the first problem (PR-n) it addresses")
+    title: str
+    problem_ids: list[str] = Field(description="The problems this feature addresses. The first one is the target the others were folded into")
+    folded: list[Folded] = Field(default_factory=list)
     user_stories: list[UserStory]
     acceptance_criteria: list[AcceptanceCriterion]
     edge_cases: list[str]
@@ -124,23 +135,34 @@ def evidence_ids_after(problem: Problem, critique: Critique | None) -> list[str]
     return list(v.evidence_ids) if v else list(dict.fromkeys(problem.evidence_ids))
 
 
-def compute_rice(problem: Problem, critique: Critique | None, evidence: list[Evidence]) -> Rice:
-    """Reach from the evidence count, Impact from severity, Confidence from the verdict and the source spread."""
+def compute_rice(problems: list[Problem], critiques: list[Critique | None], evidence: list[Evidence]) -> Rice:
+    """Reach from the evidence count, Impact from severity, Confidence from the verdict and the source spread.
+
+    `problems[0]` is the feature's own problem. Any others were folded into it as duplicates.
+    Impact is the highest severity among them. The verdict factor is the first problem's: the
+    others are copies of it, so they add evidence and spread but not extra doubt (ADR 0024).
+    """
+    problem, critique = problems[0], critiques[0]
     v = critique.verdict if critique else None
-    severity = severity_after(problem, critique)
+    severities = [severity_after(p, c) for p, c in zip(problems, critiques)]
+    severity = max(severities, key=lambda sv: SEVERITY_RANK[sv])
     verdict_factor = VERDICT_FACTOR[v.decision] if v else NO_VERDICT_FACTOR
     n_sources = source_spread(evidence)
     sources_factor = spread_factor(n_sources)
+    folded = len(problems) - 1
     notes = [
-        f"Reach {len(evidence)}: evidence items " + ("the critic vouched for" if v else "the problem cites (no critic verdict)") + ".",
+        f"Reach {len(evidence)}: evidence items "
+        + ("the critic vouched for" if v else "the problem cites (no critic verdict)")
+        + (f", from {len(problems)} problems folded together." if folded else "."),
         f"Impact {IMPACT[severity]}: severity {severity.value}"
-        + (f" (the critic lowered it from {problem.severity.value})." if severity != problem.severity else "."),
+        + (f" (the critic lowered it from {problem.severity.value})." if severity != problem.severity and not folded else
+           ", the highest of the folded problems." if folded else "."),
         f"Confidence {round(verdict_factor * sources_factor, 2)}: critic "
         + (f"decision {v.decision.value} ({verdict_factor})" if v else f"gave no verdict ({verdict_factor})")
         + f" x {n_sources} source file(s) ({sources_factor}).",
     ]
-    return Rice(reach=len(evidence), impact=IMPACT[severity], confidence=round(verdict_factor * sources_factor, 2),
-                notes=notes)
+    return Rice(reach=len(evidence), impact=IMPACT[severity],
+                confidence=round(verdict_factor * sources_factor, 2), notes=notes)
 
 
 # ---- checking what Claude wrote ---------------------------------------------
@@ -156,18 +178,40 @@ def clean_stories(stories: list[UserStory], allowed: set[str]) -> tuple[list[Use
     return kept, removed
 
 
-def build_brief(stored: StoredProblem, critique: Critique | None, items: list[Evidence]) -> str:
-    """The user message for the writing call: the problem, the critic's note and the evidence it may cite."""
-    p = stored.problem
-    shown = {
-        "title": p.title, "description": p.description, "persona": p.persona,
-        "severity": severity_after(p, critique).value, "kind": p.kind.value if p.kind else None,
-        "variants": [v.title for v in p.variants],
-    }
-    parts = [f'<problem id="{escape(stored.id)}">\n{escape(json.dumps(shown, indent=1, ensure_ascii=False), quote=False)}\n</problem>']
-    if critique and critique.verdict:
-        parts.append(f"<critic_note>\n{escape(critique.verdict.reason, quote=False)}\n</critic_note>")
-    parts.append("The evidence you may cite:\n\n" + format_evidence(items))
+def format_items(items: list[Evidence]) -> str:
+    """Evidence as tagged blocks for the writer.
+
+    Like synthesize's `format_evidence`, plus the speaker: a story's persona has to be
+    named in the evidence, and in an interview the speaker is who is talking.
+    """
+    blocks = []
+    for item in items:
+        text = escape(item.text)
+        if item.title:
+            text = f"Subject: {escape(item.title)}\n{text}"
+        attrs = f'id="{escape(item.id, quote=True)}" type="{item.source_type.value}"'
+        for key in ("source", "speaker"):
+            value = item.metadata.get(key)
+            if value:
+                attrs += f' {key}="{escape(value, quote=True)}"'
+        blocks.append(f"<evidence {attrs}>\n{text}\n</evidence>")
+    return "\n\n".join(blocks)
+
+
+def build_brief(members: list[tuple[StoredProblem, Critique | None]], items: list[Evidence]) -> str:
+    """The user message for the writing call: the problem(s), the critic's notes and the evidence it may cite."""
+    parts = []
+    for stored, critique in members:
+        p = stored.problem
+        shown = {
+            "title": p.title, "description": p.description, "persona": p.persona,
+            "severity": severity_after(p, critique).value, "kind": p.kind.value if p.kind else None,
+            "variants": [v.title for v in p.variants],
+        }
+        parts.append(f'<problem id="{escape(stored.id)}">\n{escape(json.dumps(shown, indent=1, ensure_ascii=False), quote=False)}\n</problem>')
+        if critique and critique.verdict:
+            parts.append(f'<critic_note problem="{escape(stored.id)}">\n{escape(critique.verdict.reason, quote=False)}\n</critic_note>')
+    parts.append("The evidence you may cite:\n\n" + format_items(items))
     return "\n\n".join(parts)
 
 
@@ -175,46 +219,99 @@ def number_of(problem_id: str) -> int:
     return int(problem_id.split("-")[1])
 
 
+# ---- folding duplicates -------------------------------------------------------
+
+def merge_target(stored: StoredProblem, critique: Critique | None) -> str | None:
+    """The ID of the problem the critic says this one duplicates, or None."""
+    v = critique.verdict if critique else None
+    if v and v.decision is Decision.merge_with and v.merge_target:
+        return f"PR-{v.merge_target}"
+    return None
+
+
+def group_problems(
+    selected: list[StoredProblem], critiques: dict[str, Critique]
+) -> tuple[list[tuple[StoredProblem, list[StoredProblem]]], dict[str, str]]:
+    """Fold duplicates into the problem they duplicate. Returns (groups, unselected targets).
+
+    A group is (target, [problems folded into it]). A problem folds only when the critic called
+    it a duplicate (`merge_with`) of another problem that is also selected and not dropped. A
+    chain (A into B, B into C) ends at C. A cycle (A into B, B into A) folds nothing, because
+    neither is the "bigger" problem the critic's rules point at. A problem whose target wasn't
+    selected stays on its own, and `unselected` says which target it duplicates, so the PM is told.
+    Dropped problems are in no group.
+    """
+    by_id = {s.id: s for s in selected}
+
+    def alive(pid: str) -> bool:
+        c = critiques.get(pid)
+        return not (c and c.verdict and c.verdict.decision is Decision.drop)
+
+    def step(pid: str) -> str | None:
+        t = merge_target(by_id[pid], critiques.get(pid))
+        return t if t in by_id and t != pid and alive(t) else None
+
+    def root(pid: str) -> str:
+        seen, cur = {pid}, pid
+        while (nxt := step(cur)) is not None:
+            if nxt in seen:
+                return pid  # a cycle: this problem stays on its own
+            seen.add(nxt)
+            cur = nxt
+        return cur
+
+    members: dict[str, list[StoredProblem]] = {}
+    for s in selected:
+        if alive(s.id):
+            members.setdefault(root(s.id), [])
+            if root(s.id) != s.id:
+                members[root(s.id)].append(s)
+    groups = [(by_id[r], folded) for r, folded in members.items()]
+    groups.sort(key=lambda g: number_of(g[0].id))
+    unselected = {}
+    for target, _ in groups:
+        t = merge_target(target, critiques.get(target.id))
+        if t and t not in by_id:
+            unselected[target.id] = t
+    return groups, unselected
+
+
 # ---- the pipeline -------------------------------------------------------------
 
-def _define_one(
-    stored: StoredProblem, everyone: list[StoredProblem], evidence_by_id: dict[str, Evidence],
-    search: Searcher, budget: CostBudget, cached: Critique | None, *,
+def _define_group(
+    target: StoredProblem, folded: list[StoredProblem], unselected_target: str | None,
+    critiques: dict[str, Critique], evidence_by_id: dict[str, Evidence], budget: CostBudget, *,
     define_prompt: str | None, feature_critic_prompt: str | None, writer_model: str | None,
-) -> tuple[Feature | None, Skipped | None, Critique | None]:
-    """The three steps for one problem. Never raises: a failure comes back as `Skipped`."""
-    number = number_of(stored.id)
-    problems = [s.problem for s in everyone]
-
-    critique = cached
-    new_critique = None
-    if critique is None:
-        critique = new_critique = critic.critique_problem(
-            stored.problem, number, problems, evidence_by_id, search, budget)
-    verdict = critique.verdict
-
-    if verdict and verdict.decision is Decision.drop:
-        return None, Skipped(problem_id=stored.id, reason=f"The critic dropped this problem: {verdict.reason}"), new_critique
-
-    allowed_ids = evidence_ids_after(stored.problem, critique)
+) -> tuple[Feature | None, Skipped | None]:
+    """Write and review one feature (one problem, or a target with duplicates folded in). Never raises."""
+    members = [target, *folded]
+    crits = [critiques.get(m.id) for m in members]
+    allowed_ids: list[str] = []
+    for m, c in zip(members, crits):
+        allowed_ids += evidence_ids_after(m.problem, c)
+    allowed_ids = list(dict.fromkeys(allowed_ids))  # the target's own items come first
     items = [evidence_by_id[i] for i in allowed_ids if i in evidence_by_id]
     if not items:
-        return None, Skipped(problem_id=stored.id, reason="None of its cited evidence exists any more."), new_critique
+        return None, Skipped(problem_id=target.id, reason="None of its cited evidence exists any more.")
 
     try:
         draft = call_structured(
             model=writer_model or settings.model_main, system=load_prompt(define_prompt),
-            user=build_brief(stored, critique, items), output_model=FeatureDraft)
+            user=build_brief(list(zip(members, crits)), items), output_model=FeatureDraft)
     except StructuredOutputError as exc:
-        return None, Skipped(problem_id=stored.id, reason=f"The model didn't return a valid feature: {exc}"), new_critique
+        return None, Skipped(problem_id=target.id, reason=f"The model didn't return a valid feature: {exc}")
 
     stories, removed = clean_stories(draft.user_stories, {e.id for e in items})
     if not stories:
-        return None, Skipped(problem_id=stored.id, reason="No story kept a valid citation."), new_critique
+        return None, Skipped(problem_id=target.id, reason="No story kept a valid citation.")
     warnings = []
     if removed:
         warnings.append(f"{removed} cited ID(s) removed from the stories because they weren't in the evidence this feature may cite.")
+    assumed = [n for n, s in enumerate(stories, start=1) if s.assumption]
+    if assumed:
+        warnings.append(f"Stories whose benefit is an assumption, not in the evidence: {assumed}.")
 
+    number = number_of(target.id)
     review = review_feature(
         draft.title, stories, draft.acceptance_criteria, evidence_by_id, budget,
         prompt_version=feature_critic_prompt, label=f"FT-{number}")
@@ -224,19 +321,28 @@ def _define_one(
         warnings.append(f"Stories the critic found unsupported: {review.unsupported_stories}.")
     if review.untestable_criteria:
         warnings.append(f"Acceptance criteria the critic found untestable: {review.untestable_criteria}.")
+    first = crits[0]
+    verdict = first.verdict if first else None
     if not verdict:
-        warnings.append(f"The problem critic gave no verdict ({critique.outcome}), so confidence is a guess.")
+        warnings.append(f"The problem critic gave no verdict ({first.outcome if first else 'none'}), so confidence is a guess.")
+    if unselected_target:
+        warnings.append(f"The critic says this problem duplicates {unselected_target}, which you didn't select. "
+                        f"Define {unselected_target} too to get one feature for both.")
 
     feature = Feature(
-        id=f"FT-{number}", title=draft.title, problem_ids=[stored.id], user_stories=stories,
-        acceptance_criteria=draft.acceptance_criteria, edge_cases=draft.edge_cases,
-        out_of_scope=draft.out_of_scope, rice=compute_rice(stored.problem, critique, items),
+        id=f"FT-{number}", title=draft.title, problem_ids=[m.id for m in members],
+        folded=[Folded(problem_id=m.id, title=m.problem.title,
+                       reason=c.verdict.reason if c and c.verdict else "") for m, c in zip(folded, crits[1:])],
+        user_stories=stories, acceptance_criteria=draft.acceptance_criteria,
+        edge_cases=draft.edge_cases, out_of_scope=draft.out_of_scope,
+        rice=compute_rice([m.problem for m in members], crits, items),
         problem_review=ProblemReview(
-            outcome=critique.outcome, decision=verdict.decision.value if verdict else None,
-            reason=verdict.reason if verdict else None, evidence_removed=critique.evidence_removed,
-            evidence_added=critique.evidence_added, cost_usd=critique.cost_usd),
+            outcome=first.outcome if first else "none", decision=verdict.decision.value if verdict else None,
+            reason=verdict.reason if verdict else None,
+            evidence_removed=first.evidence_removed if first else [], evidence_added=first.evidence_added if first else [],
+            cost_usd=first.cost_usd if first else 0.0),
         review=review, warnings=warnings)
-    return feature, None, new_critique
+    return feature, None
 
 
 def define_features(
@@ -245,28 +351,51 @@ def define_features(
     max_cost_usd: float | None = None, workers: int | None = None,
     define_prompt: str | None = None, feature_critic_prompt: str | None = None, writer_model: str | None = None,
 ) -> FeatureResult:
-    """Define a feature for each selected problem, in parallel. `everyone` is the full list (duplicate checks need it)."""
+    """Define a feature for each selected problem, in parallel, folding duplicates together.
+
+    `everyone` is the full list (the critic's duplicate check needs it).
+    """
     evidence_by_id = {e.id: e for e in evidence}
     cached_critiques = cached_critiques or {}
     budget = CostBudget(settings.critic_max_cost_usd if max_cost_usd is None else max_cost_usd)
-
-    def run(stored: StoredProblem):
-        return _define_one(stored, everyone, evidence_by_id, search, budget, cached_critiques.get(stored.id),
-                           define_prompt=define_prompt, feature_critic_prompt=feature_critic_prompt,
-                           writer_model=writer_model)
-
+    problems = [s.problem for s in everyone]
     n_workers = max(1, workers or settings.critic_workers)
-    if n_workers == 1 or len(selected) == 1:
-        outcomes = [run(s) for s in selected]
-    else:
-        with ThreadPoolExecutor(max_workers=n_workers) as pool:
-            outcomes = list(pool.map(run, selected))  # map keeps the input order
 
-    features = [f for f, _, _ in outcomes if f]
-    new = {s.id: c for s, (_, _, c) in zip(selected, outcomes) if c}
+    def pmap(fn, items):
+        if n_workers == 1 or len(items) <= 1:
+            return [fn(i) for i in items]
+        with ThreadPoolExecutor(max_workers=n_workers) as pool:
+            return list(pool.map(fn, items))  # map keeps the input order
+
+    # Phase 1: the problem critic, for every selected problem that has no stored verdict.
+    def review(stored: StoredProblem) -> Critique:
+        return critic.critique_problem(stored.problem, number_of(stored.id), problems, evidence_by_id, search, budget)
+
+    todo = [s for s in selected if s.id not in cached_critiques]
+    new = dict(zip([s.id for s in todo], pmap(review, todo)))
+    critiques = {**{s.id: cached_critiques[s.id] for s in selected if s.id in cached_critiques}, **new}
+
+    # Phase 2: drop, then fold duplicates into their targets.
+    skipped = []
+    for s in selected:
+        v = critiques[s.id].verdict
+        if v and v.decision is Decision.drop:
+            skipped.append(Skipped(problem_id=s.id, reason=f"The critic dropped this problem: {v.reason}"))
+    groups, unselected = group_problems(selected, critiques)
+
+    # Phase 3: write and review each feature.
+    def write(group):
+        target, folded = group
+        return _define_group(target, folded, unselected.get(target.id), critiques, evidence_by_id, budget,
+                             define_prompt=define_prompt, feature_critic_prompt=feature_critic_prompt,
+                             writer_model=writer_model)
+
+    outcomes = pmap(write, groups)
+    features = [f for f, _ in outcomes if f]
+    skipped += [k for _, k in outcomes if k]
+    skipped.sort(key=lambda k: number_of(k.problem_id))
     spent = sum(c.cost_usd for c in new.values()) + sum(f.review.cost_usd for f in features)
-    return FeatureResult(features=features, skipped=[k for _, k, _ in outcomes if k],
-                         cost_usd=round(spent, 6), new_critiques=new)
+    return FeatureResult(features=features, skipped=skipped, cost_usd=round(spent, 6), new_critiques=new)
 
 
 class UnknownProblemError(ValueError):
