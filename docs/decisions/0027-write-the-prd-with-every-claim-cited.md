@@ -30,6 +30,9 @@ Four things in the brief needed a reading. "Every number appears in the cited ev
 - **Refactor the three loops into one.** It would remove about 80 duplicated lines. It would also touch two tested agents in a session about something else, so I shared the pieces that were already shared (tools, budget, steps) and left the loops alone. It is the next cleanup if a fourth agent arrives.
 - **Refuse to save a PRD whose checks fail.** Safer on paper. The PM would never see what failed and why. A saved, flagged version is more useful, and the checks are in the response.
 
+## Result
+`prd_v1`, two PRDs on `clinic_mixed_v1.1` with five fixed accepted features: 12 of 12 code checks passed, the checker found 79 of 89 cited sentences supported (none unread), 0 numbers without a source, and the judge rated 16 of 18 sections 2 (both `success_metrics` sections got a 1). It cost $0.83 for both runs. The ten flagged sentences each hold a clause the cited item doesn't say. The judge's labels haven't been audited by a person yet.
+
 ## Consequences
 - **The number check sees digits only.** A spelled-out number ("two hours") in a fact isn't caught by code. The checker agent is asked to check every number in a fact, and the eval counts what code finds, so the count of "numbers without a source" is a floor.
 - **The count-of-IDs exemption can pass a wrong count.** "Five tickets" with five IDs cited passes even if the real number of tickets is higher. It is true of the items cited.

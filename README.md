@@ -257,6 +257,34 @@ Features are now records a PM can review. Define saves each one as a `draft`. Yo
 
 **Known gaps.** The search index is rebuilt from the saved evidence when the server starts, in the background, and not saved. The disk caches make that free when nothing changed. Until it finishes, files show `indexing`. History records who a caller says they are: there are no logins yet. Tables are created, not migrated: a change to an existing table needs a migration tool first. Nobody has run the stores on Postgres. The schema compiles for it and that is all that is checked.
 
+### Write the PRD (Session 21)
+
+Stage 4 writes a PRD from the accepted features (`backend/app/stages/prd.py`, `prompts/prd_v1.md`, ADR 0027). The model writes the summary, problem statement, target users, goals, non-goals, success metrics, dependencies and risks. **Code writes the rest**: scope is a copy of each accepted feature with its stories and criteria exactly as approved, every labelled story assumption becomes an open question, and the evidence appendix is the text of every cited item. Every sentence is a `fact` (it cites evidence, and any number in it must be in a cited item) or a `choice` (a goal, target, risk or question, where a new number is fine). That one field is how code tells a sourced number from a target.
+
+| Route | What it does |
+| --- | --- |
+| `POST /projects/{id}/prd` | Write a new version. `409` with a clear message if no feature is accepted, before any model call |
+| `GET /projects/{id}/prd` | The latest version: sections, the rendered `markdown`, both kinds of check and `history` (every version) |
+
+Every run is saved as the next version with its checks attached, even when a check fails: you read the report and decide. Two layers of checks run:
+- **Six code checks, no model.** Sections present, every cited ID exists and the writer was shown it, nothing stale, scope unchanged from the accepted features, every number in a fact is in its cited items, every assumption listed.
+- **The citation checker** (`agents/citation_checker.py`, Opus). A third agent in the critics' loop style: it reads each cited sentence against its evidence with `get_evidence`, then answers with `submit_check`. Code makes sure it covers every sentence and can't call one supported without having read what it cites. It shares the critics' tool, budget and step settings, and reports without editing.
+
+**Eval.** `prd_v1` writes a PRD for a fixed set of five accepted features (FT-1, 4, 5, 8, 13, copied from the `define_v2` run) on `clinic_mixed_v1.1`. An Opus judge rates each of the nine written sections 0 to 2 with `prd_judge_v1`.
+
+| Version | Code checks passed | Cited sentences supported | Numbers without a source | Sections rated 2 (judge) | Cost | Date |
+| --- | --- | --- | --- | --- | --- | --- |
+| `prd_v1` (2 runs, 5 features each) | 12 of 12 (100%) | 79 of 89 (89%), 0 not read | 0 | 16 of 18, mean 1.89 | $0.83 for both runs | 2026-12-02 |
+
+What the numbers show, and don't:
+- The checker flags 10 sentences, and every flag I read names a real over-reach: a clause the item doesn't say ("so sending must change", "a copay", "35 chats asking for a list"). The code checks can't see these, because the numbers and IDs are fine. The same two sentences (the 35-chat baseline and the SMS-provider dependency) are flagged in both runs.
+- 0 numbers without a source is a floor. Code reads digits only and counts "5 tickets" as sourced when 5 IDs are cited.
+- The judge rates `success_metrics` 1 in both runs, for the 35-chat baseline the checker also flagged. Everything else is a 2.
+- The writer's cost isn't in the saved record. The eval reads the full cost from the call trace.
+- **Not audited yet.** `evals/datasets/prd_v1/audit.md` has 12 judgments for the owner to mark, with one fault check per row and the judge's label hidden in `audit_key.json`. The agreement result goes in the README once it is done. Until then the judge and the checker are two Opus prompts agreeing with each other.
+
+Run it with `python evals/run_prd_evals.py` (needs `SPECWRIGHT_API_KEY` only, about $0.40 a run). Settings: `SPECWRIGHT_PRD_PROMPT`, `SPECWRIGHT_CITATION_CHECKER_PROMPT`, `SPECWRIGHT_CITATION_BATCH_SIZE`, and the critic settings above.
+
 ## Use Specwright from Claude (MCP server)
 
 **What MCP is.** The Model Context Protocol is a standard plug for AI tools. A client such as Claude Desktop or Claude Code asks a server "what tools do you have?", shows them to Claude, and runs one when Claude picks it. Think USB-C for tools: write the server once and every MCP client can use it.
