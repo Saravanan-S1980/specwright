@@ -13,7 +13,7 @@ Feed it support tickets, interview notes, SOPs or a one-line idea. It finds the 
 | 1. Ingest | Files of any supported type | Evidence store with source tags |
 | 2. Synthesize | Evidence | Ranked problem list with cited evidence |
 | 3. Define | Chosen problems | Features, user stories, acceptance criteria, RICE |
-| 4. Specify | Features | PRD with citations |
+| 4. Specify | Accepted features | PRD with citations, checked in code and by an agent |
 | 5. Design | Stories | Screen inventory and user flows |
 | 6. Prototype | Screen specs | Clickable React prototype |
 
@@ -275,6 +275,7 @@ Nine tools:
 - `define_features(problem_ids)`: turns the chosen problems into features with cited stories, Given/When/Then criteria, edge cases and RICE (reach, impact, confidence; effort is yours). Duplicates among the chosen problems are folded into one feature. It runs the critics too, takes a minute or two and costs about $0.18 a feature. The features are saved as drafts.
 - `list_features()`: shows the saved features with status, stale flag, stories, criteria and RICE, so you can review them in Claude Desktop.
 - `review_feature(fid, status, reason, effort)`: accepts or rejects a feature (rejecting needs a one-line reason) and sets its Effort. The change is kept in the history as made by `mcp`.
+- `write_prd()`: writes the PRD from the accepted features, every factual sentence cited, runs the six code checks and the citation checker, and saves it as the next version. It refuses with a clear message if no feature is accepted. It takes a minute or two and costs about a dollar.
 
 Evidence you load through the MCP server is saved in the same database the API uses, so it is still there when Claude Desktop restarts. Loading the same text again is refused as a repeat.
 

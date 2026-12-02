@@ -147,6 +147,22 @@ class FeatureHistoryRow(Base):
     new_value: Mapped[object] = mapped_column(JSON(none_as_null=True), nullable=True)
 
 
+class PrdRow(Base):
+    """One row per PRD written. Writing again makes version 2, 3, ...: old ones stay, so a PM can compare."""
+
+    __tablename__ = "prds"
+
+    project_id: Mapped[str] = mapped_column(String, primary_key=True)
+    version: Mapped[int] = mapped_column(Integer, primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    data: Mapped[dict] = mapped_column(JSON)  # a Prd
+    markdown: Mapped[str] = mapped_column(Text)  # the rendered file, saved so it is exactly what was shown then
+    code_checks: Mapped[list] = mapped_column(JSON)  # list of CheckResult
+    citations: Mapped[dict] = mapped_column(JSON)  # a CitationReport, trajectories included
+    # The accepted feature IDs it was written from. A column, so "which PRDs used FT-3?" needs no JSON parsing.
+    feature_ids: Mapped[list] = mapped_column(JSON)
+
+
 # ---- connecting ----------------------------------------------------------------------
 
 def make_engine(url: str) -> Engine:

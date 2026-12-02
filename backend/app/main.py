@@ -21,7 +21,8 @@ from fastapi import BackgroundTasks, FastAPI, Form, HTTPException, Query, Upload
 from app.agents.critic import Critique, critique_problems
 from app.config import settings
 from app.features import (
-    FeatureEditError, FeatureNotFoundError, FeaturePatch, FeatureStore, HistoryEntry, define_and_save,
+    FeatureEditError, FeatureNotFoundError, FeaturePatch, FeatureStore, HistoryEntry, NoAcceptedFeaturesError,
+    define_and_save,
 )
 from app.ingest.intake import (
     CONFLICT_ERRORS, PARSE_ERRORS, NoEvidenceError, commit_upload, parse_upload, reject_repeat, reparse_upload,
@@ -31,6 +32,7 @@ from app.ingest.preview import text_head
 from app.ingest.router import SUPPORTED_EXTENSIONS, _ext
 from app.ingest.spreadsheet import OLD_XLS_MESSAGE
 from app.llm import StructuredOutputError
+from app.prds import PrdNotFoundError, PrdRecord, PrdStore, write_and_save
 from app.retrieval.projects import ProjectSearch, SearchUnavailableError, UnknownProjectError
 from pydantic import BaseModel, Field
 
@@ -65,6 +67,9 @@ PROBLEMS = ProblemStore()
 
 # Features with their review status, edit history and stale flag (Session 20).
 FEATURES = FeatureStore()
+
+# Written PRDs, one row per version (Session 21).
+PRDS = PrdStore()
 
 # One search index per project, built from EVIDENCE. Nothing calls Voyage until
 # the first upload, so the app starts without a key.
@@ -331,6 +336,46 @@ def feature_history(project_id: str, feature_id: str) -> list[HistoryEntry]:
         return FEATURES.history(project_id, feature_id)
     except FeatureNotFoundError as exc:
         raise HTTPException(404, f"No feature {feature_id!r} in project {project_id!r}") from exc
+
+
+# The checker's step-by-step trajectories are long and a reader doesn't need them.
+_NO_TRAJECTORY = {"citations": {"batches": {"__all__": {"steps"}}}}
+
+
+def _prd_json(record: PrdRecord) -> dict:
+    return {**record.model_dump(mode="json", exclude=_NO_TRAJECTORY), "history": [
+        h.model_dump(mode="json") for h in PRDS.history(record.project_id)]}
+
+
+@app.post("/projects/{project_id}/prd")
+async def write_project_prd(project_id: str) -> dict:
+    """Write the PRD from the accepted features. Every factual sentence cites evidence IDs.
+
+    Refuses with 409 if no feature is accepted: accept at least one first (PATCH .../features/{id}).
+    The model writes the sections around the features, code copies the features into scope unchanged,
+    six code checks run, then the citation checker (Opus) reads each cited sentence against its evidence.
+    It takes a minute or two. Every run is saved as a new version, with the checks attached: a failed
+    check doesn't stop the save, it is in `code_checks` and `citations` for you to read.
+    """
+    evidence = EVIDENCE.get(project_id)
+    if not evidence:
+        raise HTTPException(404, "No evidence for this project. Upload a file first.")
+    try:
+        record = await asyncio.to_thread(write_and_save, PROBLEMS, FEATURES, PRDS, project_id, evidence)
+    except NoAcceptedFeaturesError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except StructuredOutputError as exc:
+        raise HTTPException(502, f"The model didn't return a valid PRD: {exc}") from exc
+    return _prd_json(record)
+
+
+@app.get("/projects/{project_id}/prd")
+def get_project_prd(project_id: str) -> dict:
+    """The latest PRD: the structured sections, the rendered `markdown`, both kinds of check, and `history` (every version)."""
+    try:
+        return _prd_json(PRDS.latest(project_id))
+    except PrdNotFoundError as exc:
+        raise HTTPException(404, f"No PRD for project {project_id!r} yet. POST /projects/{project_id}/prd first.") from exc
 
 
 @app.post("/projects/{project_id}/critique")
