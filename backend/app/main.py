@@ -13,6 +13,8 @@ so they can read the upload, but the blocking call itself runs in a worker threa
 """
 
 import asyncio
+import threading
+from contextlib import asynccontextmanager
 
 from fastapi import BackgroundTasks, FastAPI, Form, HTTPException, Query, UploadFile
 
@@ -38,7 +40,21 @@ from app.stages.define import Feature, FeatureResult, NoProblemsError, UnknownPr
 from app.stages.synthesize import synthesize
 from app.store import EvidenceStore, ProblemStore, StoredProblem
 
-app = FastAPI(title="Specwright", version="0.1.0")
+@asynccontextmanager
+async def lifespan(application: FastAPI):
+    """Runs once when the server starts. Rebuilds the search index from the saved evidence in the background.
+
+    The index is a copy held in memory (ADR 0022), so a restart empties it. Without this, files would
+    show "indexing" and search would stay on the cheaper chunks until someone uploaded something.
+    A thread, so the server answers requests straight away. `SEARCH` is looked up here, not at import time.
+    """
+    sync = threading.Thread(target=lambda: SEARCH.sync_all_quietly(), daemon=True, name="startup-sync")
+    application.state.startup_sync = sync  # tests join it
+    sync.start()
+    yield
+
+
+app = FastAPI(title="Specwright", version="0.1.0", lifespan=lifespan)
 
 # Evidence, problem lists and features live in the database, so they survive a restart.
 # The stores open it on first use, so importing this module never touches the disk.

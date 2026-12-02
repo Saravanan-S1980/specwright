@@ -158,6 +158,11 @@ class EvidenceStore:
                           EvidenceRow, FileRow, ProjectRow):
                 s.execute(delete(table))
 
+    def project_ids(self) -> list[str]:
+        """Projects that have at least one file, so something to index."""
+        with self.db.begin() as s:
+            return sorted(set(s.scalars(select(FileRow.project_id).where(FileRow.status == "active"))))
+
     def next_file_index(self, project_id: str) -> int:
         """The number the next file will get. A peek: it doesn't use the number up.
 

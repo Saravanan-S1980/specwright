@@ -255,7 +255,7 @@ Features are now records a PM can review. Define saves each one as a `draft`. Yo
 - **The approval gate.** `FeatureStore.require_accepted()` returns the accepted features, or refuses with a message saying how many drafts and rejections there are and how to accept one. The PRD stage (Session 21) calls it.
 - **Define doesn't overwrite your work.** A second define on a problem whose feature you edited, accepted or rejected skips it (reason in `skipped`, no model calls). A draft nobody touched is rewritten. Re-running synthesize starts a new problem list that is numbered PR-1 again, so its features get IDs like `FT-3-r2` and the old ones stay.
 
-**Known gaps.** The search index is rebuilt from the saved evidence after a restart, not saved. Until you upload something, files show `indexing` and search uses the cheaper `qa` chunks. History records who a caller says they are: there are no logins yet. Tables are created, not migrated: a change to an existing table needs a migration tool first. Nobody has run the stores on Postgres. The schema compiles for it and that is all that is checked.
+**Known gaps.** The search index is rebuilt from the saved evidence when the server starts, in the background, and not saved. The disk caches make that free when nothing changed. Until it finishes, files show `indexing`. History records who a caller says they are: there are no logins yet. Tables are created, not migrated: a change to an existing table needs a migration tool first. Nobody has run the stores on Postgres. The schema compiles for it and that is all that is checked.
 
 ## Use Specwright from Claude (MCP server)
 

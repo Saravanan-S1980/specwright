@@ -302,4 +302,6 @@ def review_feature(fid: str, status: str, reason: str | None = None, effort: flo
 
 
 if __name__ == "__main__":
+    # The search index is in memory, so rebuild it from the saved evidence (disk caches make this cheap).
+    threading.Thread(target=SEARCH.sync_all_quietly, daemon=True).start()
     mcp.run()  # default transport is stdio
