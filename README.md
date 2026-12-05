@@ -281,7 +281,7 @@ What the numbers show, and don't:
 - 0 numbers without a source is a floor. Code reads digits only and counts "5 tickets" as sourced when 5 IDs are cited.
 - The judge rates `success_metrics` 1 in both runs, for the 35-chat baseline the checker also flagged. Everything else is a 2.
 - The writer's cost isn't in the saved record. The eval reads the full cost from the call trace.
-- **Not audited yet.** `evals/datasets/prd_v1/audit.md` has 12 judgments for the owner to mark, with one fault check per row and the judge's label hidden in `audit_key.json`. The agreement result goes in the README once it is done. Until then the judge and the checker are two Opus prompts agreeing with each other.
+- **The audit.** The owner checked 12 of the judge's labels (`evals/datasets/prd_v1/audit.md`, judge's label hidden until done) and gave all 12 a 2. The judge agreed on 11 and gave a 1 on the other, never higher than the owner. All 12 owner labels are the same, so there is no kappa. The owner's fault checks missed sentences the citation checker flagged in 5 of the 12 rows: the owner reads for the gist of an item, the checker for every clause. Which standard a PRD needs is the owner's call. Details in the dataset README.
 
 Run it with `python evals/run_prd_evals.py` (needs `SPECWRIGHT_API_KEY` only, about $0.40 a run). Settings: `SPECWRIGHT_PRD_PROMPT`, `SPECWRIGHT_CITATION_CHECKER_PROMPT`, `SPECWRIGHT_CITATION_BATCH_SIZE`, and the critic settings above.
 

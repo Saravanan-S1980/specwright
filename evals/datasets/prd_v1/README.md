@@ -26,3 +26,11 @@ This dataset tests the PRD stage (`backend/app/stages/prd.py`). Nobody wrote "th
 ## The audit
 
 `audit.md` has 12 judgments drawn at random (seed 21) from the run. The judge's label is hidden. It is in `audit_key.json`: don't open it until you have marked the sheet. Each row has one fault check, a single thing to look for in that section (for example, "find one persona no cited item names"), then your own 0 to 2 label. Re-running the eval keeps `audit.md` unless you pass `--force-audit`, so a sheet you marked up isn't overwritten.
+
+**Result (2026-12-05).** The owner marked all 12 in chat and gave every one a 2. The judge agreed on 11 and gave a 1 on row 1 (`success_metrics`), for the 35-chat baseline that says the chats asked for a list when M08-T034 doesn't say what they were about. The judge never rated higher than the owner. Rows 3 and 4 had a label but no named fault, and are recorded as "none".
+
+What this does and doesn't show:
+- Exact agreement is 11 of 12 (92%). All 12 owner labels are the same, so there is no spread to compute a kappa from.
+- The fault checks found less than the checker did. Rows 1, 9, 10, 11 and 12 each hold a sentence the citation checker flagged in the eval (the 35-chat baseline, the waitlist-chat question, the "depend on reminders" persona, the copay persona, "sending must change"), and the owner named no fault in any of them. The owner reads a sentence as grounded when its gist is in the item. The checker and judge read each clause. Which standard is right for a PRD is the owner's call, and the rubric stays `prd_judge_v1` until they decide.
+- Row 12's `dependencies.4` (payment provider refunds) cites nothing. It is a choice, so code allows it, and the fault check was meant to catch exactly that kind of dependency. The owner didn't flag it.
+- The judge and the checker are both Opus. This audit is the only check against a person, and it covers 12 of 18 judged sections.
