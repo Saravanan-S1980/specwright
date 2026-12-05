@@ -20,8 +20,13 @@ Where we are: Specwright finds problems (v4), checks them with the critic agent 
 >
 > Add `POST /projects/{id}/prd`, `GET /projects/{id}/prd` (latest version, with history), and MCP tool `write_prd()`. Eval on clinic_mixed_v1.1 with a fixed set of accepted features: code-check pass rate, share of cited sentences the checker finds supported, numbers without a source, and cost. An Opus judge rates each section 0 to 2 against a rubric (`prd_judge_v1.md`); I'll audit 12 judgments in chat, one fault check per row. Add README rows and an ADR.
 
-## Session 22: project memory
+## Session 22: project memory, and a fix loop for the PRD
 
-> Add a decisions log per project: every feature rejection with its reason, every manual edit, every accepted PRD. When define or prd runs again, give the model a short summary of past decisions so it doesn't re-propose a rejected feature or undo a manual edit, and say in the output which decisions it respected. Test it with a scripted model, then live: reject one feature with a reason, regenerate, and confirm it doesn't come back. Record the design and its limits in an ADR.
+Session 21 baseline: the citation checker found 79 of 89 cited sentences supported. The 10 it flagged each add a clause the cited item doesn't say ("a copay", "35 chats asking for a list"). The standard is clause-level: every clause of a `fact` sentence must be in its cited evidence. A `choice` sentence with no citation (for example a dependency the writer chose) must also appear in open questions.
+
+> **Part A, the fix loop.** After the citation checker runs, send each flagged sentence back to the PRD writer with the checker's reason and the cited evidence, and ask for a corrected sentence: drop the unsupported clause, cite an item that does support it, or turn it into an open question. Re-check only the rewritten sentences. Stop after two rounds or when nothing is flagged, and record every round in the PRD's version history. Add a code check that every uncited `choice` sentence also appears in open questions. Re-run the PRD eval and report supported sentences per round and the cost of the loop.
+
+
+> **Part B, project memory.** Add a decisions log per project: every feature rejection with its reason, every manual edit, every accepted PRD. When define or prd runs again, give the model a short summary of past decisions so it doesn't re-propose a rejected feature or undo a manual edit, and say in the output which decisions it respected. Test it with a scripted model, then live: reject one feature with a reason, regenerate, and confirm it doesn't come back. Record the design and its limits in an ADR.
 
 After week 6, Specwright goes from raw inputs to an approved, cited PRD. Weeks 8 to 10 turn the PRD into UX flows and a clickable prototype.
