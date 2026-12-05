@@ -32,7 +32,7 @@ from app.ingest.preview import text_head
 from app.ingest.router import SUPPORTED_EXTENSIONS, _ext
 from app.ingest.spreadsheet import OLD_XLS_MESSAGE
 from app.llm import StructuredOutputError
-from app.prds import PrdNotFoundError, PrdRecord, PrdStore, write_and_save
+from app.prds import PrdNotAcceptableError, PrdNotFoundError, PrdRecord, PrdStore, write_and_save
 from app.retrieval.projects import ProjectSearch, SearchUnavailableError, UnknownProjectError
 from pydantic import BaseModel, Field
 
@@ -353,9 +353,12 @@ async def write_project_prd(project_id: str) -> dict:
 
     Refuses with 409 if no feature is accepted: accept at least one first (PATCH .../features/{id}).
     The model writes the sections around the features, code copies the features into scope unchanged,
-    six code checks run, then the citation checker (Opus) reads each cited sentence against its evidence.
-    It takes a minute or two. Every run is saved as a new version, with the checks attached: a failed
+    Uncited choices are copied into the open questions under "Choices to confirm". Then the citation checker
+    (Opus) reads each cited sentence against its evidence, and any sentence it flags goes back to the writer for
+    up to two rounds (`citations.rounds` says what changed). Seven code checks run on the result.
+    It takes a few minutes. Every run is saved as a new version, with the checks attached: a failed
     check doesn't stop the save, it is in `code_checks` and `citations` for you to read.
+    Accept a version you are happy with: POST .../prd/{version}/accept.
     """
     evidence = EVIDENCE.get(project_id)
     if not evidence:
@@ -376,6 +379,28 @@ def get_project_prd(project_id: str) -> dict:
         return _prd_json(PRDS.latest(project_id))
     except PrdNotFoundError as exc:
         raise HTTPException(404, f"No PRD for project {project_id!r} yet. POST /projects/{project_id}/prd first.") from exc
+
+
+class AcceptPrdRequest(BaseModel):
+    # There are no logins yet, so this is whatever the caller says, like `changed_by` on a feature edit.
+    accepted_by: str = Field(default="api", min_length=1, max_length=80)
+
+
+@app.post("/projects/{project_id}/prd/{version}/accept")
+def accept_project_prd(project_id: str, version: int, body: AcceptPrdRequest | None = None) -> dict:
+    """Accept one saved PRD version, as the PM's sign-off. It goes in the project's decisions log.
+
+    Refuses with 409, and says which, if the version has a failed code check or a sentence the citation
+    checker flagged and the fix loop didn't resolve. Write the PRD again for a new version in that case.
+    Accepting an already accepted version changes nothing.
+    """
+    try:
+        record = PRDS.accept(project_id, version, (body or AcceptPrdRequest()).accepted_by)
+    except PrdNotFoundError as exc:
+        raise HTTPException(404, f"No PRD version {version} for project {project_id!r}. GET /projects/{project_id}/prd lists them.") from exc
+    except PrdNotAcceptableError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    return _prd_json(record)
 
 
 @app.post("/projects/{project_id}/critique")

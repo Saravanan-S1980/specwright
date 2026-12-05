@@ -163,6 +163,18 @@ class PrdRow(Base):
     feature_ids: Mapped[list] = mapped_column(JSON)
 
 
+class PrdAcceptanceRow(Base):
+    """A PM accepted this PRD version. A separate table, not a column on `prds`, so an existing
+    database gets it from create_all without a migration (ADR 0026 has none). No row means not accepted."""
+
+    __tablename__ = "prd_acceptances"
+
+    project_id: Mapped[str] = mapped_column(String, primary_key=True)
+    version: Mapped[int] = mapped_column(Integer, primary_key=True)
+    accepted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    accepted_by: Mapped[str] = mapped_column(String)
+
+
 # ---- connecting ----------------------------------------------------------------------
 
 def make_engine(url: str) -> Engine:

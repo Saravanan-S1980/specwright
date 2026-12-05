@@ -29,8 +29,9 @@ from typing import Iterator, Literal
 from pydantic import BaseModel, Field
 
 from app.config import settings
+from app.decisions import PastDecisions
 from app.llm import call_structured
-from app.schemas import AcceptanceCriterion, Evidence, UserStory
+from app.schemas import AcceptanceCriterion, Evidence, RespectedDecision, UserStory
 from app.stages.define import Feature, format_items
 from app.store import StoredProblem
 
@@ -101,6 +102,8 @@ class PrdDraft(BaseModel):
     dependencies: list[Sentence] = Field(min_length=1)
     risks: list[Sentence] = Field(min_length=1)
     open_questions: list[Sentence] = Field(min_length=1, description="Questions the evidence leaves open. Code adds the story assumptions")
+    respected_decisions: list[RespectedDecision] = Field(
+        default_factory=list, description="Only when the brief has <past_decisions>: which ones you kept to, and how")
 
 
 # ---- what we hand back ------------------------------------------------------
@@ -122,10 +125,15 @@ class ScopeItem(BaseModel):
 
 
 class OpenQuestion(Sentence):
-    """A sentence in the open questions. `assumption` ones were added by code from a story's label."""
+    """A sentence in the open questions, and who put it there.
 
-    origin: Literal["writer", "assumption"] = "writer"
+    writer: the model asked it (an evidence gap). assumption: code copied it from a story's label.
+    choice: code copied an uncited choice sentence from another section, so a PM confirms it (`source_ref` says where from).
+    """
+
+    origin: Literal["writer", "assumption", "choice"] = "writer"
     feature_id: str | None = None
+    source_ref: str | None = None
 
 
 class AppendixEntry(BaseModel):
@@ -150,6 +158,8 @@ class Prd(BaseModel):
     risks: list[Sentence]
     open_questions: list[OpenQuestion]
     evidence_appendix: list[AppendixEntry]
+    # Past decisions the writer kept to (Session 22, Part B). Code drops any ID it wasn't shown.
+    respected_decisions: list[RespectedDecision] = Field(default_factory=list)
     # How it was made, so a saved PRD can be traced to a prompt and a model.
     prompt: str = ""
     model: str = ""
@@ -161,6 +171,39 @@ class CheckResult(BaseModel):
     name: str
     passed: bool
     problems: list[str] = Field(default_factory=list)
+
+
+class AppliedCorrection(BaseModel):
+    """What happened to one flagged sentence in a fix round: what it said, what replaced it, or why nothing changed."""
+
+    ref: str  # the ref in the PRD as it stood when the round began
+    action: Literal["corrected", "open_question"]
+    applied: bool
+    before: str
+    flag_reason: str = ""  # the checker's reason for flagging it, kept so a PM can judge the flag and the fix together
+    after: str | None = None  # the new sentence, or the question it became. None if not applied
+    note: str = ""  # why a correction was refused, or what code did ("moved to open questions")
+
+
+class FixRound(BaseModel):
+    """One pass of the fix loop (Session 22): which sentences were flagged, what the writer did, and where it left things.
+
+    The counts are over the sentences the checker has read in the PRD as it stood at that point, so
+    `supported_before` of round 1 is the Session 21 style number and the last round's `supported_after` is the saved one.
+    """
+
+    round: int
+    flagged: list[str]
+    corrections: list[AppliedCorrection] = Field(default_factory=list)
+    rechecked: int = 0  # rewritten sentences the checker read again (only those)
+    checked_before: int = 0
+    supported_before: int = 0
+    checked_after: int = 0
+    supported_after: int = 0
+    still_flagged: list[str] = Field(default_factory=list)  # refs, in the PRD as it stands after the round
+    checker_cost_usd: float = 0.0  # the re-check. The writer's Sonnet call isn't counted, like the write itself
+    outcome: Literal["done", "writer_error"] = "done"
+    error: str | None = None
 
 
 # ---- walking a PRD ----------------------------------------------------------
@@ -222,8 +265,9 @@ def allowed_evidence_ids(features: list[Feature], problems: dict[str, list[Store
     return list(dict.fromkeys(ids))
 
 
-def build_brief(features: list[Feature], problems: dict[str, list[StoredProblem]], items: list[Evidence]) -> str:
-    """The user message: accepted features, the problems behind them, and the evidence the writer may cite."""
+def build_brief(features: list[Feature], problems: dict[str, list[StoredProblem]], items: list[Evidence],
+                decisions: PastDecisions | None = None) -> str:
+    """The user message: accepted features, the problems behind them, the PM's past decisions, and the evidence the writer may cite."""
     parts = []
     for f in features:
         body = json.dumps(_feature_for_brief(f), indent=1, ensure_ascii=False)
@@ -234,6 +278,8 @@ def build_brief(features: list[Feature], problems: dict[str, list[StoredProblem]
             body = json.dumps(shown, indent=1, ensure_ascii=False)
             parts.append(f'<problem id="{escape(p.id, quote=True)}" feature="{escape(f.id, quote=True)}">\n'
                          f"{escape(body, quote=False)}\n</problem>")
+    if decisions:
+        parts.append(decisions.block())
     parts.append("The evidence you may cite:\n\n" + format_items(items))
     return "\n\n".join(parts)
 
@@ -252,6 +298,27 @@ def assumption_questions(features: list[Feature]) -> list[OpenQuestion]:
     return out
 
 
+def uncited_choices(prd: Prd) -> list[Ref]:
+    """Every choice sentence the model wrote that cites nothing, outside the open questions (which are already questions)."""
+    return [r for r in iter_sentences(prd, with_assumptions=False)
+            if r.section != "open_questions" and r.sentence.kind == "choice" and not r.sentence.evidence_ids]
+
+
+def choice_questions(prd: Prd) -> list[OpenQuestion]:
+    """One "Choices to confirm" entry per uncited choice sentence. Code copies them: the model doesn't decide which (ADR 0028).
+
+    The text is copied as it is, with `source_ref` saying where it came from, so a PM can find the original.
+    """
+    return [OpenQuestion(text=r.sentence.text, kind="choice", evidence_ids=[], origin="choice", source_ref=r.ref)
+            for r in uncited_choices(prd)]
+
+
+def refresh_choice_questions(prd: Prd) -> None:
+    """Rebuild the copies after a sentence changed, so "Choices to confirm" always matches the PRD as it stands."""
+    prd.open_questions = [q for q in prd.open_questions if q.origin != "choice"]
+    prd.open_questions += choice_questions(prd)
+
+
 def appendix_for(ids: list[str], evidence_by_id: dict[str, Evidence]) -> list[AppendixEntry]:
     """The text of each cited item that exists. A cited ID that doesn't exist is the citation check's to report."""
     return [AppendixEntry(id=i, source_type=e.source_type.value, source=e.metadata.get("source"),
@@ -260,26 +327,33 @@ def appendix_for(ids: list[str], evidence_by_id: dict[str, Evidence]) -> list[Ap
 
 
 def assemble(draft: PrdDraft, features: list[Feature], evidence_by_id: dict[str, Evidence], *,
-             prompt: str = "", model: str = "") -> Prd:
-    """The model's draft plus the parts code owns: scope, the assumptions, the appendix."""
+             prompt: str = "", model: str = "", shown_decision_ids: set[str] | None = None) -> Prd:
+    """The model's draft plus the parts code owns: scope, the assumptions, the choices to confirm, the appendix.
+
+    `shown_decision_ids` is the set of past decisions the writer was shown. A respected-decision entry
+    with any other ID is dropped: the model can't claim to have kept a decision it never saw.
+    """
     prd = Prd(
         summary=draft.summary, problem_statement=draft.problem_statement, target_users=draft.target_users,
         goals=draft.goals, non_goals=draft.non_goals, success_metrics=draft.success_metrics,
         scope=[ScopeItem.of(f) for f in features],
         dependencies=draft.dependencies, risks=draft.risks,
         open_questions=[OpenQuestion(**q.model_dump()) for q in draft.open_questions] + assumption_questions(features),
+        respected_decisions=[d for d in draft.respected_decisions if d.decision_id in (shown_decision_ids or set())],
         evidence_appendix=[], prompt=prompt, model=model)
+    prd.open_questions += choice_questions(prd)
     prd.evidence_appendix = appendix_for(cited_ids(prd), evidence_by_id)
     return prd
 
 
 def write_prd(
     features: list[Feature], problems: dict[str, list[StoredProblem]], evidence_by_id: dict[str, Evidence], *,
-    prompt_version: str | None = None, model: str | None = None,
+    prompt_version: str | None = None, model: str | None = None, decisions: PastDecisions | None = None,
 ) -> Prd:
-    """Ask Sonnet for the PRD, then add scope, assumptions and the appendix in code.
+    """Ask Sonnet for the PRD, then add scope, assumptions, choices to confirm and the appendix in code.
 
     `features` are the accepted ones. `problems` maps a feature ID to the problems it addresses.
+    `decisions` is the project's memory (decisions.py): shown to the writer, and the IDs it may say it respected.
     Raises StructuredOutputError if the model never returns a valid draft.
     """
     prompt_version = prompt_version or settings.prd_prompt
@@ -287,8 +361,9 @@ def write_prd(
     allowed = allowed_evidence_ids(features, problems)
     items = [evidence_by_id[i] for i in allowed if i in evidence_by_id]
     draft = call_structured(model=model, system=load_prompt(prompt_version),
-                            user=build_brief(features, problems, items), output_model=PrdDraft)
-    return assemble(draft, features, evidence_by_id, prompt=prompt_version, model=model)
+                            user=build_brief(features, problems, items, decisions), output_model=PrdDraft)
+    return assemble(draft, features, evidence_by_id, prompt=prompt_version, model=model,
+                    shown_decision_ids=decisions.ids if decisions else set())
 
 
 # ---- the code checks (no model) ---------------------------------------------
@@ -409,13 +484,22 @@ def check_assumptions(prd: Prd, features: list[Feature]) -> CheckResult:
     return CheckResult(name="assumptions_listed", passed=not problems, problems=problems)
 
 
+def check_choices_listed(prd: Prd) -> CheckResult:
+    """Every uncited choice sentence is also in the open questions under "Choices to confirm" (ADR 0028)."""
+    listed = {(q.source_ref, q.text) for q in prd.open_questions if q.origin == "choice"}
+    problems = [f"{r.ref}: an uncited choice that isn't in the open questions: {r.sentence.text}"
+                for r in uncited_choices(prd) if (r.ref, r.sentence.text) not in listed]
+    return CheckResult(name="choices_listed", passed=not problems, problems=problems)
+
+
 def run_code_checks(
     prd: Prd, features: list[Feature], problems: dict[str, list[StoredProblem]],
     evidence_by_id: dict[str, Evidence], allowed: list[str] | None = None,
 ) -> list[CheckResult]:
-    """All six code checks. No model, no network, same answer every time."""
+    """All seven code checks. No model, no network, same answer every time."""
     return [check_sections(prd), check_citations(prd, evidence_by_id, allowed), check_not_stale(features, problems),
-            check_scope(prd, features), check_numbers(prd, evidence_by_id), check_assumptions(prd, features)]
+            check_scope(prd, features), check_numbers(prd, evidence_by_id), check_assumptions(prd, features),
+            check_choices_listed(prd)]
 
 
 # ---- the Markdown file ------------------------------------------------------
@@ -469,8 +553,18 @@ def render_markdown(prd: Prd, title: str = "Product requirements document") -> s
     section("risks")
     bullets(prd.risks)
     section("open_questions")
+    gaps = [q for q in prd.open_questions if q.origin != "choice"]
+    choices = [q for q in prd.open_questions if q.origin == "choice"]
+    if choices:  # two groups, so a gap in the evidence isn't mixed up with a decision waiting for a yes
+        out.extend(["### Evidence gaps", ""])
     out.extend([f"- {_line(q)}" + (" *(assumption in an approved story)*" if q.origin == "assumption" else "")
-                for q in prd.open_questions] + [""])
+                for q in gaps] + [""])
+    if choices:
+        out.extend(["### Choices to confirm", "", "Nothing in the evidence backs these. Each was written by the model as a decision for the team.", ""])
+        out.extend([f"- {q.text.strip()} *({q.source_ref})*" for q in choices] + [""])
+    if prd.respected_decisions:  # not one of the eleven sections: it only appears when the project has a memory
+        out.extend(["## Past decisions kept", ""])
+        out.extend([f"- **{d.decision_id}:** {d.how.strip()}" for d in prd.respected_decisions] + [""])
     section("evidence_appendix")
     for e in prd.evidence_appendix:
         where = ", ".join(x for x in (e.source, f"speaker {e.speaker}" if e.speaker else None) if x)

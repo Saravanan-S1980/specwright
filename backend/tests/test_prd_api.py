@@ -13,7 +13,9 @@ from app.main import FEATURES, PRDS, PROBLEMS, app
 from app.prds import PrdNotFoundError, PrdStore, problems_for
 from app.schemas import Problem, Severity
 from app.stages import prd as prd_stage
+from app.stages import prd_fix
 from app.stages.prd import Sentence
+from app.stages.prd_fix import CorrectionSet
 from tests.test_citation_checker import FakeChecker
 from tests.test_feature_review import MEETING, make_feature, patch, project  # noqa: F401 (fixture)
 from tests.test_prd import make_draft
@@ -35,6 +37,13 @@ def models(monkeypatch, tmp_path):
     monkeypatch.setattr(prd_stage, "call_structured", writer)
     seen["checker"] = FakeChecker()
     monkeypatch.setattr(citation_checker, "call_with_tools", seen["checker"])
+
+    # The fix loop's writer. By default it fixes nothing, so a flagged sentence stays flagged. Set seen["fix"] to script it.
+    def fixer(model, system, user, output_model):
+        seen.setdefault("fix_calls", []).append(user)
+        return seen["fix"](user) if "fix" in seen else CorrectionSet(corrections=[])
+
+    monkeypatch.setattr(prd_fix, "call_structured", fixer)
     return seen
 
 
@@ -72,7 +81,7 @@ def test_an_accepted_feature_gets_a_cited_prd_with_its_checks(project, models):
     assert r.status_code == 200, r.text
     body = r.json()
     assert body["version"] == 1 and body["feature_ids"] == ["FT-1"]
-    assert body["code_checks_passed"] is True and len(body["code_checks"]) == 6
+    assert body["code_checks_passed"] is True and len(body["code_checks"]) == 7
     assert body["citations"]["supported_share"] == 1.0 and body["citations"]["unchecked"] == []
     assert "steps" not in body["citations"]["batches"][0]  # the trajectory is kept in the database, not sent
     assert body["cost_usd"] > 0
@@ -83,7 +92,7 @@ def test_an_accepted_feature_gets_a_cited_prd_with_its_checks(project, models):
     assert [e["id"] for e in prd["evidence_appendix"]] == ["T-1", "T-2"]
     assert "## Scope" in body["markdown"] and "### FT-1: Send reminders on time" in body["markdown"]
     assert body["markdown"].startswith("# Product requirements document, version 1")
-    assert [h["version"] for h in body["history"]] == [1] and body["history"][0]["checks_passed"] == 6
+    assert [h["version"] for h in body["history"]] == [1] and body["history"][0]["checks_passed"] == 7
 
 
 def test_the_writer_is_only_shown_accepted_features(project, models):

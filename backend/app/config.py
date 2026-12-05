@@ -74,8 +74,9 @@ class Settings:
 
     # The define stage (Session 19, ADR 0024). It writes with the main model, per ADR 0006,
     # and the feature critic reviews with the deep model. Prompts are named define_vN.md
-    # and feature_critic_vN.md in app/prompts/. v2 won the comparison with v1 (ADR 0025).
-    define_prompt: str = os.getenv("SPECWRIGHT_DEFINE_PROMPT", "define_v2")
+    # and feature_critic_vN.md in app/prompts/. v2 won the comparison with v1 (ADR 0025). v3 is v2 plus the
+    # past-decisions section (Session 22, ADR 0029).
+    define_prompt: str = os.getenv("SPECWRIGHT_DEFINE_PROMPT", "define_v3")
     feature_critic_prompt: str = os.getenv("SPECWRIGHT_FEATURE_CRITIC_PROMPT", "feature_critic_v1")
     # The most problems one define call accepts. Each costs a few cents on Opus and Sonnet.
     define_max_problems: int = int(os.getenv("SPECWRIGHT_DEFINE_MAX_PROBLEMS", "20"))
@@ -83,7 +84,10 @@ class Settings:
     # The PRD stage (Session 21, ADR 0027). Sonnet writes it, the citation checker (Opus, same loop
     # settings and cost cap as the critics above) reads every cited sentence against its evidence.
     # Prompts are named prd_vN.md and citation_checker_vN.md in app/prompts/.
-    prd_prompt: str = os.getenv("SPECWRIGHT_PRD_PROMPT", "prd_v1")
+    prd_prompt: str = os.getenv("SPECWRIGHT_PRD_PROMPT", "prd_v2")  # v2 = v1 + the past-decisions section (Session 22)
+    # The fix loop (Session 22, ADR 0028): flagged sentences go back to the writer, at most this many rounds.
+    prd_fix_prompt: str = os.getenv("SPECWRIGHT_PRD_FIX_PROMPT", "prd_fix_v1")
+    prd_fix_rounds: int = int(os.getenv("SPECWRIGHT_PRD_FIX_ROUNDS", "2"))
     citation_checker_prompt: str = os.getenv("SPECWRIGHT_CITATION_CHECKER_PROMPT", "citation_checker_v1")
     # Sentences one checker run reads. Smaller batches mean more parallel runs and more repeated reading.
     citation_batch_size: int = int(os.getenv("SPECWRIGHT_CITATION_BATCH_SIZE", "8"))

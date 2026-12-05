@@ -30,7 +30,7 @@ from app.agents.critic import CostBudget, GetEvidenceInput, MAX_GET_IDS, Step, T
 from app.config import settings
 from app.llm import call_with_tools, tool_schema, write_trace
 from app.schemas import Evidence
-from app.stages.prd import Prd, Ref, iter_sentences
+from app.stages.prd import FixRound, Prd, Ref, iter_sentences
 
 PROMPT_DIR = Path(__file__).parent.parent / "prompts"
 TRACE_PATH = Path("traces/citation_checker.jsonl")
@@ -97,6 +97,9 @@ class CitationReport(BaseModel):
     # Cited sentences nobody read: the batch ran out of steps or money, or the API failed.
     unchecked: list[str] = Field(default_factory=list)
     batches: list[BatchRun] = Field(default_factory=list)
+    # The fix loop's history (Session 22). `findings` always describes the PRD as saved, after the rounds.
+    # Kept here, not in a new column, so PRDs saved before the loop still load.
+    rounds: list[FixRound] = Field(default_factory=list)
 
     @computed_field
     @property
@@ -265,14 +268,17 @@ def check_batch(
     return [], run  # no check submitted: outcome stays step_limit (or cost_cap, error)
 
 
-def check_prd(
-    prd: Prd, evidence_by_id: dict[str, Evidence], budget: CostBudget | None = None, *,
+def check_refs(
+    refs: list[Ref], evidence_by_id: dict[str, Evidence], budget: CostBudget | None = None, *,
     model: str | None = None, prompt_version: str | None = None, max_steps: int | None = None,
     effort: str | None = None, workers: int | None = None, batch_size: int | None = None,
 ) -> CitationReport:
-    """Read every cited sentence of the PRD against its evidence. Batches run in parallel and share one budget."""
+    """Read these sentences (only those) against their evidence. Batches run in parallel and share one budget.
+
+    The fix loop calls this with just the sentences it rewrote (ADR 0028). `check_prd` calls it with all of them.
+    """
     budget = budget or CostBudget(settings.critic_max_cost_usd)
-    batches = make_batches(cited_sentences(prd), batch_size or settings.citation_batch_size)
+    batches = make_batches([r for r in refs if r.sentence.evidence_ids], batch_size or settings.citation_batch_size)
 
     def run(item: tuple[int, list[Ref]]) -> tuple[list[CheckedSentence], BatchRun]:
         n, batch = item
@@ -294,3 +300,8 @@ def check_prd(
         if batch_run.outcome != "checked":
             report.unchecked += batch_run.refs
     return report
+
+
+def check_prd(prd: Prd, evidence_by_id: dict[str, Evidence], budget: CostBudget | None = None, **kwargs: Any) -> CitationReport:
+    """Read every cited sentence of the PRD against its evidence. Same options as `check_refs`."""
+    return check_refs(cited_sentences(prd), evidence_by_id, budget, **kwargs)

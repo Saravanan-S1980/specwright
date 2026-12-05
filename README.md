@@ -265,9 +265,10 @@ Stage 4 writes a PRD from the accepted features (`backend/app/stages/prd.py`, `p
 | --- | --- |
 | `POST /projects/{id}/prd` | Write a new version. `409` with a clear message if no feature is accepted, before any model call |
 | `GET /projects/{id}/prd` | The latest version: sections, the rendered `markdown`, both kinds of check and `history` (every version) |
+| `POST /projects/{id}/prd/{version}/accept` | Accept a version (Session 22). `409` naming every failed code check and every open checker flag. Also the `accept_prd` MCP tool |
 
 Every run is saved as the next version with its checks attached, even when a check fails: you read the report and decide. Two layers of checks run:
-- **Six code checks, no model.** Sections present, every cited ID exists and the writer was shown it, nothing stale, scope unchanged from the accepted features, every number in a fact is in its cited items, every assumption listed.
+- **Seven code checks, no model.** Sections present, every cited ID exists and the writer was shown it, nothing stale, scope unchanged from the accepted features, every number in a fact is in its cited items, every assumption listed, and (Session 22) every uncited choice listed under open questions.
 - **The citation checker** (`agents/citation_checker.py`, Opus). A third agent in the critics' loop style: it reads each cited sentence against its evidence with `get_evidence`, then answers with `submit_check`. Code makes sure it covers every sentence and can't call one supported without having read what it cites. It shares the critics' tool, budget and step settings, and reports without editing.
 
 **Eval.** `prd_v1` writes a PRD for a fixed set of five accepted features (FT-1, 4, 5, 8, 13, copied from the `define_v2` run) on `clinic_mixed_v1.1`. An Opus judge rates each of the nine written sections 0 to 2 with `prd_judge_v1`.
@@ -283,7 +284,34 @@ What the numbers show, and don't:
 - The writer's cost isn't in the saved record. The eval reads the full cost from the call trace.
 - **The audit.** The owner checked 12 of the judge's labels (`evals/datasets/prd_v1/audit.md`, judge's label hidden until done) and gave all 12 a 2. The judge agreed on 11 and gave a 1 on the other, never higher than the owner. All 12 owner labels are the same, so there is no kappa. The owner's fault checks missed sentences the citation checker flagged in 5 of the 12 rows: the owner reads for the gist of an item, the checker for every clause. The owner chose the clause-level standard: every clause of a fact sentence must be in its cited evidence (ADR 0027). Details in the dataset README.
 
-Run it with `python evals/run_prd_evals.py` (needs `SPECWRIGHT_API_KEY` only, about $0.40 a run). Settings: `SPECWRIGHT_PRD_PROMPT`, `SPECWRIGHT_CITATION_CHECKER_PROMPT`, `SPECWRIGHT_CITATION_BATCH_SIZE`, and the critic settings above.
+### Fix loop, accepting a PRD and Choices to confirm (Session 22)
+
+Three additions to stage 4 (ADR 0028).
+- **Choices to confirm.** A `choice` sentence that cites nothing can't be checked against evidence, so code copies it into the open questions, in its own group beside the evidence gaps. Nothing blocks on it: it is a list for the PM to confirm by reading.
+- **The fix loop** (`stages/prd_fix.py`). After the citation checker runs, each flagged sentence goes back to the writer with the checker's reason and the evidence. The writer drops the unsupported clause, cites an item that does say it, or turns the sentence into a question. Code only applies a fix that is allowed: only flagged sentences, only IDs the writer was shown, and a fact stays a fact. Only the rewritten sentences are read again. It stops after two rounds or when nothing is flagged, and every round is saved with the PRD version (`citations.rounds`, and `supported_by_round` in the history).
+- **Accepting.** `POST /projects/{id}/prd/{version}/accept` records the PM's sign-off. It refuses, and says which, while a saved code check failed or a sentence is still flagged after the loop.
+
+`prd_v1` with the loop, 2 runs, five features each, same fixed features as before:
+
+| | Cited sentences supported | Code checks passed | Numbers without a source | Sections rated 2 (judge) | Cost |
+| --- | --- | --- | --- | --- | --- |
+| Round 0, as written | 84 of 90 (93%) | | | | |
+| After round 1 (round 2 never ran) | 89 of 89 (100%) | 14 of 14 | 0 | 11 of 18, mean 1.61 | $0.93 for both runs, **$0.0975 of it the loop** (6 corrections) |
+
+What the numbers show, and don't:
+- The loop fixed all six flagged sentences in one round: five corrected, one moved into the open questions. The loop is cheap, about a tenth of a run.
+- **100% is the checker passing rewrites of its own flags**, written by a model that read its reasons. It isn't a person's judgment. One rewrite reads oddly ("Support had about 35 chats this month, in answer to the count of people asking to join a list."). The six rewrites are the rows worth a hand check. The eval keeps the original flag's reason from now on, but this run predates that field, so its six rows show before and after only.
+- **The judge went down**: 11 of 18 sections rated 2 against 16 of 18 in Session 21. Its reasons are mostly about coverage the writer chose (a problem statement that leaves out a problem, goals without a matching problem), and one is about the sentence the loop moved into the open questions. The eval judges only the final PRD, so it can't separate the loop from writer variance (round 0 here is 93%, Session 21's was 89% with the same prompt).
+- The run's JSON and rendered PRDs were deleted by mistake before a re-run that failed when the API credit ran out. The report in `evals/results` is restored from the console log.
+- The two-round stop is tested with scripted writers only: a live writer never needed round 2.
+
+### Project memory (Session 22)
+
+The decisions log (`backend/app/decisions.py`, ADR 0029) lists every feature rejection with its reason, every hand edit and every accepted PRD, in time order with IDs `D-1`, `D-2`. It is read from the feature history and the acceptance table, not stored a second time. When define or the PRD runs again, the model gets the decisions that still hold in a `<past_decisions>` block (the newest 25), and says which it respected (`respected_decisions`, with IDs code checks against the ones it was shown). A define writer that says a problem would only bring back a rejected feature saves nothing, and the problem comes back in `skipped` with the rejection quoted. Prompts: `define_v3` and `prd_v2`, which add one section to v2 and v1.
+
+**Live check** (`python evals/live_memory_check.py`, needs both API keys, about $0.30): define a problem, reject the feature with a reason, run a new synthesize list with the same problems, define again. The writer set `repeats_rejected` to D-1, nothing was saved, and the control with memory off wrote the feature again. One problem, one run: it shows the path works, not how often. The PRD side is covered by scripted tests only.
+
+Run the PRD eval with `python evals/run_prd_evals.py` (needs `SPECWRIGHT_API_KEY` only, about $0.50 a run with the loop). Settings: `SPECWRIGHT_PRD_PROMPT` (now `prd_v2`; the eval above pinned `prd_v1`), `SPECWRIGHT_PRD_FIX_PROMPT`, `SPECWRIGHT_PRD_FIX_ROUNDS` (default 2), `SPECWRIGHT_CITATION_CHECKER_PROMPT`, `SPECWRIGHT_CITATION_BATCH_SIZE`, and the critic settings above.
 
 ## Use Specwright from Claude (MCP server)
 
@@ -291,7 +319,7 @@ Run it with `python evals/run_prd_evals.py` (needs `SPECWRIGHT_API_KEY` only, ab
 
 **How it differs from the FastAPI route.** FastAPI is built for a program you wrote, such as a future web UI. That caller knows the URL and the JSON shape in advance. MCP is built for a model. The server describes each tool in words, and Claude decides when to call it from what you say. Same pipeline underneath, different door.
 
-Nine tools:
+Eleven tools:
 
 - `synthesize_tickets(csv_text)`: runs ingest and synthesize, returns the ranked problem list as JSON.
 - `list_datasets()`: lists the golden datasets and their planted problems.
@@ -303,7 +331,8 @@ Nine tools:
 - `define_features(problem_ids)`: turns the chosen problems into features with cited stories, Given/When/Then criteria, edge cases and RICE (reach, impact, confidence; effort is yours). Duplicates among the chosen problems are folded into one feature. It runs the critics too, takes a minute or two and costs about $0.18 a feature. The features are saved as drafts.
 - `list_features()`: shows the saved features with status, stale flag, stories, criteria and RICE, so you can review them in Claude Desktop.
 - `review_feature(fid, status, reason, effort)`: accepts or rejects a feature (rejecting needs a one-line reason) and sets its Effort. The change is kept in the history as made by `mcp`.
-- `write_prd()`: writes the PRD from the accepted features, every factual sentence cited, runs the six code checks and the citation checker, and saves it as the next version. It refuses with a clear message if no feature is accepted. It takes a minute or two and costs about a dollar.
+- `write_prd()`: writes the PRD from the accepted features, every factual sentence cited, runs the citation checker, sends flagged sentences back to the writer for up to two rounds, runs the seven code checks, and saves it as the next version. It refuses with a clear message if no feature is accepted. It takes a few minutes and costs a dollar or two.
+- `accept_prd(version)`: accepts a saved PRD version as your sign-off (the latest if you leave the version out). It refuses, and says which, if a code check failed or a checker flag is still open.
 
 Evidence you load through the MCP server is saved in the same database the API uses, so it is still there when Claude Desktop restarts. Loading the same text again is refused as a repeat.
 

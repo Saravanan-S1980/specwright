@@ -1,4 +1,4 @@
-"""Session 21: the PRD stage, its six code checks and the Markdown file. Every model call is scripted: no key, no network."""
+"""Session 21 and 22: the PRD stage, its seven code checks and the Markdown file. Every model call is scripted: no key, no network."""
 
 import pytest
 
@@ -112,12 +112,12 @@ def test_numbers_in_the_scope_and_in_assumptions_are_not_the_models_claims():
 
 # ---- the other code checks ---------------------------------------------------------
 
-def test_a_complete_prd_passes_all_six_checks():
+def test_a_complete_prd_passes_all_seven_checks():
     features = [make_feature()]
     prd = make_prd(features)
     results = run_code_checks(prd, features, {}, EVIDENCE, allowed=["T-1", "T-2"])
     assert [r.name for r in results] == ["sections_present", "citations_exist", "nothing_stale",
-                                         "scope_unchanged", "numbers_sourced", "assumptions_listed"]
+                                         "scope_unchanged", "numbers_sourced", "assumptions_listed", "choices_listed"]
     assert all(r.passed for r in results), [r.problems for r in results if not r.passed]
 
 
@@ -207,7 +207,9 @@ def test_iter_sentences_covers_every_sentence_in_document_order_with_a_stable_re
     refs = [r.ref for r in iter_sentences(prd)]
     assert refs == ["summary.1", "problem_statement.1", "goals.1", "non_goals.1", "target_users.1",
                     "success_metrics.1.target", "success_metrics.1.measurement", "dependencies.1", "risks.1",
-                    "open_questions.1"]
+                    "open_questions.1",
+                    # then the code-copied "Choices to confirm": non-goal, target, measurement, dependency
+                    "open_questions.2", "open_questions.3", "open_questions.4", "open_questions.5"]
     with_baseline = make_prd(success_metrics=[Metric(
         name="m", baseline=fact("2 hours late.", "T-1"), target=choice("t"), measurement=choice("m"))])
     assert "success_metrics.1.baseline" in [r.ref for r in iter_sentences(with_baseline)]

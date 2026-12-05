@@ -4,16 +4,20 @@ Run from the repo root:
   python evals/run_prd_evals.py [--dataset prd_v1] [--runs 2] [--prompt prd_v1] [--judge-model claude-opus-5-5]
                                 [--max-cost 4.0] [--force-audit]
 It takes the fixed set of accepted features in `datasets/prd_v1/accepted_features.json`, writes a PRD
-for them on the clinic_mixed_v1.1 evidence with the real stage, runs the six code checks, runs the
-citation-checker agent, then an LLM judge rates every written section 0 to 2 with the rubric in
+for them on the clinic_mixed_v1.1 evidence with the real stage, runs the
+citation-checker agent, runs the fix loop, runs the seven code checks, then an LLM judge rates every written section 0 to 2 with the rubric in
 prompts/prd_judge_v1.md. It needs SPECWRIGHT_API_KEY and costs about a dollar a run. It needs no
 Voyage key: the PRD stage never searches.
 
-Four numbers, the ones the brief asks for:
-- Code-check pass rate: checks passed out of six, over every run.
-- Cited sentences the checker finds supported, of the ones it read.
+Session 22 added the fix loop (`stages/prd_fix.py`): flagged sentences go back to the writer for up to two
+rounds and only the rewritten ones are read again. Everything below scores the PRD AFTER the loop, which is
+the one a PM gets, and the report also shows the supported count at each round and what the loop cost.
+
+Numbers the brief asks for:
+- Code-check pass rate: checks passed out of seven, over every run.
+- Cited sentences the checker finds supported, of the ones it read, at the start and after each round.
 - Numbers without a source: numbers in a fact that no cited item holds. Code counts these.
-- Cost: every model call of the run (writer, checker, judge), from the trace.
+- Cost: every model call of the run (writer, checker, fixer, judge), from the trace, and the loop's share of it.
 
 Then it draws 12 judgments for a human audit: `audit.md` hides the judge's label and has one fault
 check per row, `audit_key.json` keeps the label. Don't open the key until you have marked the sheet.
@@ -42,6 +46,7 @@ from app.config import PRICES, settings  # noqa: E402
 from app.llm import call_structured  # noqa: E402
 from app.schemas import Evidence, ProblemList  # noqa: E402
 from app.stages import prd as prd_stage  # noqa: E402
+from app.stages.prd_fix import run_fix_loop  # noqa: E402
 from app.stages.define import Feature  # noqa: E402
 from app.stages.prd import WRITTEN_SECTIONS, Prd, run_code_checks, unsourced_numbers  # noqa: E402
 from app.store import StoredProblem  # noqa: E402
@@ -143,7 +148,16 @@ def score_run(code_checks: list[dict], unsourced: list[tuple[str, str]], citatio
     """One run's four numbers, plus the judge's labels."""
     labels = {j.section: j.label for j in judgment.sections}
     findings = citations["findings"]
+    # Supported sentences at the start and after each fix round. With no rounds the PRD was never flagged.
+    rounds = citations.get("rounds", [])
+    supported_now = sum(f["supported"] for f in findings)
+    supported_by_round = ([rounds[0]["supported_before"]] + [r["supported_after"] for r in rounds]) if rounds else [supported_now]
+    checked_by_round = ([rounds[0]["checked_before"]] + [r["checked_after"] for r in rounds]) if rounds else [len(findings)]
     return {
+        "fix_rounds": len(rounds), "supported_by_round": supported_by_round, "checked_by_round": checked_by_round,
+        "corrections_applied": sum(c["applied"] for r in rounds for c in r["corrections"]),
+        "corrections_refused": sum(not c["applied"] for r in rounds for c in r["corrections"]),
+        "still_flagged": [f["ref"] for f in findings if not f["supported"]],
         "code_checks_passed": sum(c["passed"] for c in code_checks), "code_checks_total": len(code_checks),
         "failed_checks": [c["name"] for c in code_checks if not c["passed"]],
         "sentences_cited": len(findings) + len(citations["unchecked"]),
@@ -164,8 +178,20 @@ def summarize(runs: list[dict]) -> dict:
     labels = [v for s in scores for v in s["section_labels"].values()]
     per_section = {sec: [s["section_labels"][sec] for s in scores if sec in s["section_labels"]] for sec in WRITTEN_SECTIONS}
     total_checks = sum(s["code_checks_total"] for s in scores)
+    # Pool each round across runs. A run that stopped early (nothing flagged) keeps its last count for later rounds.
+    longest = max((len(s["supported_by_round"]) for s in scores), default=1)
+
+    def pooled(key: str) -> list[int]:
+        return [sum(s[key][min(n, len(s[key]) - 1)] for s in scores) for n in range(longest)]
+
     return {
         "runs": len(runs),
+        "supported_by_round": pooled("supported_by_round"), "checked_by_round": pooled("checked_by_round"),
+        "corrections_applied": sum(s["corrections_applied"] for s in scores),
+        "corrections_refused": sum(s["corrections_refused"] for s in scores),
+        "still_flagged": sum(len(s["still_flagged"]) for s in scores),
+        "loop_cost_usd": round(sum(r["loop_usage"]["cost_usd"] for r in runs), 4),
+        "loop_api_calls": sum(r["loop_usage"]["api_calls"] for r in runs),
         "code_check_pass_rate": round(sum(s["code_checks_passed"] for s in scores) / total_checks, 4) if total_checks else None,
         "code_checks_passed": sum(s["code_checks_passed"] for s in scores), "code_checks_total": total_checks,
         "sentences_checked": checked, "sentences_supported": sum(s["sentences_supported"] for s in scores),
@@ -244,8 +270,12 @@ def render(result: dict) -> str:
         f"- Writer {result['writer_model']}, checker and judge {result['judge_model']}",
         f"- Run at: {result['timestamp']}. Features: {', '.join(result['features'])}. Runs: {s['runs']}",
         f"- **Code checks passed: {s['code_checks_passed']} of {s['code_checks_total']} ({pct(s['code_check_pass_rate'])})**",
-        f"- **Cited sentences the checker found supported: {s['sentences_supported']} of {s['sentences_checked']} read "
+        f"- **Cited sentences the checker found supported, after the fix loop: {s['sentences_supported']} of {s['sentences_checked']} read "
         f"({pct(s['supported_share'])})**, {s['sentences_unchecked']} not read",
+        "- **Supported per round (round 0 is before any fix): " + ", ".join(
+            f"{n}: {sup} of {chk}" for n, (sup, chk) in enumerate(zip(s["supported_by_round"], s["checked_by_round"]))) + "**",
+        f"- Fix loop: {s['corrections_applied']} corrections applied, {s['corrections_refused']} refused, "
+        f"{s['still_flagged']} sentences still flagged at the end. **Loop cost ${s['loop_cost_usd']:.4f}** ({s['loop_api_calls']} calls)",
         f"- **Numbers without a source: {s['numbers_without_source']}**",
         f"- **Judge: {s['sections_rated_2']} of {s['sections_rated']} sections rated 2**, mean label {s['judge_mean']}",
         f"- **Cost: ${s['cost_usd']:.4f}** (writer, checker and judge)", "",
@@ -257,12 +287,22 @@ def render(result: dict) -> str:
                   f"- Code checks {sc['code_checks_passed']} of {sc['code_checks_total']}"
                   + (f", failed: {', '.join(sc['failed_checks'])}" if sc["failed_checks"] else ""),
                   f"- Checker: {sc['sentences_supported']} of {sc['sentences_checked']} supported, {sc['sentences_unchecked']} not read",
+                  f"- Supported per round: " + " -> ".join(f"{a} of {b}" for a, b in zip(sc["supported_by_round"], sc["checked_by_round"]))
+                  + f". Loop cost ${r['loop_usage']['cost_usd']:.4f}",
                   f"- Numbers without a source: {sc['numbers_without_source']}"
                   + (" (" + "; ".join(f"{ref}: {num}" for ref, num in r["unsourced"]) + ")" if r["unsourced"] else ""),
                   f"- Judge labels: " + ", ".join(f"{k} {v}" for k, v in sc["section_labels"].items()), ""]
+        for rd in r["citations"].get("rounds", []):
+            lines.append(f"### Round {rd['round']}: {len(rd['flagged'])} flagged, {rd['rechecked']} read again, "
+                         f"{rd['supported_before']} of {rd['checked_before']} -> {rd['supported_after']} of {rd['checked_after']} supported")
+            for c in rd["corrections"]:
+                what = "corrected" if c["applied"] and c["action"] == "corrected" else "to open questions" if c["applied"] else "REFUSED"
+                lines.append(f"- `{c['ref']}` {what}. Was: {c['before']} Checker: {c.get('flag_reason', '')}" + (f" Now: {c['after']}" if c["after"] else "")
+                             + (f" ({c['note']})" if c["note"] and not c["applied"] else ""))
+            lines.append("")
         flagged = [f for f in r["citations"]["findings"] if not f["supported"]]
         for f in flagged:
-            lines.append(f"- Unsupported `{f['ref']}`: {f['text']} [{', '.join(f['evidence_ids'])}]. Checker: {f['reason']}")
+            lines.append(f"- Still unsupported `{f['ref']}`: {f['text']} [{', '.join(f['evidence_ids'])}]. Checker: {f['reason']}")
         lines.append("")
     return "\n".join(lines) + "\n"
 
@@ -285,9 +325,13 @@ def run_once(features: list[Feature], problems: dict[str, list[StoredProblem]], 
 
     prd = prd_stage.write_prd(features, problems, evidence_by_id, prompt_version=args.prompt)
     allowed = prd_stage.allowed_evidence_ids(features, problems)
+    budget = CostBudget(args.max_cost)  # one cap for the first read and every re-check, like the real route
+    report = citation_checker.check_prd(prd, evidence_by_id, budget, workers=args.workers)
+    loop_offset = llm.TRACE_PATH.stat().st_size if llm.TRACE_PATH.exists() else 0
+    prd, report = run_fix_loop(prd, report, evidence_by_id, allowed, budget, max_rounds=args.fix_rounds, workers=args.workers)
+    loop_usage = usage_and_cost(read_trace_since(loop_offset))  # the fixer's calls and the re-checks, nothing else
     checks = run_code_checks(prd, features, problems, evidence_by_id, allowed=allowed)
     unsourced = unsourced_numbers(prd, evidence_by_id)
-    report = citation_checker.check_prd(prd, evidence_by_id, CostBudget(args.max_cost), workers=args.workers)
     judgment, gaps = judge_prd(prd, features, evidence_by_id, args.judge_model)
 
     code_checks = [c.model_dump(mode="json") for c in checks]
@@ -296,6 +340,7 @@ def run_once(features: list[Feature], problems: dict[str, list[StoredProblem]], 
         "prd": prd.model_dump(mode="json"), "code_checks": code_checks, "unsourced": unsourced,
         "citations": citations, "judgment": judgment.model_dump(mode="json"), "judge_gaps": gaps,
         "usage": usage_and_cost(read_trace_since(offset)),  # every model call of this run, from the trace
+        "loop_usage": loop_usage,
         "score": score_run(code_checks, unsourced, citations, judgment),
     }
 
@@ -308,6 +353,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--judge-model", default=settings.model_deep, choices=sorted(PRICES),
                    help="the deep model by default: a different model from the writer, so it doesn't grade its own work")
     p.add_argument("--max-cost", type=float, default=settings.critic_max_cost_usd, help="cap for the citation checker, per run, in dollars")
+    p.add_argument("--fix-rounds", type=int, default=settings.prd_fix_rounds, help="most rounds of the fix loop (0 turns it off)")
     p.add_argument("--workers", type=int, default=settings.critic_workers)
     p.add_argument("--force-audit", action="store_true", help="overwrite audit.md even if it exists")
     return p
@@ -329,8 +375,8 @@ def main() -> None:
         run = run_once(features, problems, evidence, args)
         runs.append(run)
         sc = run["score"]
-        print(f"  run {n}: checks {sc['code_checks_passed']}/{sc['code_checks_total']}, supported {sc['sentences_supported']}/"
-              f"{sc['sentences_checked']}, unsourced numbers {sc['numbers_without_source']}, judge mean {sc['judge_mean']}, ${run['usage']['cost_usd']:.2f}")
+        print(f"  run {n}: checks {sc['code_checks_passed']}/{sc['code_checks_total']}, supported by round {sc['supported_by_round']}"
+              f" of {sc['checked_by_round']}, unsourced numbers {sc['numbers_without_source']}, judge mean {sc['judge_mean']}, ${run['usage']['cost_usd']:.2f}")
     result = {
         "dataset": args.dataset, "prompt": args.prompt, "writer_model": settings.model_main,
         "judge_model": args.judge_model, "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H-%M-%SZ"),
