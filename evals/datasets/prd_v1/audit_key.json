@@ -1,0 +1,79 @@
+{
+  "seed": 21,
+  "judge_model": "claude-opus-5-5",
+  "note": "Judge labels for audit.md. Don't read before you fill in the sheet.",
+  "rows": {
+    "1": {
+      "run": 1,
+      "section": "success_metrics",
+      "judge_label": 1,
+      "judge_reason": "Metric 3's baseline says the 35 chats were 'asking for a list', but M08-T034 doesn't say what they were about."
+    },
+    "2": {
+      "run": 2,
+      "section": "non_goals",
+      "judge_label": 2,
+      "judge_reason": "Specific exclusions (consent rules, calendar sync, root-cause spinner fix, insurer checks) tied to nearby asks."
+    },
+    "3": {
+      "run": 2,
+      "section": "risks",
+      "judge_label": 2,
+      "judge_reason": "Specific risks tied to evidence: legacy notes-field bookings, mixed couple records, late pushes, repeat charges."
+    },
+    "4": {
+      "run": 2,
+      "section": "problem_statement",
+      "judge_label": 2,
+      "judge_reason": "Each problem is grounded in cited items with evidence wording; the near-miss count and the one-in-five figure are sourced."
+    },
+    "5": {
+      "run": 1,
+      "section": "non_goals",
+      "judge_label": 2,
+      "judge_reason": "Specific exclusions with reasons, tied to nearby asks and scope limits."
+    },
+    "6": {
+      "run": 1,
+      "section": "risks",
+      "judge_label": 2,
+      "judge_reason": "Risks are specific and tied to evidence: old notes-box bookings, shared couple logins, provider queue, past duplicate charges."
+    },
+    "7": {
+      "run": 1,
+      "section": "goals",
+      "judge_label": 2,
+      "judge_reason": "Goals are outcomes, and each ties to a stated problem with matching citations."
+    },
+    "8": {
+      "run": 2,
+      "section": "goals",
+      "judge_label": 2,
+      "judge_reason": "Goals are outcomes tied to the stated problems: right chart, on-time reminders, single charges, pre-filled insurance."
+    },
+    "9": {
+      "run": 1,
+      "section": "open_questions",
+      "judge_label": 2,
+      "judge_reason": "These are real gaps: no duplicate-charge count, no account counts, unclear chat source, a time zone conflict."
+    },
+    "10": {
+      "run": 1,
+      "section": "target_users",
+      "judge_label": 2,
+      "judge_reason": "Every persona is described in the cited tickets, transcripts or SOP; no persona is invented."
+    },
+    "11": {
+      "run": 2,
+      "section": "target_users",
+      "judge_label": 2,
+      "judge_reason": "Every persona, including couples sharing a login, is described in the cited evidence."
+    },
+    "12": {
+      "run": 1,
+      "section": "dependencies",
+      "judge_label": 2,
+      "judge_reason": "SMS provider, time zone data, clinic system, payment provider and push notifications are named or reasonably implied."
+    }
+  }
+}

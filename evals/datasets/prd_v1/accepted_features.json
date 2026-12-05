@@ -1,0 +1,1006 @@
+{
+  "source_run": "2026-12-02T02-13-28Z_define_v1_define_v2_claude-sonnet-5-5.json",
+  "evidence_dataset": "clinic_mixed_v1.1",
+  "features": [
+    {
+      "id": "FT-1",
+      "title": "Manage multiple patient profiles under one login",
+      "problem_ids": [
+        "PR-1"
+      ],
+      "folded": [],
+      "user_stories": [
+        {
+          "story": "As a parent booking for a child, I want to pick which person in my family a visit is for from a list of profiles under my login, so that the clinic opens the child's chart and not mine.",
+          "evidence_ids": [
+            "M03-T016",
+            "M03-T008",
+            "T-040",
+            "D09-P005"
+          ],
+          "assumption": null
+        },
+        {
+          "story": "As a parent or carer booking for my mother and my kids from my own phone, I want to add each of them as a separate person with their own profile, so that I no longer type their names into a notes box.",
+          "evidence_ids": [
+            "T-008",
+            "M03-T006",
+            "M03-T014",
+            "M03-T040"
+          ],
+          "assumption": "Assumes a dependent's profile can be created without the dependent having their own phone number; Deepa says the kids and her mother-in-law have no phone."
+        },
+        {
+          "story": "As front-desk staff, I want each booking to record the actual patient's name, so that I open the right chart and don't have to catch mismatches by hand.",
+          "evidence_ids": [
+            "D10-P010",
+            "M04-T020",
+            "M04-T022",
+            "D09-P003"
+          ],
+          "assumption": null
+        },
+        {
+          "story": "As one of a couple sharing a phone, I want my own profile separate from my partner's, so that we don't see each other's appointments and records.",
+          "evidence_ids": [
+            "T-050",
+            "D09-P004"
+          ],
+          "assumption": null
+        },
+        {
+          "story": "As a parent booking for a child, I want the booking to carry the child's profile, so that the doctor does not see the wrong history or prescribe for the wrong person.",
+          "evidence_ids": [
+            "M03-T010",
+            "M03-T012",
+            "M08-T030",
+            "M08-T031"
+          ],
+          "assumption": null
+        }
+      ],
+      "acceptance_criteria": [
+        {
+          "given": "A logged-in account holder with 3 profiles: Deepa Nair, Arjun Nair (child) and a mother-in-law",
+          "when": "She starts a new booking",
+          "then": "The booking screen shows a required 'Who is this visit for?' selector listing all 3 profiles."
+        },
+        {
+          "given": "An account holder with one profile and no dependents",
+          "when": "She taps 'Add family member' and submits a name and date of birth for a child with no phone number",
+          "then": "A new profile for the child appears in the profile list within 5 seconds."
+        },
+        {
+          "given": "A booking made for the profile 'Arjun Nair', date of birth 4 Mar 2016, under Deepa's login",
+          "when": "Front-desk staff open the booking in the clinic system",
+          "then": "The patient name field shows 'Arjun Nair' and the account holder is shown separately as 'Deepa Nair'."
+        },
+        {
+          "given": "A booking for Arjun Nair exists",
+          "when": "Front-desk staff open the chart from that booking",
+          "then": "The chart that opens is Arjun Nair's, not the account holder's."
+        },
+        {
+          "given": "A login with two profiles, 'Asha' and 'Ravi', each with a booking",
+          "when": "Asha's profile is selected",
+          "then": "Only Asha's appointments are listed, with none of Ravi's."
+        },
+        {
+          "given": "A login with two profiles, Asha and Ravi, where Ravi has medical records on file",
+          "when": "Asha's profile is selected and she opens the records view",
+          "then": "Ravi's records are not displayed."
+        },
+        {
+          "given": "An account holder who has chosen to continue booking",
+          "when": "She tries to submit a booking without selecting a profile",
+          "then": "The booking is blocked and an error message 'Select who the visit is for' is shown."
+        },
+        {
+          "given": "An existing account with old bookings that have the patient's name only in the notes field",
+          "when": "The account holder opens the app after release",
+          "then": "The account holder's own profile is the only profile and the old bookings remain visible under it, unchanged."
+        }
+      ],
+      "edge_cases": [
+        "Two children with the same name and birth month under one login, so the staff screen must tell them apart by date of birth.",
+        "A mother-in-law or other adult dependent who has no phone and cannot confirm the profile herself.",
+        "A couple sharing one phone who already hold one shared login and have records mixed under it; existing data needs splitting.",
+        "An old booking where the real patient's name is only in the notes box; it will still open the account holder's chart.",
+        "A child turns 18 or a dependent gets their own phone number and wants to move to their own login.",
+        "Reminders for a dependent's visit are sent to the account holder's phone and must name the dependent."
+      ],
+      "out_of_scope": [
+        "Automatically migrating or guessing patient names from old notes-box text into profiles.",
+        "Legal consent or proxy-access rules for adult dependents or for children at a given age.",
+        "Giving each dependent a separate login or phone number.",
+        "Changing the clinic's chart system beyond showing the booked patient's name.",
+        "Billing or insurance changes for family members."
+      ],
+      "rice": {
+        "reach": 25,
+        "impact": 3.0,
+        "confidence": 1.0,
+        "effort": null,
+        "notes": [
+          "Reach 25: evidence items the critic vouched for.",
+          "Impact 3.0: severity critical.",
+          "Confidence 1.0: critic decision keep (1.0) x 7 source file(s) (1.0)."
+        ]
+      },
+      "problem_review": {
+        "outcome": "verdict",
+        "decision": "keep",
+        "reason": "I read all 25 cited items. They agree across several sources: Deepa's interview (her records get pulled instead of her son's, and once a doctor started prescribing for the wrong person), front-desk Priya (catches only about half of these, two allergy near-misses), two meetings (two chart mix-ups reached the complaints desk), the requirements doc, a front-desk SOP step that exists only to catch this, and several patient tickets. The shared-login variant rests on D09-P004 and T-050. My search for family bookings and wrong charts found no counter-evidence, and the matches were all cited items or a meeting turn with nothing new. Critical severity fits because there are logged clinical near-misses involving allergies and a wrong-patient prescription. T-032 is thin (\"family account??\") but on-topic.",
+        "evidence_removed": [],
+        "evidence_added": [],
+        "cost_usd": 0.062868
+      },
+      "review": {
+        "outcome": "review",
+        "summary": "The feature is well backed. All five stories are supported by interviews, tickets, the front-desk SOP and the requirements doc, each matching its persona, goal and benefit. The main weakness is criterion 7: its Given (\"chosen to continue booking\") is not a state a tester can set up.",
+        "story_findings": [
+          {
+            "story": 1,
+            "supported": true,
+            "reason": "M03-T016 asks for a list of profiles to pick from; M03-T008 and T-040 show the parent's records being pulled instead of the child's; D09-P005 matches."
+          },
+          {
+            "story": 2,
+            "supported": true,
+            "reason": "T-008 names booking for mother and kids from own phone, no way to add them, typing names in notes; M03-T006/T014/T040 agree."
+          },
+          {
+            "story": 3,
+            "supported": true,
+            "reason": "D10-P010 and M04-T020 show staff catching name mismatches by hand; M04-T022 and D09-P003 show wrong charts being opened."
+          },
+          {
+            "story": 4,
+            "supported": true,
+            "reason": "T-050 and D09-P004 show couples sharing a login and seeing each other's appointments and records."
+          },
+          {
+            "story": 5,
+            "supported": true,
+            "reason": "M03-T010 (prescribing for the wrong person) and M03-T012 (wrong history), plus M08-T030/T031 chart mix-ups from names kept in notes."
+          }
+        ],
+        "criterion_findings": [
+          {
+            "criterion": 1,
+            "testable": true,
+            "reason": "Concrete profiles, a single action, and an observable required selector listing 3 profiles."
+          },
+          {
+            "criterion": 2,
+            "testable": true,
+            "reason": "Clear setup and action; the profile appearing within 5 seconds is measurable."
+          },
+          {
+            "criterion": 3,
+            "testable": true,
+            "reason": "Specific booking data; the patient and account holder fields can be checked directly."
+          },
+          {
+            "criterion": 4,
+            "testable": true,
+            "reason": "Observable: which person's chart opens."
+          },
+          {
+            "criterion": 5,
+            "testable": true,
+            "reason": "The appointment list can be checked for Ravi's bookings."
+          },
+          {
+            "criterion": 6,
+            "testable": true,
+            "reason": "The records view can be checked for Ravi's records."
+          },
+          {
+            "criterion": 7,
+            "testable": false,
+            "reason": "Given 'chosen to continue booking' names no concrete screen or state; say which booking step she is on."
+          },
+          {
+            "criterion": 8,
+            "testable": true,
+            "reason": "Setup with old notes-field bookings; the profile list and unchanged old bookings are observable after release."
+          }
+        ],
+        "steps": [],
+        "error": null,
+        "steps_used": 2,
+        "cost_usd": 0.062176
+      },
+      "warnings": [
+        "Stories whose benefit is an assumption, not in the evidence: [2].",
+        "Acceptance criteria the critic found untestable: [7]."
+      ],
+      "status": "accepted",
+      "reject_reason": null,
+      "stale": false,
+      "stale_reason": null
+    },
+    {
+      "id": "FT-4",
+      "title": "Send reminders on time, in the patient's local time",
+      "problem_ids": [
+        "PR-4"
+      ],
+      "folded": [],
+      "user_stories": [
+        {
+          "story": "As a patient relying on appointment reminders, I want each reminder to arrive at its scheduled time, so that I am told before the appointment and not after it.",
+          "evidence_ids": [
+            "M01-T038",
+            "M01-T010",
+            "M07-T005"
+          ],
+          "assumption": null
+        },
+        {
+          "story": "As a patient, I want the reminder to show my appointment's correct time and day in my own time zone, so that I turn up at the right time instead of guessing which of the app and the reminder is right.",
+          "evidence_ids": [
+            "T-009",
+            "T-047",
+            "T-038",
+            "M07-T006"
+          ],
+          "assumption": null
+        },
+        {
+          "story": "As a parent booking a child's vaccination, I want the reminder to arrive before the slot, so that we do not miss it and wait three weeks for the next one.",
+          "evidence_ids": [
+            "M03-T020"
+          ],
+          "assumption": null
+        },
+        {
+          "story": "As front-desk staff, I want patients to receive their reminders before the appointment, so that fewer patients become no-shows, which cost the clinic money.",
+          "evidence_ids": [
+            "M04-T030",
+            "M04-T032"
+          ],
+          "assumption": null
+        },
+        {
+          "story": "As a patient who stopped trusting the app's reminders, I want to be able to rely on them, so that I do not need to keep my own calendar or diary.",
+          "evidence_ids": [
+            "M01-T012",
+            "M02-T020",
+            "M02-T018"
+          ],
+          "assumption": "Assumes reliable reminders would remove the need for a personal calendar or diary; no cited item says patients would stop using them."
+        }
+      ],
+      "acceptance_criteria": [
+        {
+          "given": "A patient has a 10:00 appointment with a reminder scheduled for 08:00, and 500 other reminders are scheduled for the same hour",
+          "when": "the scheduled time of 08:00 arrives",
+          "then": "the patient's reminder is handed to the SMS provider by 08:05"
+        },
+        {
+          "given": "A busy morning with 1,000 reminders scheduled for the same hour",
+          "when": "that hour's reminders are sent",
+          "then": "at least 99% of them are delivered within 15 minutes of their scheduled time"
+        },
+        {
+          "given": "A patient whose appointment is stored as 14:30 local time (UTC stored in the database) and whose profile time zone is Asia/Kolkata",
+          "when": "the reminder text is generated",
+          "then": "the reminder shows 2:30 pm"
+        },
+        {
+          "given": "An appointment on Wednesday 14 May at 10:00 local time",
+          "when": "the reminder is generated",
+          "then": "the reminder shows the weekday Wednesday and the date 14 May"
+        },
+        {
+          "given": "A patient whose appointment is in Asia/Kolkata and whose phone is currently in a time zone 5 hours behind",
+          "when": "the reminder is generated",
+          "then": "the reminder shows the appointment time in the clinic's time zone with its zone label"
+        },
+        {
+          "given": "A reminder that could not be sent before the appointment start time",
+          "when": "the send time passes the appointment start",
+          "then": "no reminder is sent to the patient"
+        },
+        {
+          "given": "A reminder that is still unsent 30 minutes after its scheduled time",
+          "when": "the 30 minute mark passes",
+          "then": "the reminder is listed as delayed on a front-desk staff report"
+        },
+        {
+          "given": "A reminder scheduled for 02:00 local time",
+          "when": "the reminder is due",
+          "then": "it is held until 08:00 local time, unless the appointment starts before 10:00"
+        }
+      ],
+      "edge_cases": [
+        "Patient who travels and whose phone is in a different time zone from the clinic (ticket reports reminders 5 hours off)",
+        "Appointment booked less than an hour before it starts, so the reminder window has already passed",
+        "Appointment on a daylight saving change day, where UTC and local time differ from the usual offset",
+        "Reminder for a 10:00 appointment goes out at 11:40 because of the end of a batch queue, after the start time",
+        "Push notification arrives the next morning while the SMS arrives on time, so the patient gets two conflicting signals",
+        "Reminder text renders the day wrongly when UTC date and local date differ (late evening or early morning appointment)"
+      ],
+      "out_of_scope": [
+        "Changing the SMS provider",
+        "Calendar sync or adding appointments to a patient's own calendar",
+        "Reducing the no-show rate in other ways, such as waitlists or overbooking",
+        "Letting patients choose reminder channels or times",
+        "Automatic rebooking of missed appointments"
+      ],
+      "rice": {
+        "reach": 21,
+        "impact": 2.0,
+        "confidence": 1.0,
+        "effort": null,
+        "notes": [
+          "Reach 21: evidence items the critic vouched for.",
+          "Impact 2.0: severity high.",
+          "Confidence 1.0: critic decision keep (1.0) x 7 source file(s) (1.0)."
+        ]
+      },
+      "problem_review": {
+        "outcome": "verdict",
+        "decision": "keep",
+        "reason": "I read all 21 cited items, and every one is about reminders that arrive late or show the wrong time. They come from several sources: patient interviews (Ananya, Walter, Deepa), front-desk staff (Priya), many separate tickets, the product sync where engineering explained the batch-queue and server time-zone causes (Dev), and the support escalation meeting (Karthik). The harm is real: patients missed appointments, including a vaccination slot, which the clinic loses as no-shows, and some patients now keep their own calendar or diary instead. My search turned up nothing that contradicts this and no further items, and the problem shares no evidence with the other 12, so high severity fits.",
+        "evidence_removed": [],
+        "evidence_added": [],
+        "cost_usd": 0.058796
+      },
+      "review": {
+        "outcome": "review",
+        "summary": "The feature is well backed. Every story's want and reason trace to interviews, tickets or the product sync, though story 5's reason is inferred mainly from Ananya. The main weakness is in the criteria: criterion 3's setup contradicts itself, criterion 5's zone label is undefined, and criterion 8 leaves its exception unexplained.",
+        "story_findings": [
+          {
+            "story": 1,
+            "supported": true,
+            "reason": "Ananya asks for reminders to arrive when they say they will after one arrived 2h late; Maya confirms 10am appointments get reminders at 11:40."
+          },
+          {
+            "story": 2,
+            "supported": true,
+            "reason": "Tickets show wrong time vs the app ('which one is right??'), the wrong day and the wrong zone; Dev explains server-zone formatting as the cause."
+          },
+          {
+            "story": 3,
+            "supported": true,
+            "reason": "Deepa: the vaccination reminder came the evening after, they missed the slot and the next one was three weeks away."
+          },
+          {
+            "story": 4,
+            "supported": true,
+            "reason": "Priya: reminders that never arrive or arrive late become no-shows, which cost the clinic money."
+          },
+          {
+            "story": 5,
+            "supported": true,
+            "reason": "Ananya stopped trusting the reminders and uses her own calendar instead; Walter keeps a diary after late messages. The reason is mostly inferred from Ananya."
+          }
+        ],
+        "criterion_findings": [
+          {
+            "criterion": 1,
+            "testable": true,
+            "reason": "Concrete load, scheduled time and handoff deadline (08:05) are all given."
+          },
+          {
+            "criterion": 2,
+            "testable": true,
+            "reason": "Measurable threshold: 99% delivered within 15 minutes, out of 1,000 reminders."
+          },
+          {
+            "criterion": 3,
+            "testable": false,
+            "reason": "Given contradicts itself: is 14:30 local or UTC? The stored UTC value is unclear, so the expected output can't be checked."
+          },
+          {
+            "criterion": 4,
+            "testable": true,
+            "reason": "Concrete date and observable weekday and date in the text."
+          },
+          {
+            "criterion": 5,
+            "testable": false,
+            "reason": "The format of the zone label (IST, Asia/Kolkata, UTC+5:30) is unspecified. It also conflicts with story 2's 'my own time zone'."
+          },
+          {
+            "criterion": 6,
+            "testable": true,
+            "reason": "Setup is possible and the outcome (no reminder sent) can be observed."
+          },
+          {
+            "criterion": 7,
+            "testable": true,
+            "reason": "30-minute threshold and an observable listing as delayed on the staff report."
+          },
+          {
+            "criterion": 8,
+            "testable": false,
+            "reason": "Two behaviours in one criterion; it doesn't say what happens when the appointment starts before 10:00."
+          }
+        ],
+        "steps": [],
+        "error": null,
+        "steps_used": 2,
+        "cost_usd": 0.069748
+      },
+      "warnings": [
+        "Stories whose benefit is an assumption, not in the evidence: [5].",
+        "Acceptance criteria the critic found untestable: [3, 5, 8]."
+      ],
+      "status": "accepted",
+      "reject_reason": null,
+      "stale": false,
+      "stale_reason": null
+    },
+    {
+      "id": "FT-5",
+      "title": "Waitlist with cancellation alerts for fully booked doctors",
+      "problem_ids": [
+        "PR-5"
+      ],
+      "folded": [],
+      "user_stories": [
+        {
+          "story": "As a patient wanting an earlier slot, I want to join a waitlist for a fully booked doctor for a date window such as the next two weeks, so that I get a cancelled slot instead of being too late after checking the app by hand.",
+          "evidence_ids": [
+            "M01-T028",
+            "M03-T024",
+            "T-011"
+          ],
+          "assumption": null
+        },
+        {
+          "story": "As a patient wanting an earlier slot, I want a push notification the moment a slot opens with my doctor, so that I can stop checking the app every morning or 10 times a day.",
+          "evidence_ids": [
+            "M01-T026",
+            "T-030",
+            "I05"
+          ],
+          "assumption": null
+        },
+        {
+          "story": "As front-desk staff, I want the waitlist for a fully booked doctor to be kept in the system instead of a paper notebook, so that cancellations don't depend on one person phoning the next name.",
+          "evidence_ids": [
+            "M04-T034",
+            "M04-T036",
+            "M07-T019"
+          ],
+          "assumption": null
+        },
+        {
+          "story": "As a patient who is told everything is booked out for the next month, I want to see a waitlist option on a fully booked doctor, so that I have something to do other than ask support for a list.",
+          "evidence_ids": [
+            "T-045",
+            "T-053",
+            "M08-T034"
+          ],
+          "assumption": "Assumes an in-app option cuts the chats to support (about 35 a month); no cited item says patients would stop asking once the option exists."
+        }
+      ],
+      "acceptance_criteria": [
+        {
+          "given": "A signed-in patient views Dr. Rao, who has no free slots in the next 30 days",
+          "when": "The patient taps 'Join waitlist' and selects the date window 'next 14 days'",
+          "then": "The patient's waitlist screen shows an entry for Dr. Rao with status 'Waiting' and the 14-day window."
+        },
+        {
+          "given": "A signed-in patient views a doctor who has at least one free slot in the next 30 days",
+          "when": "The doctor's page loads",
+          "then": "No 'Join waitlist' button is shown."
+        },
+        {
+          "given": "A patient is 'Waiting' for Dr. Rao with a window of the next 14 days, and no one else is on that waitlist",
+          "when": "Another patient cancels a Dr. Rao slot on day 5 of that window",
+          "then": "The waiting patient receives a push notification naming Dr. Rao and the slot time within 2 minutes."
+        },
+        {
+          "given": "Patient A joined Dr. Iyer's waitlist at 09:00 and Patient B at 09:30, both with matching windows",
+          "when": "A slot with Dr. Iyer opens",
+          "then": "Only Patient A is notified first."
+        },
+        {
+          "given": "Patient A was notified of an open slot and has not booked it",
+          "when": "30 minutes pass",
+          "then": "Patient B, the next matching name on the waitlist, receives a push notification for that slot."
+        },
+        {
+          "given": "A patient has received a notification for an open slot",
+          "when": "The patient books that slot within the 30 minutes",
+          "then": "The waitlist entry's status changes to 'Fulfilled' and it no longer receives alerts."
+        },
+        {
+          "given": "A patient has a 'Waiting' entry for Dr. Rao",
+          "when": "The patient taps 'Leave waitlist'",
+          "then": "The entry is removed and no further notifications for Dr. Rao are sent to that patient."
+        },
+        {
+          "given": "Three patients are 'Waiting' for Dr. Iyer",
+          "when": "Front-desk staff open Dr. Iyer's waitlist in the staff view",
+          "then": "The screen lists all 3 patient names in join order with the join date and time of each."
+        }
+      ],
+      "edge_cases": [
+        "A cancelled slot falls outside the date window the patient chose, so no alert should be sent.",
+        "Two patients tap 'book' on the same freed slot within seconds of each other.",
+        "The patient has push notifications turned off on their phone, so the alert is never seen.",
+        "The patient is already on the waitlist for the same doctor and tries to join a second time.",
+        "A patient on the waitlist books a regular slot with the same doctor elsewhere, so the entry is now stale.",
+        "The slot opens only a few minutes before its start time, leaving no time to book it.",
+        "The front desk still phones someone from the old paper notebook, so that person is booked outside the waitlist."
+      ],
+      "out_of_scope": [
+        "Automatically booking a slot for the patient without their confirmation.",
+        "Suggesting other doctors or other specialities when the chosen doctor is full.",
+        "Increasing doctor capacity or opening extra appointment slots.",
+        "Alerts by SMS, WhatsApp or email; push notification only for this version.",
+        "Importing the existing paper notebook entries into the system."
+      ],
+      "rice": {
+        "reach": 15,
+        "impact": 1.0,
+        "confidence": 1.0,
+        "effort": null,
+        "notes": [
+          "Reach 15: evidence items the critic vouched for.",
+          "Impact 1.0: severity medium.",
+          "Confidence 1.0: critic decision keep (1.0) x 7 source file(s) (1.0)."
+        ]
+      },
+      "problem_review": {
+        "outcome": "verdict",
+        "decision": "keep",
+        "reason": "I read all 16 cited items. They show the same need across many sources: patient interviews (Ananya, Deepa), the front-desk interview (Priya, who keeps a paper notebook and phones the next name), four separate tickets, the product-sync meeting, and the support meeting, which counted about 35 chats this month. I left out M04-T033 because it is only the interviewer's question. My search found nothing against the problem and no missed support beyond M07-T020, which is a design note rather than user pain. Medium severity fits, since this is a real inconvenience with a manual workaround but nobody is blocked.",
+        "evidence_removed": [
+          "M04-T033"
+        ],
+        "evidence_added": [],
+        "cost_usd": 0.053824
+      },
+      "review": {
+        "outcome": "review",
+        "summary": "Stories 1–3 are well backed by patient interviews, tickets and the front-desk notebook testimony. Story 4's reason (avoiding support requests) appears in none of the cited items. Several criteria are ambiguous or bundle two behaviours, especially the queue-order one (criterion 4).",
+        "story_findings": [
+          {
+            "story": 1,
+            "supported": true,
+            "reason": "Ananya would sign up for cancellations in the next two weeks; Deepa is usually too late after checking by hand; T-011 asks for a waitlist."
+          },
+          {
+            "story": 2,
+            "supported": true,
+            "reason": "Ananya checks every morning and wants to be told when Dr. Rao opens up; T-030 checks 10 times a day and asks to be notified; I05 proposes a push."
+          },
+          {
+            "story": 3,
+            "supported": true,
+            "reason": "Priya keeps a paper notebook because nothing is in the app and rings the next name herself ('it's me, not the system'); M07 and M08 confirm the notebook."
+          },
+          {
+            "story": 4,
+            "supported": false,
+            "reason": "Tickets ask for a waitlist option when doctors are full, but no item says patients want it so they don't have to ask support. That 'so that' is invented."
+          }
+        ],
+        "criterion_findings": [
+          {
+            "criterion": 1,
+            "testable": true,
+            "reason": "Concrete state and action; the waitlist entry, its status and its window can all be checked."
+          },
+          {
+            "criterion": 2,
+            "testable": true,
+            "reason": "Clear state; whether the button is shown is observable."
+          },
+          {
+            "criterion": 3,
+            "testable": true,
+            "reason": "Concrete setup and trigger; the notification content and a 2-minute limit can be measured."
+          },
+          {
+            "criterion": 4,
+            "testable": false,
+            "reason": "'Only…first' is contradictory. Must say whether B gets nothing at this point, or just a later notification."
+          },
+          {
+            "criterion": 5,
+            "testable": true,
+            "reason": "A defined timeout, with a notification to Patient B that can be observed."
+          },
+          {
+            "criterion": 6,
+            "testable": false,
+            "reason": "Two behaviours (status change and alert suppression); also 'no longer receives alerts' has no time or trigger to check against."
+          },
+          {
+            "criterion": 7,
+            "testable": false,
+            "reason": "Two behaviours (entry removed and notifications stop); 'no further notifications' needs a defined triggering event to check against."
+          },
+          {
+            "criterion": 8,
+            "testable": true,
+            "reason": "Concrete setup; the list, its order and the timestamps can be seen on screen."
+          }
+        ],
+        "steps": [],
+        "error": null,
+        "steps_used": 2,
+        "cost_usd": 0.062524
+      },
+      "warnings": [
+        "Stories whose benefit is an assumption, not in the evidence: [4].",
+        "Stories the critic found unsupported: [4].",
+        "Acceptance criteria the critic found untestable: [4, 6, 7]."
+      ],
+      "status": "accepted",
+      "reject_reason": null,
+      "stale": false,
+      "stale_reason": null
+    },
+    {
+      "id": "FT-8",
+      "title": "Prevent duplicate charges on appointment payments",
+      "problem_ids": [
+        "PR-8"
+      ],
+      "folded": [],
+      "user_stories": [
+        {
+          "story": "As a patient paying for an appointment, I want the Pay button to stop accepting taps once my payment is submitted, so that a stuck spinner doesn't lead me to press Pay again and get billed twice.",
+          "evidence_ids": [
+            "T-022",
+            "T-002"
+          ],
+          "assumption": null
+        },
+        {
+          "story": "As a patient paying for an appointment, I want only one charge to be created for one copay or appointment, so that I don't have to call my bank or support to get the second charge reversed.",
+          "evidence_ids": [
+            "T-022",
+            "T-037",
+            "T-049"
+          ],
+          "assumption": null
+        },
+        {
+          "story": "As a patient who was charged twice for one appointment, I want the duplicate charge to be refunded automatically and to be told it happened, so that I don't have to chase my bank and the merchant while each says to ask the other.",
+          "evidence_ids": [
+            "T-037",
+            "T-049",
+            "T-022"
+          ],
+          "assumption": null
+        },
+        {
+          "story": "As a patient who was charged twice more than once, I want to see what happened to my payment on screen, so that I know whether it went through before I try again.",
+          "evidence_ids": [
+            "T-049",
+            "T-022"
+          ],
+          "assumption": "Assumes a visible payment status would answer the 'why does this keep happening' question; no cited item asks for a status screen directly."
+        }
+      ],
+      "acceptance_criteria": [
+        {
+          "given": "A patient on the payment page for a $30 copay on appointment A-100",
+          "when": "the patient taps Pay twice within 2 seconds",
+          "then": "exactly one charge of $30 is created for A-100"
+        },
+        {
+          "given": "A patient who tapped Pay once and the page has shown a spinner for 10 seconds",
+          "when": "the patient looks at the Pay button",
+          "then": "the Pay button is disabled"
+        },
+        {
+          "given": "A patient whose first payment attempt for appointment A-100 is still pending",
+          "when": "the patient submits a second payment for A-100 from a new page load",
+          "then": "the system rejects the second payment and creates no new charge"
+        },
+        {
+          "given": "A payment request that timed out after 30 seconds with no response from the payment provider",
+          "when": "the patient reopens the payment page for the same appointment",
+          "then": "the page shows the status of the earlier attempt (pending, paid or failed) before offering Pay"
+        },
+        {
+          "given": "Two successful charges exist for the same copay on appointment A-100",
+          "when": "the duplicate is detected",
+          "then": "a refund of the second charge is started within 1 business day without the patient asking"
+        },
+        {
+          "given": "A duplicate charge refund has been started for a patient",
+          "when": "the refund is created",
+          "then": "the patient receives a message within 15 minutes stating the refunded amount and the appointment it relates to"
+        },
+        {
+          "given": "A patient whose bank returns them to the merchant page after authorising a $30 payment",
+          "when": "the patient lands on the page and the payment is already recorded",
+          "then": "the page shows the payment as paid and offers no Pay button"
+        },
+        {
+          "given": "A patient whose first attempt failed with a declined card",
+          "when": "the patient taps Pay again with a different card",
+          "then": "one new charge of $30 is created"
+        }
+      ],
+      "edge_cases": [
+        "Patient taps Pay again after the page hangs on a spinner, but the first charge has already gone through at the provider (T-022).",
+        "Patient's bank sends them back to the merchant page after authorising, and they pay again from the return page (T-037).",
+        "Patient opens the payment page in two browser tabs or on two devices and pays in both.",
+        "First attempt is declined, so a second attempt is legitimate and must not be blocked.",
+        "Same patient has two different appointments with the same copay on the same day; these are separate payments, not duplicates.",
+        "Patient was charged twice before this fix ships and still needs the earlier duplicate refunded (T-049 reports a repeat)."
+      ],
+      "out_of_scope": [
+        "Speeding up refunds after appointment cancellation, which is a different problem.",
+        "Double-booking of appointment slots.",
+        "Changing payment providers or adding payment methods.",
+        "Fixing the root cause of the payment page hanging on a spinner.",
+        "Handling disputes or chargebacks filed with the patient's bank."
+      ],
+      "rice": {
+        "reach": 4,
+        "impact": 2.0,
+        "confidence": 0.6,
+        "effort": null,
+        "notes": [
+          "Reach 4: evidence items the critic vouched for.",
+          "Impact 2.0: severity high.",
+          "Confidence 0.6: critic decision keep (1.0) x 1 source file(s) (0.6)."
+        ]
+      },
+      "problem_review": {
+        "outcome": "verdict",
+        "decision": "keep",
+        "reason": "I read all four cited tickets, and each one is from a different patient reporting a double charge for one copay or appointment. T-022 names the cause: the payment page hung on a spinner and the patient pressed Pay again. T-049 says it has happened twice in two months, and T-037 says the bank sent the patient back to the merchant. My search found no counter-evidence and no other payment tickets that should have been cited. The double-booking items it turned up (M04-T008, M07-T038) belong to the booking problem #3. This shares one item with #9 but is a different fault: #9 is about slow refunds after a cancellation, this is about being charged twice. High severity fits, since patients lose real money and have to chase the refund themselves.",
+        "evidence_removed": [],
+        "evidence_added": [],
+        "cost_usd": 0.045364
+      },
+      "review": {
+        "outcome": "review",
+        "summary": "The core of this feature is well backed: four tickets show patients being charged twice for one copay or appointment, and one ties it directly to a stuck spinner and a second tap. The main weaknesses are that story 4 gives a reason no patient states, and criterion 5 depends on a duplicate \"detection\" event that nobody has defined.",
+        "story_findings": [
+          {
+            "story": 1,
+            "supported": true,
+            "reason": "T-022: spinner stuck, patient pressed Pay again and was billed twice; T-002 confirms a double copay charge."
+          },
+          {
+            "story": 2,
+            "supported": true,
+            "reason": "T-022 asks whether they must call their bank to reverse it; T-037 says the bank sent them to the merchant; T-049 reports repeat double charges."
+          },
+          {
+            "story": 3,
+            "supported": true,
+            "reason": "T-049 and T-037 ask for a refund, T-037 shows the bank sending them back to the merchant, and T-022 asks if a bank call is needed. Only the bank's side of 'each says to ask the other' is shown."
+          },
+          {
+            "story": 4,
+            "supported": false,
+            "reason": "T-049 wants to know why the double charges keep happening, not to see payment status on screen. Nobody says they need to know whether a payment went through before retrying."
+          }
+        ],
+        "criterion_findings": [
+          {
+            "criterion": 1,
+            "testable": true,
+            "reason": "Concrete setup and action, and an exact charge count and amount to check."
+          },
+          {
+            "criterion": 2,
+            "testable": true,
+            "reason": "Spinner time is specific, and whether the Pay button is disabled can be seen."
+          },
+          {
+            "criterion": 3,
+            "testable": true,
+            "reason": "Pending state, a second submission, and no new charge record can all be checked."
+          },
+          {
+            "criterion": 4,
+            "testable": true,
+            "reason": "The timeout state is defined, and the page must show one of three named statuses before offering Pay."
+          },
+          {
+            "criterion": 5,
+            "testable": false,
+            "reason": "'Duplicate is detected' isn't defined: no mechanism or trigger, so a tester can't perform the When or know when the 1-day clock starts."
+          },
+          {
+            "criterion": 6,
+            "testable": true,
+            "reason": "Message timing and content (amount and appointment) are specified and can be checked."
+          },
+          {
+            "criterion": 7,
+            "testable": true,
+            "reason": "Return state is concrete, and the page must show paid with no Pay button."
+          },
+          {
+            "criterion": 8,
+            "testable": true,
+            "reason": "Declined first attempt, then a retry with a new card, and exactly one new $30 charge to check."
+          }
+        ],
+        "steps": [],
+        "error": null,
+        "steps_used": 2,
+        "cost_usd": 0.0603
+      },
+      "warnings": [
+        "Stories whose benefit is an assumption, not in the evidence: [4].",
+        "Stories the critic found unsupported: [4].",
+        "Acceptance criteria the critic found untestable: [5]."
+      ],
+      "status": "accepted",
+      "reject_reason": null,
+      "stale": false,
+      "stale_reason": null
+    },
+    {
+      "id": "FT-13",
+      "title": "Save insurance details and pre-fill billing screen",
+      "problem_ids": [
+        "PR-13"
+      ],
+      "folded": [],
+      "user_stories": [
+        {
+          "story": "As front-desk staff, I want to save a patient's insurance policy number and group once, so that I don't have to retype them at every visit.",
+          "evidence_ids": [
+            "D10-P009"
+          ],
+          "assumption": null
+        },
+        {
+          "story": "As front-desk staff, I want saved insurance details to appear on the billing screen automatically, so that I no longer type the policy number and group by hand.",
+          "evidence_ids": [
+            "D10-P009"
+          ],
+          "assumption": "Assumes pre-filling removes typing errors; the cited SOP step mentions the repeated work but not errors."
+        }
+      ],
+      "acceptance_criteria": [
+        {
+          "given": "A patient with no saved insurance and a front-desk user on the patient record",
+          "when": "the user enters policy number \"ABC123456\" and group \"G-7788\" and taps Save",
+          "then": "the patient record shows policy number \"ABC123456\" and group \"G-7788\" as saved insurance details"
+        },
+        {
+          "given": "A patient whose insurance was saved at a visit on 3 May",
+          "when": "front desk opens the billing screen for a new visit on 10 June",
+          "then": "the policy number field is pre-filled with the saved policy number"
+        },
+        {
+          "given": "A patient whose insurance was saved at a visit on 3 May",
+          "when": "front desk opens the billing screen for a new visit on 10 June",
+          "then": "the group field is pre-filled with the saved group"
+        },
+        {
+          "given": "A patient with saved policy number \"ABC123456\"",
+          "when": "front desk changes it to \"XYZ987654\" and saves",
+          "then": "the next billing screen opened for that patient pre-fills \"XYZ987654\""
+        },
+        {
+          "given": "A patient with no saved insurance",
+          "when": "front desk opens the billing screen",
+          "then": "the policy number and group fields are empty and accept typed input"
+        },
+        {
+          "given": "A front-desk user on the insurance form with the policy number field blank",
+          "when": "the user taps Save",
+          "then": "an error message names the policy number field and no record is saved"
+        },
+        {
+          "given": "A patient with saved insurance and a billing screen pre-filled with it",
+          "when": "front desk overwrites the pre-filled group for this visit and completes billing",
+          "then": "the billing record for that visit stores the overwritten group"
+        }
+      ],
+      "edge_cases": [
+        "Patient changes insurer between visits, so the saved policy number is out of date and the card shows a different one.",
+        "Patient has two insurance policies (primary and secondary) and only one set of fields exists.",
+        "Policy number contains letters, spaces or dashes that the form might reject or strip.",
+        "Two patients on one family policy share the same policy number and group.",
+        "Patient has no card on the day and nothing is saved yet.",
+        "Front desk edits the saved details while another staff member has the billing screen open for the same patient."
+      ],
+      "out_of_scope": [
+        "Scanning the card or reading it with OCR to fill the fields.",
+        "Checking with the insurer that the policy is active or what it covers.",
+        "Patients entering or uploading their own insurance details.",
+        "Storing a photo or image of the card in place of the photocopy.",
+        "Sending insurance details to external systems outside the billing screen."
+      ],
+      "rice": {
+        "reach": 1,
+        "impact": 1.0,
+        "confidence": 0.6,
+        "effort": null,
+        "notes": [
+          "Reach 1: evidence items the critic vouched for.",
+          "Impact 1.0: severity medium.",
+          "Confidence 0.6: critic decision keep (1.0) x 1 source file(s) (0.6)."
+        ]
+      },
+      "problem_review": {
+        "outcome": "verdict",
+        "decision": "keep",
+        "reason": "I read D10-P009, a step in the front-desk SOP. It says staff photocopy the insurance card and retype the policy number and group into the billing screen at every visit, because the app can't save or send insurance details. This is process evidence: a documented workaround, so it counts on its own even without a second source. I searched for other sources and found no corroboration and nothing that contradicts it. The work is repeated at every visit and carries a risk of typing errors, but nothing blocks anyone, so medium severity fits.",
+        "evidence_removed": [],
+        "evidence_added": [],
+        "cost_usd": 0.043176
+      },
+      "review": {
+        "outcome": "review",
+        "summary": "Both stories rest on one front-desk SOP step. It records that the app can't save insurance details, so staff retype the policy number and group into the billing screen at every visit. That's reasonable backing, but it describes a process rather than a user asking for the feature, and the only criteria problem is that criterion 5 combines two behaviours.",
+        "story_findings": [
+          {
+            "story": 1,
+            "supported": true,
+            "reason": "D10-P009 (front-desk SOP): the app can't save insurance details, so the policy number and group are retyped at every visit. Same persona, want and benefit, though it's a process step, not a stated user want."
+          },
+          {
+            "story": 2,
+            "supported": true,
+            "reason": "D10-P009 says staff type the policy number and group into the billing screen by hand at every visit, so pre-filling that screen removes the typing it describes."
+          }
+        ],
+        "criterion_findings": [
+          {
+            "criterion": 1,
+            "testable": true,
+            "reason": "Concrete values, one Save action, and the saved values can be seen on the patient record."
+          },
+          {
+            "criterion": 2,
+            "testable": true,
+            "reason": "Clear setup, one action, and the pre-filled policy number field can be checked."
+          },
+          {
+            "criterion": 3,
+            "testable": true,
+            "reason": "Clear setup, one action, and the pre-filled group field can be checked."
+          },
+          {
+            "criterion": 4,
+            "testable": true,
+            "reason": "Concrete old and new values, and the pre-filled value on the next billing screen can be checked."
+          },
+          {
+            "criterion": 5,
+            "testable": false,
+            "reason": "Two behaviours in one: fields start empty, and fields accept typed input. Split into separate criteria."
+          },
+          {
+            "criterion": 6,
+            "testable": true,
+            "reason": "One Save action with a blank field; the error naming the field and no saved record are both observable outcomes of one rejection."
+          },
+          {
+            "criterion": 7,
+            "testable": true,
+            "reason": "The overwritten group stored on that visit's billing record can be checked."
+          }
+        ],
+        "steps": [],
+        "error": null,
+        "steps_used": 2,
+        "cost_usd": 0.05382
+      },
+      "warnings": [
+        "Stories whose benefit is an assumption, not in the evidence: [2].",
+        "Acceptance criteria the critic found untestable: [5]."
+      ],
+      "status": "accepted",
+      "reject_reason": null,
+      "stale": false,
+      "stale_reason": null
+    }
+  ]
+}

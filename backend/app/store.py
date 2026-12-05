@@ -375,9 +375,10 @@ class ProblemStore:
         return StoredProblem(id=row.id, problem=Problem.model_validate(row.data),
                              stale=bool(row.stale), stale_reason=row.stale_reason)
 
-    def get(self, project_id: str) -> list[StoredProblem]:
+    def get(self, project_id: str, version: int | None = None) -> list[StoredProblem]:
+        """The newest list's problems, or the list numbered `version` (a feature from an older run needs its own)."""
         with self.db.begin() as s:
-            version = _latest_list(s, project_id)
+            version = _latest_list(s, project_id) if version is None else version
             rows = s.scalars(select(ProblemRow).where(
                 ProblemRow.project_id == project_id, ProblemRow.list_version == version
             ).order_by(ProblemRow.position))

@@ -80,6 +80,14 @@ class Settings:
     # The most problems one define call accepts. Each costs a few cents on Opus and Sonnet.
     define_max_problems: int = int(os.getenv("SPECWRIGHT_DEFINE_MAX_PROBLEMS", "20"))
 
+    # The PRD stage (Session 21, ADR 0027). Sonnet writes it, the citation checker (Opus, same loop
+    # settings and cost cap as the critics above) reads every cited sentence against its evidence.
+    # Prompts are named prd_vN.md and citation_checker_vN.md in app/prompts/.
+    prd_prompt: str = os.getenv("SPECWRIGHT_PRD_PROMPT", "prd_v1")
+    citation_checker_prompt: str = os.getenv("SPECWRIGHT_CITATION_CHECKER_PROMPT", "citation_checker_v1")
+    # Sentences one checker run reads. Smaller batches mean more parallel runs and more repeated reading.
+    citation_batch_size: int = int(os.getenv("SPECWRIGHT_CITATION_BATCH_SIZE", "8"))
+
 
 # USD per million tokens, (input, output). Prices live here so cost tracking in
 # llm.py and the evals read one table. Update it when Anthropic changes prices.

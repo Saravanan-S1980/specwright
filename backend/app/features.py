@@ -84,6 +84,12 @@ def feature_id_for(problem_id: str, list_version: int) -> str:
     return f"FT-{n}" if list_version <= 1 else f"FT-{n}-r{list_version}"
 
 
+def list_version_of(feature_id: str) -> int:
+    """The problem list a feature came from: 2 for FT-3-r2, 1 for FT-3. The inverse of feature_id_for."""
+    match = re.fullmatch(r"FT-\d+-r(\d+)", feature_id)
+    return int(match.group(1)) if match else 1
+
+
 def _to_feature(row: FeatureRow) -> Feature:
     # The review columns are the truth. The same fields inside `data` are only a copy from the last save.
     return Feature.model_validate({**row.data, "status": row.status, "reject_reason": row.reject_reason,
