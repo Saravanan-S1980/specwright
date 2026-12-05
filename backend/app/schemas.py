@@ -7,7 +7,7 @@ evidence_id exists, and so on.
 
 from enum import Enum
 
-from pydantic import BaseModel, Field, computed_field
+from pydantic import BaseModel, Field, computed_field, model_validator
 
 
 class SourceType(str, Enum):
@@ -131,14 +131,35 @@ class AcceptanceCriterion(BaseModel):
     then: str = Field(description="What an observer can see or measure afterwards, with numbers where they matter")
 
 
+class RespectedDecision(BaseModel):
+    """One past decision (decisions.py) the writer says it kept to, and how."""
+
+    decision_id: str = Field(description="The D-n ID from <past_decisions>")
+    how: str = Field(min_length=1, description="One line: what the writer did or avoided because of it")
+
+
 class FeatureDraft(BaseModel):
     """What Claude writes for one problem. Code adds the ID, the RICE score and the review."""
 
     title: str = Field(description="Short feature name, under 10 words, naming the capability and not the pain")
-    user_stories: list[UserStory] = Field(min_length=1)
-    acceptance_criteria: list[AcceptanceCriterion] = Field(min_length=1)
+    # At least one of each, unless `repeats_rejected` is set (checked below): then nothing here is saved.
+    user_stories: list[UserStory]
+    acceptance_criteria: list[AcceptanceCriterion]
     edge_cases: list[str] = Field(description="Situations that could break the feature, one line each")
     out_of_scope: list[str] = Field(description="Things this feature deliberately does not do, one line each")
+    # Session 22, define_v3: the project's memory. Both stay empty when the brief has no <past_decisions>.
+    respected_decisions: list[RespectedDecision] = Field(
+        default_factory=list, description="Past decisions you kept to, by the D-n ID in <past_decisions>")
+    repeats_rejected: str | None = Field(
+        default=None, description="The D-n ID of a rejected feature this problem would only bring back. The rest is then ignored")
+
+    @model_validator(mode="after")
+    def _a_real_feature_needs_stories_and_criteria(self) -> "FeatureDraft":
+        # The schema sent to the model can't say "at least one unless...", so the rule lives here. A writer that says
+        # "this repeats a rejected feature" shouldn't be sent back to write stories it was told to skip (found in the live check).
+        if not self.repeats_rejected and not (self.user_stories and self.acceptance_criteria):
+            raise ValueError("A feature needs at least one user story and one acceptance criterion")
+        return self
 
 
 class FeatureStatus(str, Enum):
