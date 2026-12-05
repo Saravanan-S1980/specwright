@@ -22,6 +22,11 @@ Four things in the brief needed a reading. "Every number appears in the cited ev
 
 **Evals use a fixed set of accepted features.** Five features from one saved define run, frozen in `evals/datasets/prd_v1`. A change in the define stage can't move the PRD numbers. The judge (Opus, `prd_judge_v1`) rates the nine written sections 0 to 2 and doesn't rate scope or the appendix, which code copies.
 
+## Standard for a supported fact (owner's decision, 2026-12-05)
+After auditing 12 judgments, the owner decided that **every clause of a fact sentence must be in its cited evidence**. A sentence whose gist is in the items but that adds a clause they don't say (a cause, a reason, a qualifier, a category such as "copay" or "asking for a list") is unsupported. This is the standard the citation checker prompt and `prd_judge_v1` already apply, and the owner chose it over the looser "gist" reading they had used while marking the audit. The prompts and rubric stay as they are.
+
+For future audits, the owner reviews only the rows the checker or the judge flagged, with the flag's reason, and decides whether each flag is right. Rows nobody flagged aren't shown.
+
 ## Alternatives considered
 - **Let the model write scope.** One schema, fewer parts. It would need a check that the model didn't paraphrase, and the only fix when it did would be to throw the PRD away. Copying in code costs nothing.
 - **A fourth status for "target".** A `target` list next to the facts. Harder for the model to follow than one `kind` on each sentence.
