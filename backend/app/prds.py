@@ -211,7 +211,7 @@ def write_and_save(
     accepted = features.require_accepted(project_id)  # the approval gate (ADR 0026)
     evidence_by_id = {e.id: e for e in evidence}
     by_feature = problems_for(problems, project_id, accepted)
-    allowed = allowed_evidence_ids(accepted, by_feature)
+    allowed = allowed_evidence_ids(accepted, by_feature, evidence_by_id)  # plus the question before each answer (ADR 0030)
     past = DecisionLog(features.db).past(project_id)  # what the PM already decided (ADR 0029)
     prd = write_prd(accepted, by_feature, evidence_by_id, decisions=past)
     budget = CostBudget(settings.critic_max_cost_usd)  # one cap for the first read and every re-check

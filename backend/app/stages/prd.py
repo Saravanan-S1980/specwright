@@ -30,6 +30,7 @@ from pydantic import BaseModel, Field
 
 from app.config import settings
 from app.decisions import PastDecisions
+from app.ingest.transcript import question_before
 from app.llm import call_structured
 from app.schemas import AcceptanceCriterion, Evidence, RespectedDecision, UserStory
 from app.stages.define import Feature, format_items
@@ -129,9 +130,11 @@ class OpenQuestion(Sentence):
 
     writer: the model asked it (an evidence gap). assumption: code copied it from a story's label.
     choice: code copied an uncited choice sentence from another section, so a PM confirms it (`source_ref` says where from).
+    removed: a claim the fix loop took out of a sentence because no cited item says it (`source_ref` is the sentence it left),
+    kept here so no claim is lost (ADR 0030). It is listed with the choices, since a PM has to confirm it too.
     """
 
-    origin: Literal["writer", "assumption", "choice"] = "writer"
+    origin: Literal["writer", "assumption", "choice", "removed"] = "writer"
     feature_id: str | None = None
     source_ref: str | None = None
 
@@ -183,6 +186,7 @@ class AppliedCorrection(BaseModel):
     flag_reason: str = ""  # the checker's reason for flagging it, kept so a PM can judge the flag and the fix together
     after: str | None = None  # the new sentence, or the question it became. None if not applied
     note: str = ""  # why a correction was refused, or what code did ("moved to open questions")
+    moved_to_confirm: list[str] = Field(default_factory=list)  # claims taken out of the sentence, now under "Choices to confirm"
 
 
 class FixRound(BaseModel):
@@ -255,14 +259,28 @@ def _feature_for_brief(f: Feature) -> dict:
     }
 
 
-def allowed_evidence_ids(features: list[Feature], problems: dict[str, list[StoredProblem]]) -> list[str]:
-    """The evidence the writer may cite: what the accepted features' stories cite, and what their problems cite."""
+def allowed_evidence_ids(
+    features: list[Feature], problems: dict[str, list[StoredProblem]], evidence_by_id: dict[str, Evidence] | None = None,
+) -> list[str]:
+    """The evidence the writer may cite: what the accepted features' stories cite, and what their problems cite.
+
+    With `evidence_by_id`, an answer in a transcript brings the question before it (ADR 0030), listed just ahead of
+    the answer. The writer, the checker and the fix loop all work from this one list, so they agree on what may be cited.
+    """
     ids: list[str] = []
     for f in features:
         ids += [i for s in f.user_stories for i in s.evidence_ids]
         for p in problems.get(f.id, []):
             ids += p.problem.evidence_ids
-    return list(dict.fromkeys(ids))
+    ids = list(dict.fromkeys(ids))
+    if evidence_by_id is None:
+        return ids
+    with_questions: list[str] = []
+    for i in ids:
+        q = question_before(evidence_by_id[i], evidence_by_id) if i in evidence_by_id else None
+        with_questions += [q.id] if q else []
+        with_questions.append(i)
+    return list(dict.fromkeys(with_questions))
 
 
 def build_brief(features: list[Feature], problems: dict[str, list[StoredProblem]], items: list[Evidence],
@@ -280,7 +298,7 @@ def build_brief(features: list[Feature], problems: dict[str, list[StoredProblem]
                          f"{escape(body, quote=False)}\n</problem>")
     if decisions:
         parts.append(decisions.block())
-    parts.append("The evidence you may cite:\n\n" + format_items(items))
+    parts.append("The evidence you may cite:\n\n" + format_items(items, mark_answers=True))
     return "\n\n".join(parts)
 
 
@@ -358,7 +376,7 @@ def write_prd(
     """
     prompt_version = prompt_version or settings.prd_prompt
     model = model or settings.model_main
-    allowed = allowed_evidence_ids(features, problems)
+    allowed = allowed_evidence_ids(features, problems, evidence_by_id)
     items = [evidence_by_id[i] for i in allowed if i in evidence_by_id]
     draft = call_structured(model=model, system=load_prompt(prompt_version),
                             user=build_brief(features, problems, items, decisions), output_model=PrdDraft)
@@ -553,15 +571,16 @@ def render_markdown(prd: Prd, title: str = "Product requirements document") -> s
     section("risks")
     bullets(prd.risks)
     section("open_questions")
-    gaps = [q for q in prd.open_questions if q.origin != "choice"]
-    choices = [q for q in prd.open_questions if q.origin == "choice"]
+    gaps = [q for q in prd.open_questions if q.origin not in ("choice", "removed")]
+    choices = [q for q in prd.open_questions if q.origin in ("choice", "removed")]
     if choices:  # two groups, so a gap in the evidence isn't mixed up with a decision waiting for a yes
         out.extend(["### Evidence gaps", ""])
     out.extend([f"- {_line(q)}" + (" *(assumption in an approved story)*" if q.origin == "assumption" else "")
                 for q in gaps] + [""])
     if choices:
         out.extend(["### Choices to confirm", "", "Nothing in the evidence backs these. Each was written by the model as a decision for the team.", ""])
-        out.extend([f"- {q.text.strip()} *({q.source_ref})*" for q in choices] + [""])
+        out.extend([f"- {q.text.strip()} *({q.source_ref})*" if q.origin == "choice" else
+                    f"- {q.text.strip()} *(taken out of {q.source_ref}: no cited item says it)*" for q in choices] + [""])
     if prd.respected_decisions:  # not one of the eleven sections: it only appears when the project has a memory
         out.extend(["## Past decisions kept", ""])
         out.extend([f"- **{d.decision_id}:** {d.how.strip()}" for d in prd.respected_decisions] + [""])

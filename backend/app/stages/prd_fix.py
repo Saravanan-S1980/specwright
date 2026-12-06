@@ -6,8 +6,10 @@
 
 The checker reports and never edits (ADR 0024). The writer is the one who changes a sentence, and
 code decides what a change may be. The writer can:
-- correct a flagged sentence: drop the clause the items don't say, or cite an item that does,
+- correct a flagged sentence: cite an item that says the clause (the question before an answer counts), or take
+  the clause out and send it along as `moved_to_confirm`, which code lists under "Choices to confirm" (ADR 0030),
 - turn it into an open question, which takes it out of its section.
+No claim is deleted: it stays in the sentence, moves to the choices, or the whole sentence becomes a question.
 It can't touch a sentence nobody flagged, can't cite an ID it wasn't shown, and can't turn a fact
 into a choice (a choice with no citation is never read by the checker, so that would be a way to
 make a flag disappear). A correction code refuses leaves the sentence flagged, with the reason.
@@ -56,10 +58,20 @@ class Correction(BaseModel):
     text: str = Field(min_length=1, description="The corrected sentence, or the question it becomes")
     evidence_ids: list[str] = Field(
         default_factory=list, description="IDs of the items that show the corrected sentence. Empty for an open question")
+    moved_to_confirm: list[str] = Field(
+        default_factory=list,
+        description="One plain sentence for each claim taken out of the original. Empty only if nothing was taken out")
 
 
 class CorrectionSet(BaseModel):
     corrections: list[Correction]
+
+
+SHORTER_BY = 0.8  # a rewrite with under 80% of the original's words is "shorter": see apply_corrections
+
+
+def _words(text: str) -> int:
+    return len(text.split())
 
 
 def build_brief(flagged: list[CheckedSentence], items: list[Evidence]) -> str:
@@ -67,7 +79,7 @@ def build_brief(flagged: list[CheckedSentence], items: list[Evidence]) -> str:
     shown = [{"ref": f.ref, "kind": f.kind, "text": f.text, "cites": f.evidence_ids, "checker_reason": f.reason}
              for f in flagged]
     body = escape(json.dumps(shown, indent=1, ensure_ascii=False), quote=False)
-    return f"<flagged>\n{body}\n</flagged>\n\nThe evidence you may cite:\n\n{format_items(items)}"
+    return f"<flagged>\n{body}\n</flagged>\n\nThe evidence you may cite:\n\n{format_items(items, mark_answers=True)}"
 
 
 # ---- changing the PRD, in code ----------------------------------------------
@@ -124,7 +136,9 @@ def apply_corrections(
 
     A correction is refused, and its sentence stays flagged, if it names a sentence that wasn't flagged,
     cites an ID the writer wasn't shown, leaves a fact with no citation, repeats the original text,
-    or asks to remove a sentence that has to stay. A flagged sentence the writer didn't answer is listed as refused too.
+    asks to remove a sentence that has to stay, or comes back clearly shorter (under 80% of the words)
+    without saying what it took out in `moved_to_confirm`. That last rule is a size test, not a reading of
+    meaning: code can't tell a dropped claim from a tighter phrasing, so it asks the writer to say. A flagged sentence the writer didn't answer is listed as refused too.
     """
     by_ref = {f.ref: f for f in flagged}
     current = {r.ref: r.sentence for r in iter_sentences(prd)}
@@ -136,6 +150,7 @@ def apply_corrections(
     results: list[AppliedCorrection] = []
     to_remove: list[str] = []
     new_questions: list[OpenQuestion] = []
+    new_removed: list[OpenQuestion] = []  # claims a correction took out of a sentence (origin "removed")
 
     for f in flagged:
         c = answered.get(f.ref)
@@ -144,6 +159,7 @@ def apply_corrections(
                                              note="The writer sent no correction for this sentence."))
             continue
         text, ids = c.text.strip(), list(dict.fromkeys(c.evidence_ids))
+        moved = [m.strip() for m in c.moved_to_confirm if m.strip()]
         action = c.action
         if action == "open_question" and f.ref.startswith("open_questions."):
             action = "corrected"  # already a question: it is fixed where it stands
@@ -170,10 +186,15 @@ def apply_corrections(
             refuse("A fact has to cite at least one item.")
         elif text == f.text.strip() and ids == list(dict.fromkeys(f.evidence_ids)):
             refuse("The sentence and its citations are unchanged.")
+        elif not moved and _words(text) < SHORTER_BY * _words(f.text):
+            refuse("The sentence got shorter and nothing was listed in moved_to_confirm. Say what you took out, or keep it.")
         else:
             # The kind stays what it was: a fact can't be relabelled a choice to get past the checker.
             replace_sentence(prd, f.ref, Sentence(text=text, kind=current[f.ref].kind, evidence_ids=ids))
-            results.append(AppliedCorrection(ref=f.ref, action="corrected", applied=True, before=f.text, flag_reason=f.reason, after=text))
+            new_removed += [OpenQuestion(text=m, kind="choice", evidence_ids=[], origin="removed", source_ref=f.ref) for m in moved]
+            results.append(AppliedCorrection(ref=f.ref, action="corrected", applied=True, before=f.text, flag_reason=f.reason, after=text,
+                                             moved_to_confirm=moved,
+                                             note=f"{len(moved)} claim(s) moved to Choices to confirm." if moved else ""))
 
     # Remove last and from the back, so an earlier removal doesn't move the sentence a later one points at.
     for ref in sorted(to_remove, key=lambda r: (_parts(r)[0], _parts(r)[1]), reverse=True):
@@ -181,6 +202,7 @@ def apply_corrections(
     if new_questions:
         last_writer = max((n for n, q in enumerate(prd.open_questions) if q.origin == "writer"), default=-1)
         prd.open_questions[last_writer + 1:last_writer + 1] = new_questions  # after the writer's own, before the code-added ones
+    prd.open_questions += new_removed  # "removed" claims show with the choices, and refresh_choice_questions leaves them alone
     refresh_choice_questions(prd)  # a changed or removed sentence changes what "Choices to confirm" holds
     return results
 

@@ -139,7 +139,8 @@ def test_a_resolved_flag_does_not_block(project, models):
     models["draft"] = flagged_draft()
     models["checker"].supported = lambda n: n != 3
     models["fix"] = lambda user: CorrectionSet(corrections=[
-        Correction(ref="problem_statement.2", action="corrected", text="Reminders arrive late again.", evidence_ids=["T-2"])])
+        Correction(ref="problem_statement.2", action="corrected", text="Reminders arrive late again.", evidence_ids=["T-2"],
+                       moved_to_confirm=["The claim had no source."])])
     body = write()
     assert [r["supported_after"] - r["supported_before"] for r in body["citations"]["rounds"]] == [1]
     assert body["history"][0]["supported_by_round"] == [5, 6] and body["history"][0]["fix_rounds"] == 1

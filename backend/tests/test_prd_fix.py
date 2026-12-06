@@ -61,8 +61,9 @@ def writer(monkeypatch, *answers):
     return calls
 
 
-def fix(ref, text, *ids, action="corrected"):
-    return Correction(ref=ref, action=action, text=text, evidence_ids=list(ids))
+def fix(ref, text, *ids, action="corrected", moved=("Reminders cost a copay.",)):
+    """A correction. By default it says what it took out, as the v3 fixer must; pass moved=() to take nothing out."""
+    return Correction(ref=ref, action=action, text=text, evidence_ids=list(ids), moved_to_confirm=list(moved))
 
 
 def flagged_prd(**overrides):
@@ -338,16 +339,25 @@ def test_the_brief_has_the_reason_the_cited_ids_and_the_evidence_escaped(checker
 
 
 def test_the_fix_prompt_is_a_shipped_file_only():
-    assert prd_fix.available_prompts() == ["prd_fix_v1", "prd_fix_v2"]
+    assert prd_fix.available_prompts() == ["prd_fix_v1", "prd_fix_v2", "prd_fix_v3"]
     with pytest.raises(ValueError):
         prd_fix.load_prompt("../../etc/passwd")
     assert "Every clause of a fact" in prd_fix.load_prompt()
 
 
 def test_the_default_fixer_must_read_as_naturally_as_the_original_and_v1_is_untouched():
-    assert prd_fix.settings.prd_fix_prompt == "prd_fix_v2"
     assert "as naturally as the sentence it replaces" in prd_fix.load_prompt("prd_fix_v2")
+    assert "as naturally as the sentence it replaces" in prd_fix.load_prompt("prd_fix_v3")  # v3 keeps the rule
     assert "naturally" not in prd_fix.load_prompt("prd_fix_v1")
+
+
+def test_the_default_fixer_never_drops_a_claim_and_reads_the_question_before_an_answer():
+    assert prd_fix.settings.prd_fix_prompt == "prd_fix_v3"
+    v3, v2 = prd_fix.load_prompt("prd_fix_v3"), prd_fix.load_prompt("prd_fix_v2")
+    assert "## Never drop a claim" in v3 and "moved_to_confirm" in v3 and "Choices to confirm" in v3
+    assert "## Questions before answers" in v3 and "cite both IDs" in v3
+    assert "moved_to_confirm" not in v2 and "Questions before answers" not in v2  # v2 is untouched
+    assert "M08" not in v3 and "waitlist" not in v3.lower()  # no example taken from the eval's own evidence
 
 
 def test_iter_sentences_still_finds_every_sentence_after_a_removal(checker, monkeypatch):
@@ -355,3 +365,58 @@ def test_iter_sentences_still_finds_every_sentence_after_a_removal(checker, monk
     writer(monkeypatch, CorrectionSet(corrections=[fix("problem_statement.1", "Is there a copay?", action="open_question")]))
     saved, report = run(prd)
     assert {f.ref for f in report.findings} <= {r.ref for r in iter_sentences(saved)}
+
+
+# ---- never drop a claim (ADR 0030) -----------------------------------------------------------------
+
+def test_a_claim_the_fixer_takes_out_is_listed_under_choices_to_confirm(checker, monkeypatch):
+    writer(monkeypatch, CorrectionSet(corrections=[
+        fix("problem_statement.2", "Reminders arrive late again.", "T-2", moved=("Reminders cost a copay.",))]))
+    saved, report = run(flagged_prd())
+
+    (moved,) = [q for q in saved.open_questions if q.origin == "removed"]
+    assert (moved.text, moved.source_ref, moved.kind, moved.evidence_ids) == ("Reminders cost a copay.", "problem_statement.2", "choice", [])
+    (applied,) = report.rounds[0].corrections
+    assert applied.applied and applied.moved_to_confirm == ["Reminders cost a copay."] and "1 claim" in applied.note
+    md = render_markdown(saved)
+    assert md.index("### Choices to confirm") < md.index("Reminders cost a copay. *(taken out of problem_statement.2")
+    assert "no cited item says it" in md
+    # The copy survives the rebuild after every round, and it adds no failing code check.
+    refresh_choice_questions(saved)
+    assert [q.text for q in saved.open_questions if q.origin == "removed"] == ["Reminders cost a copay."]
+    assert all(c.passed for c in run_code_checks(saved, [make_feature()], {}, EVIDENCE, allowed=ALLOWED) if c.name == "choices_listed")
+
+
+def test_the_checker_never_reads_a_moved_claim_it_cites_nothing(checker, monkeypatch):
+    writer(monkeypatch, CorrectionSet(corrections=[
+        fix("problem_statement.2", "Reminders arrive late again.", "T-2", moved=("Reminders cost a copay.",))]))
+    run(flagged_prd())
+    assert [s["text"] for b in checker.briefs[1:] for s in b] == ["Reminders arrive late again."]  # only the rewrite is read again
+
+
+def test_a_shorter_rewrite_that_says_nothing_about_what_it_dropped_is_refused_and_stays_flagged(checker, monkeypatch):
+    writer(monkeypatch, CorrectionSet(corrections=[fix("problem_statement.2", "Reminders arrive late again.", "T-2", moved=())]))
+    saved, report = run(flagged_prd())
+    (applied,) = report.rounds[0].corrections
+    assert not applied.applied and "moved_to_confirm" in applied.note
+    assert [s.text for s in saved.problem_statement][1] == "Reminders arrive late and cost a copay."  # untouched
+    assert not [q for q in saved.open_questions if q.origin == "removed"]
+    assert [f.ref for f in report.unsupported] == ["problem_statement.2"]
+
+
+def test_a_rewrite_that_loses_nothing_needs_no_list(checker, monkeypatch):
+    # Same length: reworded, with a new citation. Nothing was taken out, so nothing has to be listed.
+    writer(monkeypatch, CorrectionSet(corrections=[fix("problem_statement.2", "Reminders arrive late once more this month.", "T-1", "T-2", moved=())]))
+    saved, report = run(flagged_prd())
+    assert report.rounds[0].corrections[0].applied and not [q for q in saved.open_questions if q.origin == "removed"]
+
+
+def test_blank_moved_claims_are_ignored_and_the_shortening_rule_still_applies(checker, monkeypatch):
+    writer(monkeypatch, CorrectionSet(corrections=[fix("problem_statement.2", "Reminders arrive late again.", "T-2", moved=("  ", ""))]))
+    _, report = run(flagged_prd())
+    assert not report.rounds[0].corrections[0].applied
+
+
+def test_older_fixer_answers_without_the_field_still_parse():
+    c = Correction.model_validate({"ref": "summary.1", "action": "corrected", "text": "x", "evidence_ids": ["T-1"]})
+    assert c.moved_to_confirm == []

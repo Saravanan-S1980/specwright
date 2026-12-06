@@ -28,6 +28,7 @@ from pydantic import BaseModel, Field, ValidationError, computed_field
 
 from app.agents.critic import CostBudget, GetEvidenceInput, MAX_GET_IDS, Step, ToolCall, run_get_evidence
 from app.config import settings
+from app.ingest.transcript import question_before
 from app.llm import call_with_tools, tool_schema, write_trace
 from app.schemas import Evidence
 from app.stages.prd import FixRound, Prd, Ref, iter_sentences
@@ -181,6 +182,29 @@ def check_findings(args: CheckInput, batch: list[Ref], seen: set[str]) -> list[S
     return sorted(args.findings, key=lambda f: f.sentence)
 
 
+def read_evidence(args: GetEvidenceInput, evidence_by_id: dict[str, Evidence], seen: set[str]) -> str:
+    """`get_evidence`, plus the question before each answer (ADR 0030).
+
+    "About 35 chats this month." is only about a waitlist next to the question before it. So an item that
+    answers a question comes back followed by a `<question_before>` block. The checker may treat both as
+    read, and a sentence that cites both is judged on both together.
+    """
+    text = run_get_evidence(args, evidence_by_id, seen)
+    asked = set(args.ids)
+    extra = []
+    for item_id in dict.fromkeys(args.ids):
+        item = evidence_by_id.get(item_id)
+        q = question_before(item, evidence_by_id) if item else None
+        if q is None or q.id in asked:
+            continue
+        who = q.metadata.get("speaker")
+        attrs = f'id="{escape(q.id, quote=True)}" answered_by="{escape(item_id, quote=True)}"' + (f' speaker="{escape(who, quote=True)}"' if who else "")
+        extra.append(f"<question_before {attrs}>\n{escape(q.text)}\n</question_before>")
+        seen.add(q.id)
+        asked.add(q.id)
+    return text + ("\n\n" + "\n\n".join(extra) if extra else "")
+
+
 def _run_tool(call: Any, evidence_by_id: dict[str, Evidence], batch: list[Ref], seen: set[str],
               allowed: set[str]) -> tuple[str, bool, list[SentenceFinding] | None]:
     """Run one tool call. Returns (text for Claude, is_error, the findings if this call ended the check)."""
@@ -193,7 +217,7 @@ def _run_tool(call: Any, evidence_by_id: dict[str, Evidence], batch: list[Ref], 
         problems = "; ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in exc.errors())
         return f"Invalid input for {name}: {problems}", True, None
     if isinstance(args, GetEvidenceInput):
-        return run_get_evidence(args, evidence_by_id, seen), False, None
+        return read_evidence(args, evidence_by_id, seen), False, None
     result = check_findings(args, batch, seen)
     if isinstance(result, str):
         return result, True, None

@@ -132,7 +132,8 @@ def test_before_and_after_are_pooled_and_the_report_names_the_sections_the_loop_
     result = {"dataset": "d", "prompt": "p", "writer_model": "w", "judge_model": "j", "timestamp": "t", "features": ["FT-1"],
               "summary": s, "runs": runs}
     report = ev.render(result)
-    assert "Judge, before the loop" in report and "Judge labels the loop changed: goals 2 -> 1." in report
+    assert "Judge, before the loop" in report and "Judge labels that moved between before and after: goals 2 -> 1." in report
+    assert "Don't use the judge's section labels to decide anything" in report
     assert "risks 0 -> 2" in report
 
 

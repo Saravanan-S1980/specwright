@@ -86,9 +86,9 @@ class Settings:
     # Prompts are named prd_vN.md and citation_checker_vN.md in app/prompts/.
     prd_prompt: str = os.getenv("SPECWRIGHT_PRD_PROMPT", "prd_v2")  # v2 = v1 + the past-decisions section (Session 22)
     # The fix loop (Session 22, ADR 0028): flagged sentences go back to the writer, at most this many rounds.
-    prd_fix_prompt: str = os.getenv("SPECWRIGHT_PRD_FIX_PROMPT", "prd_fix_v2")
+    prd_fix_prompt: str = os.getenv("SPECWRIGHT_PRD_FIX_PROMPT", "prd_fix_v3")
     prd_fix_rounds: int = int(os.getenv("SPECWRIGHT_PRD_FIX_ROUNDS", "2"))
-    citation_checker_prompt: str = os.getenv("SPECWRIGHT_CITATION_CHECKER_PROMPT", "citation_checker_v1")
+    citation_checker_prompt: str = os.getenv("SPECWRIGHT_CITATION_CHECKER_PROMPT", "citation_checker_v2")
     # Sentences one checker run reads. Smaller batches mean more parallel runs and more repeated reading.
     citation_batch_size: int = int(os.getenv("SPECWRIGHT_CITATION_BATCH_SIZE", "8"))
 

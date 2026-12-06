@@ -29,6 +29,7 @@ from app.agents import critic
 from app.agents.critic import Critique, CostBudget, Decision, Searcher
 from app.agents.feature_critic import FeatureReview, review_feature
 from app.config import settings
+from app.ingest.transcript import question_before
 from app.llm import StructuredOutputError, call_structured
 from app.schemas import (
     AcceptanceCriterion, Evidence, FeatureDraft, FeatureStatus, Problem, RespectedDecision, Rice, Severity, UserStory,
@@ -187,13 +188,17 @@ def clean_stories(stories: list[UserStory], allowed: set[str]) -> tuple[list[Use
     return kept, removed
 
 
-def format_items(items: list[Evidence]) -> str:
+def format_items(items: list[Evidence], *, mark_answers: bool = False) -> str:
     """Evidence as tagged blocks for the writer.
+
+    With `mark_answers`, an answer whose question is also in `items` carries `answers="M08-T033"`, so the writer
+    can see which turn it replies to (ADR 0030). Off for define, whose briefs stay as they were.
 
     Like synthesize's `format_evidence`, plus the speaker: a story's persona has to be
     named in the evidence, and in an interview the speaker is who is talking.
     """
     blocks = []
+    by_id = {i.id: i for i in items}
     for item in items:
         text = escape(item.text)
         if item.title:
@@ -203,6 +208,9 @@ def format_items(items: list[Evidence]) -> str:
             value = item.metadata.get(key)
             if value:
                 attrs += f' {key}="{escape(value, quote=True)}"'
+        question = question_before(item, by_id) if mark_answers else None
+        if question:
+            attrs += f' answers="{escape(question.id, quote=True)}"'
         blocks.append(f"<evidence {attrs}>\n{text}\n</evidence>")
     return "\n\n".join(blocks)
 

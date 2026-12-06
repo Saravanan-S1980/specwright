@@ -102,3 +102,27 @@ def parse_transcript(
             )
         )
     return evidence
+
+
+_TURN_ID = re.compile(r"^(?P<file>M\d+)-T(?P<n>\d+)$")
+
+
+def question_before(item: Evidence, evidence_by_id: dict[str, Evidence]) -> Evidence | None:
+    """The turn right before `item` if it is a question someone else asked, or None. Session 22, ADR 0030.
+
+    "About 35 chats this month." only means something next to "Count?". Turn IDs are numbered in order inside a
+    file (M08-T034 follows M08-T033), so the neighbour is one lookup. We call a turn a question when its text
+    ends with "?" and a different speaker said it: a plain rule, easy to read, and it can miss a question that
+    doesn't end in "?". It never looks at tickets or SOP steps, because their IDs aren't turn IDs.
+    """
+    m = _TURN_ID.match(item.id)
+    if not m or int(m["n"]) < 2 or item.source_type not in (SourceType.transcript, SourceType.interview):
+        return None
+    before = evidence_by_id.get(f"{m['file']}-T{int(m['n']) - 1:03d}")
+    if before is None or not before.text.rstrip().endswith("?"):
+        return None
+    if before.metadata.get("source") != item.metadata.get("source"):
+        return None
+    if before.metadata.get("speaker") == item.metadata.get("speaker"):  # someone answering themselves isn't an answer
+        return None
+    return before
