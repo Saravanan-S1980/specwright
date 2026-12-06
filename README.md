@@ -300,15 +300,18 @@ Three additions to stage 4 (ADR 0028).
 | First (v1, v1) | 84 of 90 | 89 of 89 | not measured | 11 (mean 1.61) | $0.0975 | $0.93 |
 | Re-run A (v2, v2) | 75 of 81 | 81 of 81 | 13 (mean 1.72) | 13 (mean 1.72) | $0.0927 | $1.05 |
 | Re-run B (v2, v2) | 76 of 84 | 84 of 84 | 11 (mean 1.61) | 9 (mean 1.50) | $0.1214 | $1.11 |
+| Re-run C (checker v2, fixer v3, ADR 0030) | 82 of 95 | 93 of 94, then 94 of 94 after round 2 | 12 (mean 1.67) | 9 (mean 1.50) | $0.2543 | $1.34 |
 
-All three: 14 of 14 code checks, 0 numbers without a source, round 2 never ran.
+All four: 14 of 14 code checks, 0 numbers without a source. Round 2 ran for the first time in re-run C (one sentence).
+
+**Re-run C is not a like-for-like comparison with A and B.** The checker prompt changed, and the writer now also sees the question before each answer, so round 0 is a different PRD and a stricter reading (86% as written, against 91% before). Read it by its corrections: 14 applied, 0 refused. Seven left the text alone and only added citations, and each of those added the question before an answer (such as `M08-T033` to "about 35 chats ... asking to join a list"). One moved a claim to Choices to confirm: "Reminder times depend on a time zone for each patient or clinic." One sentence became an open question. The loop cost $0.25 of $1.34.
 
 What the numbers show, and don't:
 - The loop fixed every flagged sentence in one round in all three evals (6, 6 and 8 corrections). It costs about a tenth of a run.
 - **100% is the checker passing rewrites of its own flags**, written by a model that read its reasons. It isn't a person's judgment. The rewrites are the rows worth a hand check. The first eval's reasons are lost (see below), the two re-runs keep them (`flag_reason` in the JSON, and in the report).
 - **The same flagged sentence comes back in every eval.** "Support had about 35 chats this month asking for a list" is flagged in each run and rewritten a little differently each time, because the writer writes it again each time and M08-T034 never says "list".
 - **Three of the 14 corrections change only the citations.** The text stays and the writer adds the item that backs it (for example `D09-P002` for "Parents booking for a child").
-- **The judge can't tell us much about the loop.** Of the six section labels that moved between before and after, four were on sections whose text the loop never touched (risks twice, non_goals once, success_metrics once). Same words, different label: that is the judge's own noise. The two sections the loop did edit (the 35-chat baseline) both went up, 1 to 2. Half of 36 sections is the noise floor to beat, so a gap of two sections says nothing.
+- **The section judge is too noisy to decide anything at this sample size.** Across re-runs A, B and C, 9 labels moved between before and after, and 6 of them were on sections whose text the loop never touched (non_goals twice, risks three times, success_metrics once). Same words, different label. A difference of two or three sections out of 18 is noise. Don't pick between versions on it (ADR 0028).
 - The first eval's JSON and rendered PRDs were deleted by mistake before a re-run that failed when the API credit ran out. The report in `evals/results` is restored from the console log.
 - The two-round stop is tested with scripted writers only: a live writer never needed round 2.
 

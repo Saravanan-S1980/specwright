@@ -20,6 +20,21 @@ Code can't read meaning, so it checks a proxy. A corrected sentence with under 8
 
 Prompts are new files (`citation_checker_v2`, `prd_fix_v3`); v1 and v2 are untouched (ADR 0009). Their examples are invented, not taken from the eval's evidence, so the eval doesn't measure a prompt that was shown its own answers.
 
+## Result
+`prd_v1`, 2 runs, five fixed features, `prd_fix_v3` and `citation_checker_v2` (`evals/results/2026-12-06T14-29-56Z_*`):
+
+| | Supported |
+| --- | --- |
+| Round 0, as written | 82 of 95 (86%) |
+| After round 1 | 93 of 94 |
+| After round 2 | 94 of 94 |
+
+14 corrections applied, 0 refused, 9 flagged sentences in run 1 and 4 in run 2. Seven corrections left the text alone and only added citations, and each added the question before an answer (`M08-T033` for the 35-chat sentence in both runs). One claim was moved to Choices to confirm ("Reminder times depend on a time zone for each patient or clinic"). One sentence became an open question. Round 2 ran for the first time, for one sentence. The loop cost $0.2543 of $1.3383.
+
+Round 0 is lower than before (91%) because the question is now evidence the checker holds sentences to: it flags a sentence whose clause comes from a question it doesn't cite, and the writer now sees the questions too. So re-run C is not a before and after of the same PRDs. What it shows is that the 35-chat sentence stops being flagged for good once it cites both turns.
+
+Not checked: whether a writer that drops a short clause and rewords the rest to the same length slips past the 80% rule. This eval had no such case, and the report lists every moved claim for a person to read.
+
 ## Alternatives considered
 - **Open question for the whole sentence instead of moving the clause.** It already exists (`open_question`), and it throws away the part that was supported. Moving only the unsupported clause keeps the rest in the PRD.
 - **Make the checker read one extra turn of context for every item.** More text per read, and most items are tickets or SOP steps where the previous item is unrelated. Only an answer to a question needs it.
