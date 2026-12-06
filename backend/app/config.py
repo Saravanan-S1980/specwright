@@ -23,7 +23,7 @@ class Settings:
     model_deep: str = os.getenv("SPECWRIGHT_MODEL_DEEP", "claude-opus-5-5")
     # Which synthesize prompt every entry point uses (API, MCP server, evals).
     # Prompt files are named synthesize_vN.md in app/prompts/.
-    synthesize_prompt: str = os.getenv("SPECWRIGHT_SYNTHESIZE_PROMPT", "synthesize_v4")
+    synthesize_prompt: str = os.getenv("SPECWRIGHT_SYNTHESIZE_PROMPT", "synthesize_v5")
     max_upload_bytes: int = 5 * 1024 * 1024  # 5 MB is plenty for a demo CSV
     # Where projects, evidence, problems and features are saved (Session 20, ADR 0026). SQLite is a
     # single file. To move to Postgres, set this to e.g. postgresql+psycopg://user:pw@host/db
@@ -47,7 +47,7 @@ class Settings:
     # Contextual chunks (Session 15c): a one-off Haiku call per chunk. Cached on
     # disk too, so changing nothing means paying nothing. Gitignored with .cache/.
     context_cache_dir: str = os.getenv("SPECWRIGHT_CONTEXT_CACHE", ".cache/contexts")
-    context_prompt: str = os.getenv("SPECWRIGHT_CONTEXT_PROMPT", "contextualize_v1")
+    context_prompt: str = os.getenv("SPECWRIGHT_CONTEXT_PROMPT", "contextualize_v2")
     # What the product searches with (Session 16). These are the winners from
     # Session 15c: contextual chunks, hybrid search, reranked. Plain strings so
     # this file doesn't import the retrieval package. Valid values are the
@@ -76,7 +76,7 @@ class Settings:
     # and the feature critic reviews with the deep model. Prompts are named define_vN.md
     # and feature_critic_vN.md in app/prompts/. v2 won the comparison with v1 (ADR 0025). v3 is v2 plus the
     # past-decisions section (Session 22, ADR 0029). v4 is v3 plus a `surface` on every criterion (Session 23, ADR 0032).
-    define_prompt: str = os.getenv("SPECWRIGHT_DEFINE_PROMPT", "define_v4")
+    define_prompt: str = os.getenv("SPECWRIGHT_DEFINE_PROMPT", "define_v5")
     feature_critic_prompt: str = os.getenv("SPECWRIGHT_FEATURE_CRITIC_PROMPT", "feature_critic_v1")
     # The most problems one define call accepts. Each costs a few cents on Opus and Sonnet.
     define_max_problems: int = int(os.getenv("SPECWRIGHT_DEFINE_MAX_PROBLEMS", "20"))
@@ -84,11 +84,11 @@ class Settings:
     # The PRD stage (Session 21, ADR 0027). Sonnet writes it, the citation checker (Opus, same loop
     # settings and cost cap as the critics above) reads every cited sentence against its evidence.
     # Prompts are named prd_vN.md and citation_checker_vN.md in app/prompts/.
-    prd_prompt: str = os.getenv("SPECWRIGHT_PRD_PROMPT", "prd_v2")  # v2 = v1 + the past-decisions section (Session 22)
+    prd_prompt: str = os.getenv("SPECWRIGHT_PRD_PROMPT", "prd_v3")  # v2 = v1 + the past-decisions section (Session 22); v3 = neutral examples (Session 25)
     # The fix loop (Session 22, ADR 0028): flagged sentences go back to the writer, at most this many rounds.
-    prd_fix_prompt: str = os.getenv("SPECWRIGHT_PRD_FIX_PROMPT", "prd_fix_v3")
+    prd_fix_prompt: str = os.getenv("SPECWRIGHT_PRD_FIX_PROMPT", "prd_fix_v4")
     prd_fix_rounds: int = int(os.getenv("SPECWRIGHT_PRD_FIX_ROUNDS", "2"))
-    citation_checker_prompt: str = os.getenv("SPECWRIGHT_CITATION_CHECKER_PROMPT", "citation_checker_v2")
+    citation_checker_prompt: str = os.getenv("SPECWRIGHT_CITATION_CHECKER_PROMPT", "citation_checker_v3")
     # Sentences one checker run reads. Smaller batches mean more parallel runs and more repeated reading.
     citation_batch_size: int = int(os.getenv("SPECWRIGHT_CITATION_BATCH_SIZE", "8"))
 
@@ -98,12 +98,12 @@ class Settings:
     # the design critic flags, goes back to the writer for up to `design_fix_rounds` rounds (design_fix_vN.md). The
     # design critic (Opus, same loop settings and cost cap as the critics above, one cap for every review in the loop)
     # reads each feature's screen and message criteria against its flows and templates (design_critic_vN.md). v2 of the three design prompts adds messages and surfaces to v1.
-    design_prompt: str = os.getenv("SPECWRIGHT_DESIGN_PROMPT", "design_v2")
+    design_prompt: str = os.getenv("SPECWRIGHT_DESIGN_PROMPT", "design_v3")
     design_flows_prompt: str = os.getenv("SPECWRIGHT_DESIGN_FLOWS_PROMPT", "design_flows_v2")
-    design_surface_prompt: str = os.getenv("SPECWRIGHT_DESIGN_SURFACE_PROMPT", "design_surface_v1")
+    design_surface_prompt: str = os.getenv("SPECWRIGHT_DESIGN_SURFACE_PROMPT", "design_surface_v2")
     design_fix_prompt: str = os.getenv("SPECWRIGHT_DESIGN_FIX_PROMPT", "design_fix_v2")
     design_fix_rounds: int = int(os.getenv("SPECWRIGHT_DESIGN_FIX_ROUNDS", "2"))
-    design_critic_prompt: str = os.getenv("SPECWRIGHT_DESIGN_CRITIC_PROMPT", "design_critic_v2")
+    design_critic_prompt: str = os.getenv("SPECWRIGHT_DESIGN_CRITIC_PROMPT", "design_critic_v3")
 
 
 # USD per million tokens, (input, output). Prices live here so cost tracking in

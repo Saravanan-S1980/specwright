@@ -48,6 +48,9 @@ PROBLEMS = {
     "P9": ("Doctor search can't filter by language, gender or distance", "low"),
     "P10": ("No waitlist for fully booked doctors", "medium"),
 }
+# One line on the product, read by the eval judges (Session 25, ADR 0035).
+DESCRIPTION = ("A health clinic's booking app (the fictional CareSlot): patients book, move and cancel appointments "
+               "and get reminders by SMS, and front desk staff run check-in.")
 RED_HERRINGS = {
     "RH1": "One clinic director demands brand-blue theming (product sync only)",
     "RH2": "One clinic manager wants a printable weekly schedule export (escalation review only)",
@@ -168,6 +171,7 @@ def main() -> None:
     (HERE / "planted_problems.json").write_text(json.dumps(key, indent=2) + "\n", encoding="utf-8")
     (HERE / "manifest.json").write_text(
         json.dumps({"dataset": "clinic_mixed_v1",
+                    "description": DESCRIPTION,
                     "files": [{"file": n, "source_type": t.value} for n, t in FILES]}, indent=2) + "\n",
         encoding="utf-8",
     )

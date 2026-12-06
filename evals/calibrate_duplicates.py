@@ -1,4 +1,4 @@
-"""Pick the near-duplicate threshold from the clinic datasets.
+"""Pick the near-duplicate threshold from the clinic datasets, and re-check it on the second domain.
 
 Run from the repo root:  python evals/calibrate_duplicates.py [--sample 40]
 
@@ -39,6 +39,10 @@ from app.retrieval.index import normalise  # noqa: E402
 from run_evals import DATASETS_DIR, load_evidence  # noqa: E402
 
 DATASETS = ["clinic_tickets_v1", "clinic_tickets_v2", "clinic_mixed_v1.1"]
+# Session 25: the threshold was chosen on the clinic data above. This second domain is measured on its own,
+# after the clinic numbers, so adding it can't change them.
+SECOND_DOMAIN = "expense_mixed_v1"
+CHECK_THRESHOLDS = (0.90, 0.93, 0.95)
 RESULTS_DIR = ROOT / "evals" / "results"
 THRESHOLDS = [round(0.80 + 0.01 * i, 2) for i in range(0, 20)]  # 0.80 .. 0.99
 SEED = 20261201
@@ -114,6 +118,33 @@ def percentile_row(values: np.ndarray) -> str:
     return f"median {p[0]:.3f}, p90 {p[1]:.3f}, p99 {p[2]:.3f}, max {p[3]:.3f}"
 
 
+def second_domain_section(embedder: Embedder, sample: int) -> list[str]:
+    """Re-check the chosen threshold on a dataset it was not calibrated on. Same two measures, reported alone."""
+    rng = random.Random(SEED + 1)
+    evidence = load_evidence(DATASETS_DIR / SECOND_DOMAIN)
+    ids, texts = comparison_texts(evidence)
+    by_id = {e.id: e for e in evidence}
+    files = [by_id[i].metadata.get("source", "tickets") for i in ids]
+    vectors = embed(embedder, texts)
+    negative = neighbour_scores(vectors, texts, files)  # items in other files, like the upload check
+    picks = rng.sample(range(len(ids)), min(sample, len(ids)))
+    positives = {}
+    for edit, fn in EDITS.items():
+        vecs = embed(embedder, [fn(texts[i], rng) for i in picks])
+        positives[edit] = np.array([float(vecs[n] @ vectors[i]) for n, i in enumerate(picks)])
+    top = np.sort(negative)[::-1][:5]
+    lines = ["", f"## Second domain: {SECOND_DOMAIN} (Session 25)", "",
+             f"Not used to pick the threshold. {len(ids)} searchable items, compared with items in other files. "
+             f"Copies are the same five string edits of {len(picks)} items (seed {SEED + 1}).", "",
+             f"- **Non-copies**: {percentile_row(negative)}",
+             "- Five highest: " + ", ".join(f"{x:.3f}" for x in top), "",
+             "| Threshold | Non-copies flagged (of " + str(len(negative)) + ") | " + " | ".join(positives) + " |",
+             "| --- | --- | " + " | ".join("---" for _ in positives) + " |"]
+    for t in CHECK_THRESHOLDS:
+        lines.append(f"| {t:.2f} | {int((negative >= t).sum())} | " + " | ".join(f"{np.mean(v >= t):.0%}" for v in positives.values()) + " |")
+    return lines
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--sample", type=int, default=40, help="items copied per dataset and edit")
@@ -186,6 +217,7 @@ def main() -> None:
     top = np.sort(mixed)[::-1][:5]
     lines += ["", "Five highest scores among the mixed non-copies: " + ", ".join(f"{x:.3f}" for x in top) + ".",
               "", f"Current setting: `duplicate_threshold = {settings.duplicate_threshold}`."]
+    lines += second_domain_section(embedder, args.sample)
     report = "\n".join(lines) + "\n"
     print(report)
     RESULTS_DIR.mkdir(exist_ok=True)

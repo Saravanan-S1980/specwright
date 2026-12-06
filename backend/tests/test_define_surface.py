@@ -32,8 +32,11 @@ def test_the_writer_is_shown_the_surface_as_a_closed_list():
     assert values == {"screen", "message", "system"}
 
 
-def test_define_v4_is_the_default_and_tells_the_writer_how_to_choose():
-    assert settings.define_prompt == "define_v4"
-    prompt = define.load_prompt("define_v4")
+def test_define_v5_is_the_default_and_v4_still_tells_the_writer_how_to_choose():
+    assert settings.define_prompt == "define_v5"
+    for name in ("define_v4", "define_v5"):  # v5 is v4 with neutral examples (Session 25); v4 stays frozen
+        prompt = define.load_prompt(name)
+        assert "Surface" in prompt and "message" in prompt and "system" in prompt
+    prompt = define.load_prompt("define_v5")
     assert "Surface" in prompt and "message" in prompt and "system" in prompt
     assert "Surface" not in define.load_prompt("define_v3")  # v3 is frozen: the eval results that used it stay reproducible

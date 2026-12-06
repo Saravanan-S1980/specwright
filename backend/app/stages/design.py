@@ -146,9 +146,9 @@ class Component(BaseModel):
 class ScreenDraft(BaseModel):
     """A screen as Claude writes it. Code adds the ID."""
 
-    name: str = Field(min_length=1, description="Short screen name, e.g. 'Patient profiles'")
+    name: str = Field(min_length=1, description="Short screen name, e.g. 'Saved addresses'")
     purpose: str = Field(min_length=1, description="What the user comes here to do, one sentence")
-    persona: str = Field(min_length=1, description="Who uses it, in the words of the stories ('patient', 'front desk staff')")
+    persona: str = Field(min_length=1, description="Who uses it, in the words of the stories ('shopper', 'finance admin')")
     story_ids: list[str] = Field(description="IDs (like FT-4.S2) of the stories this screen serves")
     states: list[ScreenState]
     components: list[Component]
@@ -157,9 +157,9 @@ class ScreenDraft(BaseModel):
 class MessageDraft(BaseModel):
     """A message template as Claude writes it. Code adds the ID."""
 
-    name: str = Field(min_length=1, description="What it is, e.g. 'Appointment reminder'")
+    name: str = Field(min_length=1, description="What it is, e.g. 'Order shipped'")
     channel: str = Field(description="One name from the channels list: sms, push or email")
-    recipient: str = Field(min_length=1, description="Who gets it, e.g. 'patient'")
+    recipient: str = Field(min_length=1, description="Who gets it, e.g. 'the approver'")
     trigger: str = Field(min_length=1, description="The event that sends it, e.g. 'a duplicate charge is refunded'")
     timing: str = Field(min_length=1, description="When it is sent after the trigger, with the number from the criterion")
     text: str = Field(min_length=1, description="The words, as a template with {placeholders} for the data it fills in")

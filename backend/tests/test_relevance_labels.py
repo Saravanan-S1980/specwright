@@ -34,6 +34,8 @@ def test_item_text_cannot_break_out_of_its_tag():
     assert msg.count("<item ") == 2  # the fake tag inside the text was escaped
     assert "&lt;/item&gt;" in msg
     assert 'speaker="Walter"' in msg
+    assert not msg.startswith("<dataset>")
+    assert lr.judge_message("why late?", ITEMS, "A food-delivery app").startswith("<dataset>A food-delivery app</dataset>")
 
 
 def test_judge_uses_the_named_rubric(monkeypatch):

@@ -6,6 +6,8 @@ Feed it support tickets, interview notes, SOPs or a one-line idea. It finds the 
 
 > Status: week 1 of a 12-week public build. Follow along in the commit history.
 
+**Specwright is domain-neutral.** It works on any product's evidence: a clinic app, an expense tool, an online store. **CareSlot** (a clinic-booking app) and **Ledgerly** (a B2B expense-approval app) are fictional demo datasets, written only to test and show the tool. Neither company exists, every name and number in them is invented, and no product prompt names either one. A test (`backend/tests/test_prompts_are_domain_neutral.py`) fails if a clinic word gets into a prompt the product runs.
+
 ## Pipeline
 
 | Stage | Input | Output |
@@ -63,10 +65,21 @@ Quality is measured, not assumed. The first golden dataset is 200 synthetic supp
 | `synthesize_v3`, **Sonnet 5.5**, re-run in Session 14 (3 runs, mean, range) | 9.3 of 10 (9 to 10). P7 found in 1 of 3 runs | 9.3 of 10 (9 to 10) | - | 0.0 of 2 | 7.7 of 210 (7 to 8) | $0.0946 ($0.0909 to $0.0964), 29.5s | 2026-11-29 |
 | `synthesize_v4` (latent process problems), **Sonnet 5.5** (3 runs, mean, range) | 10.0 of 10 (10 to 10). P7 found every run | 10.0 of 10 (10 to 10) | - | 0.0 of 2 | 12.3 of 210 (10 to 15) | $0.0966 ($0.0948 to $0.0983), 30.2s | 2026-11-29 |
 | `synthesize_v4`, **Sonnet 5.5**, **`clinic_mixed_v1.1`** (v1 plus P11, 3 runs, mean, range) | 11.0 of 11 (11 to 11). P7 and P11 found every run | 11.0 of 11 (11 to 11) | - | 0.0 of 2 | 9.3 of 208 (8 to 11) | $0.0984 ($0.0981 to $0.0985), 30.4s | 2026-11-29 |
+| `synthesize_v5` (v4 with neutral examples), **Sonnet 5.5**, **`clinic_mixed_v1.1`** (3 runs, mean, range) | 11.0 of 11 (11 to 11). P7 and P11 found every run | 11.0 of 11 (11 to 11) | - | 0.0 of 2 | 9.7 of 208 (7 to 13) | $0.0983 ($0.0940 to $0.1010), 32.0s | 2026-12-06 |
+| `synthesize_v4`, **Sonnet 5.5**, **`expense_mixed_v1`** (Ledgerly, 3 runs, mean, range) | 10.0 of 10 (10 to 10). The SOP-only latent problem (P7) found every run | 10.0 of 10 (10 to 10) | - | 0.0 of 2 | 10.3 of 177 (10 to 11) | $0.0853 ($0.0848 to $0.0861), 26.4s | 2026-12-06 |
+| `synthesize_v5`, **Sonnet 5.5**, **`expense_mixed_v1`** (Ledgerly, 3 runs, mean, range) | 10.0 of 10 (10 to 10). The SOP-only latent problem (P7) found every run | 10.0 of 10 (10 to 10) | - | 0.0 of 2 | 10.7 of 177 (10 to 11) | $0.0830 ($0.0785 to $0.0875), 25.4s | 2026-12-06 |
 
 Run it with `python evals/run_evals.py --dataset clinic_mixed_v1 --prompt synthesize_v3 --runs 3`. The one miss is the same every run: the SOP-only problem (front desk re-types intake and insurance by hand, 3 SOP steps). See ADR 0012.
 
 Session 14 adds `synthesize_v4`, which treats manual re-entry, workarounds and compensating checks as problems even when nobody complains, and tags each problem `voiced` or `latent`. It finds P7 in every run and still raises 0 of 2 red herrings. It also raises 1 to 2 extra problems per run that the answer key doesn't list, and I read them: they are real latent problems, not noise. See ADR 0014.
+
+### A second domain: Ledgerly (Session 25)
+
+`expense_mixed_v1` is 298 evidence items for **Ledgerly**, a fictional B2B expense-approval app: 60 tickets, 4 interviews (two employees, an approver, a finance admin), 2 meetings, a finance SOP, a requirements doc and 2 ideas. It has the same shape as the clinic set: 10 planted problems and 2 red herrings. Eight problems are voiced and two are latent (a free-text cost center that only the process documents and an interview aside show, and a Friday re-keying step that only the SOP shows). Three live in a single source type: interviews, the SOP and tickets. It is synthetic, and I wrote it before I read the new prompts. See `evals/datasets/expense_mixed_v1/README.md` and ADR 0035.
+
+The goal was no meaningful drop on the new domain, and there isn't one. `synthesize_v5` finds 10 of 10 on Ledgerly in all three runs and raises 0 of 2 red herrings. On the clinic data it still finds 11 of 11. v4 and v5 score the same on Ledgerly, so the neutral examples cost nothing on either domain. Ledgerly runs a little cheaper because it has fewer items.
+
+The near-duplicate threshold (0.93) was chosen on clinic data. On Ledgerly it still flags only one pair of near-identical remarks ("Is it in the contract?" and "Is that in the contract?"), but the margin is thinner: the closest real non-copy is 0.927, not 0.910. See ADR 0035 before you move that number.
 
 `clinic_mixed_v1.1` is the eval default. It has the same 350 items as v1 and one more answer, P11 (the printed day sheet), added by hand after I read the evidence (ADR 0015). v1 is unchanged, so its rows stay comparable. Don't compare v1 and v1.1 scores directly: v1.1 has 11 answers, not 10. The only extra problem v4 still raises is the insurance half of P7, split off.
 

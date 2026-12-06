@@ -205,8 +205,8 @@ def test_define_with_no_decisions_sends_no_block(project, opus, sonnet):
 
 
 def test_the_define_prompts_that_shipped_before_stay_loadable():
-    assert {"define_v1", "define_v2", "define_v3", "define_v4"} <= set(define.available_prompts())
-    assert define.settings.define_prompt == "define_v4"
+    assert {"define_v1", "define_v2", "define_v3", "define_v4", "define_v5"} <= set(define.available_prompts())
+    assert define.settings.define_prompt == "define_v5"
 
 
 # ---- the PRD ---------------------------------------------------------------------------------------------------
@@ -252,8 +252,8 @@ def test_write_prd_through_the_api_shows_the_writer_the_projects_rejections(proj
 
 def test_the_prd_prompt_that_shipped_before_stays_loadable():
     from app.stages import prd as prd_stage
-    assert {"prd_v1", "prd_v2"} <= set(prd_stage.available_prompts()) and prd_stage.settings.prd_prompt == "prd_v2"
-    assert "Past decisions" in prd_stage.load_prompt("prd_v2") and "Past decisions" not in prd_stage.load_prompt("prd_v1")
+    assert {"prd_v1", "prd_v2", "prd_v3"} <= set(prd_stage.available_prompts()) and prd_stage.settings.prd_prompt == "prd_v3"
+    assert "Past decisions" in prd_stage.load_prompt("prd_v3") and "Past decisions" in prd_stage.load_prompt("prd_v2") and "Past decisions" not in prd_stage.load_prompt("prd_v1")
 
 
 # ---- reading the log -----------------------------------------------------------------------------------------

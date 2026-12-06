@@ -96,6 +96,8 @@ def test_the_judge_brief_holds_every_written_section_the_cited_evidence_and_esca
     assert 'id="T-3"' not in brief  # only items the sections cite
     assert "success_metrics.1.baseline: none" in brief  # a missing baseline is shown to the judge, not hidden
     assert "patient: target_users.1 (fact)" in brief  # a persona is shown with its name
+    assert not brief.startswith("<dataset>")
+    assert ev.judge_brief(prd, [make_feature()], EVIDENCE, "A food-delivery app").startswith("<dataset>A food-delivery app</dataset>")
 
 
 def test_the_judge_rubric_names_every_section_and_calls_the_evidence_untrusted():
@@ -107,7 +109,7 @@ def test_the_judge_rubric_names_every_section_and_calls_the_evidence_untrusted()
 def test_the_default_rubric_marks_awkward_sentences_down_and_v1_is_untouched():
     v1 = (ev.JUDGE_PROMPT.parent / "prd_judge_v1.md").read_text(encoding="utf-8")
     v2 = ev.JUDGE_PROMPT.read_text(encoding="utf-8")
-    assert ev.JUDGE_PROMPT.name == "prd_judge_v2.md" and "Awkward" not in v1
+    assert ev.JUDGE_PROMPT.name == "prd_judge_v3.md" and "Awkward" not in v1
     assert "## Awkward sentences" in v2 and "even when every clause is in the evidence" in v2 and "One awkward sentence makes the section a 1 at best" in v2
 
 

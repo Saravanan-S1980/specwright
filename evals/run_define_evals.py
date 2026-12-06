@@ -5,7 +5,7 @@ Run from the repo root:
                                    [--prompt define_v1] [--max-cost 4.0] [--force-audit]
 It runs the real define stage (problem critic, writer, feature critic) on the 13 real
 problems from the v4 synthesis run, then an LLM judge grades every story and every
-criterion with the rubric in prompts/define_judge_v1.md. It needs SPECWRIGHT_API_KEY
+criterion with the rubric in prompts/define_judge_v2.md. It needs SPECWRIGHT_API_KEY
 and VOYAGE_API_KEY and costs a few dollars.
 
 Two scores, one per question the brief asks:
@@ -41,13 +41,13 @@ from app.schemas import Evidence, Problem, ProblemList  # noqa: E402
 from app.stages import define  # noqa: E402
 from app.store import StoredProblem  # noqa: E402
 from run_critic_evals import load_evidence_and_search  # noqa: E402
-from run_evals import read_trace_since, usage_and_cost  # noqa: E402
+from run_evals import dataset_description, dataset_tag, read_trace_since, usage_and_cost  # noqa: E402
 
 DATASETS_DIR = ROOT / "evals" / "datasets"
 RESULTS_DIR = ROOT / "evals" / "results"
 DEFAULT_DATASET = "define_v1"
 EVIDENCE_DATASET = "clinic_mixed_v1.1"
-JUDGE_PROMPT = ROOT / "backend" / "app" / "prompts" / "define_judge_v1.md"
+JUDGE_PROMPT = ROOT / "backend" / "app" / "prompts" / "define_judge_v2.md"  # v2 takes the product from a <dataset> line (Session 25)
 AUDIT_SIZE, AUDIT_STORIES, AUDIT_SEED = 15, 8, 19  # 8 stories and 7 criteria, same sample for the same run
 
 
@@ -69,8 +69,11 @@ class FeatureJudgment(BaseModel):
     items: list[ItemJudgment]
 
 
-def judge_brief(feature: "define.Feature", problem: Problem, evidence_by_id: dict[str, Evidence]) -> str:
-    """The judge's input. Everything uploaded or model-written is escaped inside a tag."""
+def judge_brief(feature: "define.Feature", problem: Problem, evidence_by_id: dict[str, Evidence], domain: str = "") -> str:
+    """The judge's input. Everything uploaded or model-written is escaped inside a tag.
+
+    `domain` is the one-line dataset description from the dataset's manifest. It opens the brief.
+    """
     cited = list(dict.fromkeys(i for s in feature.user_stories for i in s.evidence_ids))
     blocks = []
     for item_id in cited:
@@ -86,7 +89,7 @@ def judge_brief(feature: "define.Feature", problem: Problem, evidence_by_id: dic
                + "</story>" for n, s in enumerate(feature.user_stories, start=1)]
     criteria = [f'<criterion number="{n}">\nGiven {escape(c.given, quote=False)}\nWhen {escape(c.when, quote=False)}\n'
                 f"Then {escape(c.then, quote=False)}\n</criterion>" for n, c in enumerate(feature.acceptance_criteria, start=1)]
-    return (f"<problem>\n{escape(problem.title, quote=False)}: {escape(problem.description, quote=False)}\n</problem>\n\n"
+    return (dataset_tag(domain) + f"<problem>\n{escape(problem.title, quote=False)}: {escape(problem.description, quote=False)}\n</problem>\n\n"
             + "\n\n".join(blocks) + "\n\n" + "\n\n".join(stories) + "\n\n" + "\n\n".join(criteria))
 
 
@@ -98,10 +101,10 @@ def missing_items(judgment: FeatureJudgment, n_stories: int, n_criteria: int) ->
 
 
 def judge_feature(feature: "define.Feature", problem: Problem, evidence_by_id: dict[str, Evidence],
-                  model: str) -> tuple[FeatureJudgment, list[str]]:
+                  model: str, domain: str = "") -> tuple[FeatureJudgment, list[str]]:
     """Grade one feature. Asks twice if the first answer skips an item. Returns (judgment, items still missing)."""
     system = JUDGE_PROMPT.read_text(encoding="utf-8")
-    user = judge_brief(feature, problem, evidence_by_id)
+    user = judge_brief(feature, problem, evidence_by_id, domain)
     n_s, n_c = len(feature.user_stories), len(feature.acceptance_criteria)
     for _ in range(2):
         judgment = call_structured(model=model, system=system, user=user, output_model=FeatureJudgment)
@@ -184,12 +187,12 @@ def _cell(text: str) -> str:
 def render_audit(sample: list[dict], evidence_by_id: dict[str, Evidence], judge_model: str) -> str:
     lines = [
         "# Define audit: define_v1 judgments", "",
-        f"{len(sample)} judgments drawn at random (seed {AUDIT_SEED}) from one run, labelled by `{judge_model}` with `define_judge_v1`.",
+        f"{len(sample)} judgments drawn at random (seed {AUDIT_SEED}) from one run, labelled by `{judge_model}` with `define_judge_v2`.",
         "The judge's label is hidden. It is in `audit_key.json`: don't open it until you're done.", "",
         "**How to fill it in.** For a **story**, read the cited evidence and write `0`, `1` or `2`: "
         "`2` the cited items show this persona wants this for this reason, `1` on topic but part is a guess, "
         "`0` not supported. For a **criterion**, write `2` if a tester could pass or fail it without asking anyone, "
-        "`1` if one thing is vague, `0` if it can't be checked. Rubric: `backend/app/prompts/define_judge_v1.md`.", "",
+        "`1` if one thing is vague, `0` if it can't be checked. Rubric: `backend/app/prompts/define_judge_v2.md`.", "",
         "| # | Kind | Feature | Text | Cited evidence | Your verdict |", "| --- | --- | --- | --- | --- | --- |",
     ]
     for n, r in enumerate(sample, start=1):
@@ -265,7 +268,8 @@ def run_once(stored: list[StoredProblem], selected: list[StoredProblem], evidenc
 
     judgments, gaps = {}, []
     for f in result.features:
-        judgment, missing = judge_feature(f, problem_of[f.problem_ids[0]], evidence_by_id, args.judge_model)
+        judgment, missing = judge_feature(f, problem_of[f.problem_ids[0]], evidence_by_id, args.judge_model,
+                                         dataset_description(DATASETS_DIR / EVIDENCE_DATASET))
         judgments[f.id] = judgment.model_dump(mode="json")
         gaps += [f"{f.id} {m}" for m in missing]
         print(f"  judged {f.id}: {len(f.user_stories)} stories, {len(f.acceptance_criteria)} criteria")

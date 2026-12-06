@@ -79,12 +79,12 @@ class Sentence(BaseModel):
 
 
 class Persona(BaseModel):
-    name: str = Field(min_length=1, description="The persona in the words the evidence uses, e.g. 'front desk staff'")
+    name: str = Field(min_length=1, description="The persona in the words the evidence uses, e.g. 'support agents'")
     description: Sentence = Field(description="A fact: who they are and what they do, citing the items that show it")
 
 
 class Metric(BaseModel):
-    name: str = Field(min_length=1, description="What is measured, e.g. 'Reminders delivered before the visit'")
+    name: str = Field(min_length=1, description="What is measured, e.g. 'Notifications delivered before the deadline'")
     baseline: Sentence | None = Field(
         description="A fact with the current number from the evidence. null when no item gives one: never guess a baseline")
     target: Sentence = Field(description="A choice: the number the team aims for, and by when if the evidence suggests it")

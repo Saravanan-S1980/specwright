@@ -4,9 +4,9 @@ Plain code, no AI. A turn is the unit a PRD can cite later: "M01-T014" means
 turn 14 of the first meeting/interview file.
 
 Supported shapes:
-  Maya: I couldn't find a slot.       (.txt / .md, "Speaker: text")
-  **Maya:** I couldn't find a slot.   (markdown bold labels)
-  <v Maya>I couldn't find a slot.     (.vtt voice tags)
+  Maya: I couldn't find the button.     (.txt / .md, "Speaker: text")
+  **Maya:** I couldn't find the button. (markdown bold labels)
+  <v Maya>I couldn't find the button.   (.vtt voice tags)
   Lines with no speaker label         (one turn per paragraph)
 """
 

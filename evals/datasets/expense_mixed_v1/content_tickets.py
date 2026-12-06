@@ -1,0 +1,73 @@
+"""The 60 hand-written support tickets for expense_mixed_v1.
+
+Each row is (channel, subject, body, tags). Tags name the planted problem the
+ticket shows ("P1" ...) and are empty for one-off noise. generate.py strips the
+tags before writing the CSV and uses them to build the answer key.
+
+Written by hand on purpose: typos, Spanish, one-word complaints and long
+rambles, with no shared template. Order is mixed so problems aren't clustered.
+Everything here is invented.
+"""
+
+TICKETS = [
+    ("in-app chat", "stuck", "submitted my taxi claim 9 days ago, still says pending approval. my manager says she never got anything", ["P1"]),
+    ("email", "Paid to wrong account", "My reimbursement of $184.20 went to my old bank account which I closed in January. I updated my bank details in my profile in February. Where is my money?", ["P8"]),
+    ("in-app chat", "help", "help", []),
+    ("email", "Receipt won't upload", "Every time I add a photo of my hotel receipt I get 'file could not be processed'. Tried 4 times, fresh photo, good light.", ["P2"]),
+    ("app store", "good", "good", []),
+    ("email", "Manager on leave", "My approver is on parental leave until June and there is nobody else who can approve. 3 claims frozen. Do I have to wait until June?", ["P3"]),
+    ("in-app chat", "exchange rate", "I paid 96 EUR on my own card, card statement says $104.10, your app shows $100.35. who covers the difference", ["P4"]),
+    ("phone note", "payout failed", "Employee says payout bounced back. The bank account on file is the old one even though he changed it last month. Needs to be sent again.", ["P8"]),
+    ("email", "warn me before I submit", "Spent 40 dollars on a client lunch and my approver rejected it a week later because the limit is 25 a head. Why doesn't the app tell me when I enter it?", ["P9"]),
+    ("in-app chat", "app crashes", "App crashes on my iPad when I open the camera. iPad Air.", []),
+    ("email", "One receipt two projects", "Hotel bill covers a client visit for Project Atlas and an internal offsite. The app lets me pick only one project so finance sees all of it on Atlas. How do I split it?", ["P10"]),
+    ("email", "Reimbursement still not received", "Claim approved on the 3rd, two weeks later no money. Bank says no deposit. My account number changed in January, did you pay the old one?", ["P8"]),
+    ("app store", "Love it", "Love the new category icons.", []),
+    ("in-app chat", "approval reminder", "can you remind my manager? claim has been waiting since last Monday. nobody answers on chat.", ["P1"]),
+    ("email", "Photo too big?", "Photo from my phone is 9MB and the app gives an error. When I shrink it by emailing it to myself it works. Why can't the app do that?", ["P2"]),
+    ("in-app chat", "delegate", "Is there a way to let my deputy approve while I'm at the conference? I only see approve and reject for me.", ["P3"]),
+    ("email", "wrong conversion", "The conversion on my GBP claim uses the rate from the day I submitted, a week after the trip. The pound dropped in between and I lost $15.", ["P4"]),
+    ("app store", "ok", "ok", []),
+    ("email", "bank details", "Updated my IBAN twice, payout still goes to the previous one. This is the second time.", ["P8"]),
+    ("phone note", "Split bill", "Finance asked Priya to split a dinner bill between two projects. The app has no way to do it so she submitted two claims with the same photo.", ["P10"]),
+    ("in-app chat", "foto no sube", "no puedo subir la foto del recibo, dice error. lo intente 6 veces", ["P2"]),
+    ("email", "Please add dark mode", "Dark mode please. My eyes.", []),
+    ("email", "Pending 12 days", "Claim has been pending 12 days. I chased my manager on chat twice. Is there any automatic escalation?", ["P1"]),
+    ("in-app chat", "limit", "Was told after submitting that the hotel limit is 180 per night. The app should say so before I submit, not after the rejection.", ["P9"]),
+    ("email", "Password reset email slow", "The reset email took 20 minutes to arrive.", []),
+    ("email", "Approver on holiday", "Whole team's claims stuck for two weeks because our director was on holiday. Finance said they cannot approve in the tool. Please add a substitute approver.", ["P3"]),
+    ("app store", "Exchange rate wrong", "Singapore trip: the rate the app used is nothing like the rate on my card. Finance says 'that's how the tool works'.", ["P4"]),
+    ("email", "Money went to a closed account", "Payment sent to an account ending 4471 which I closed. I changed to the new one in my profile. Please resend.", ["P8"]),
+    ("in-app chat", "upload error", "photo upload error again. tried wifi and 5G", ["P2"]),
+    ("email", "Crash on Samsung", "App closes when I tap the bell icon. Samsung A52.", []),
+    ("in-app chat", "thanks", "Thanks, resolved.", []),
+    ("email", "Receipt rejected as unreadable", "Upload says image unreadable. The receipt is a normal thermal printout and I can read it fine. I typed the amount instead but finance wants the image.", ["P2"]),
+    ("email", "Where's my payout", "Payout didn't arrive. Support said the bank account on file is an old one. I never saw a prompt to confirm my new details.", ["P8"]),
+    ("in-app chat", "approver never notified", "My manager says she didn't get any notification about my claim. Is the notification broken?", ["P1"]),
+    ("email", "Split across cost centers", "I need to charge a team lunch to three cost centers. Only one allowed. Is there a workaround?", ["P10"]),
+    ("phone note", "currency symbol", "Caller asked how to change the currency symbol shown on the claims list.", []),
+    ("email", "Department head away", "Approvals for my whole department are stuck, the department head is on sabbatical. How do I reassign them?", ["P3"]),
+    ("email", "show the limit", "It would help to see the daily meal limit when I choose the Meals category.", ["P9"]),
+    ("app store", "Slow", "Slow to load the claims list on 3G.", []),
+    ("email", "Lost money on exchange", "Claimed 300 CHF, got 3.8% less than my bank charged me. It happens on every foreign claim.", ["P4"]),
+    ("in-app chat", "photo", "photo wont attach pls help", ["P2"]),
+    ("email", "Payout to closed account", "Reimbursement sent to a bank account that's been closed for 6 months. I changed it in the app in November.", ["P8"]),
+    ("in-app chat", "waiting", "Claim submitted two weeks ago, no news. Nobody told my manager it was there.", ["P1"]),
+    ("app store", "Useful", "Useful for work.", []),
+    ("email", "Assistant approving for director", "Our director's assistant wants to approve on behalf of the director but the tool doesn't allow it. They share the director's password, which security hates.", ["P3"]),
+    ("email", "Language", "Please let me change the app language to Portuguese.", []),
+    ("email", "Gallery upload fails", "Picking from my gallery gives 'unsupported format'. It's a HEIC photo from my iPhone.", ["P2"]),
+    ("in-app chat", "amount converted", "app says 87.12 usd, card statement says 91.40. same trip", ["P4"]),
+    ("email", "Payout to old account again", "Third time my payout went to an old account. Support told me to 'wait for finance to send it again'.", ["P8"]),
+    ("app store", "menu", "Can't find the menu.", []),
+    ("email", "can't split a supplier invoice", "One supplier invoice has to be shared by two projects. There's no split option, so I created two claims. Finance flagged a duplicate.", ["P10"]),
+    ("phone note", "manager chasing", "Manager called to say she never sees pending approvals unless someone messages her.", ["P1"]),
+    ("in-app chat", "limit again", "Why does the app accept 500 for meals if the limit is 60? Got it rejected a week later.", ["P9"]),
+    ("email", "Backup approver", "Please set up my colleague as backup approver while I'm travelling next week.", ["P3"]),
+    ("email", "PDF invoice", "My hotel emailed me the invoice as a PDF and the app only accepts photos. What do I do?", ["P2"]),
+    ("email", "Thanks", "Thanks for the quick fix last time.", []),
+    ("in-app chat", "pending since the 4th", "Pending since the 4th. Nobody replied.", ["P1"]),
+    ("email", "Unsubscribe", "Please stop sending me product newsletters.", []),
+    ("app store", "logo", "I liked the old logo better.", []),
+    ("email", "Invoice name", "Our subscription invoice shows the wrong company name.", []),
+]

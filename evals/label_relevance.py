@@ -55,7 +55,7 @@ from app.retrieval.embed import Embedder  # noqa: E402
 from app.retrieval.index import EvidenceIndex, Mode  # noqa: E402
 from app.schemas import Evidence  # noqa: E402
 import audit_agreement  # noqa: E402
-from run_evals import load_evidence, read_trace_since, usage_and_cost  # noqa: E402
+from run_evals import dataset_description, dataset_tag, load_evidence, read_trace_since, usage_and_cost  # noqa: E402
 
 DATASET_DIR = ROOT / "evals" / "datasets" / "retrieval_v1"
 PROMPTS_DIR = ROOT / "backend" / "app" / "prompts"
@@ -75,6 +75,7 @@ QRELS_V2_PATH = DATASET_DIR / "qrels_v2.json"
 AUDIT_V2_PATH = DATASET_DIR / "audit_v2.md"
 AUDIT_V2_KEY_PATH = DATASET_DIR / "audit_v2_key.json"
 PROMPT_NAME_V2 = "relevance_judge_v2"
+PROMPT_NAME_V3 = "relevance_judge_v3"  # v3 takes the product from a <dataset> line. For labels on a new dataset (Session 25).
 AUDIT_V2_SIZE = 20
 AUDIT_V2_SEED = 1520  # a new seed, so the sample isn't v1's
 AUDIT_V2_MIN_CHANGED = 8  # at least this many rows are labels that changed from v1, or are new
@@ -151,14 +152,15 @@ def render_item(e: Evidence) -> str:
     return f"<item {attr_text}>\n{html.escape(body, quote=False)}\n</item>"
 
 
-def judge_message(question: str, items: list[Evidence]) -> str:
+def judge_message(question: str, items: list[Evidence], domain: str = "") -> str:
+    """The judge's input. `domain` is the one-line dataset description (Session 25): relevance_judge_v3 reads it."""
     rendered = "\n\n".join(render_item(e) for e in items)
-    return (f"<question>{html.escape(question, quote=False)}</question>\n\n"
+    return (dataset_tag(domain) + f"<question>{html.escape(question, quote=False)}</question>\n\n"
             f"Label each of these {len(items)} items.\n\n{rendered}")
 
 
 def judge_question(question: str, items: list[Evidence], model: str,
-                   prompt_name: str = PROMPT_NAME) -> dict[str, dict]:
+                   prompt_name: str = PROMPT_NAME, domain: str = "") -> dict[str, dict]:
     """Label every item for one question. Returns item id -> {label, reason}.
 
     If the judge skips or invents items, ask once more for just the missing
@@ -168,7 +170,7 @@ def judge_question(question: str, items: list[Evidence], model: str,
     labels: dict[str, dict] = {}
     todo = list(items)
     for _ in range(2):
-        out = llm.call_structured(model, system, judge_message(question, todo), Judgments)
+        out = llm.call_structured(model, system, judge_message(question, todo, domain), Judgments)
         wanted = {e.id for e in todo}
         for j in out.judgments:
             if j.id in wanted and j.id not in labels:
@@ -346,14 +348,17 @@ def main() -> None:
                         help="only draw the top-up audit: 8 pairs whose label changed from v1")
     parser.add_argument("--force", action="store_true", help="overwrite an audit sheet that holds verdicts")
     parser.add_argument("--model", default=settings.model_main)
+    parser.add_argument("--judge-prompt", choices=[PROMPT_NAME, PROMPT_NAME_V2, PROMPT_NAME_V3], default=None,
+                        help="default: the rubric that made the chosen label set (v1 or v2). Use v3 for a dataset that is not a clinic")
     args = parser.parse_args()
     v2 = args.labels == "v2"
     qrels_path = QRELS_V2_PATH if v2 else QRELS_PATH
-    prompt_name = PROMPT_NAME_V2 if v2 else PROMPT_NAME
+    prompt_name = args.judge_prompt or (PROMPT_NAME_V2 if v2 else PROMPT_NAME)
     chunkings = tuple(Chunking) if v2 else V1_CHUNKINGS
 
     data = json.loads((DATASET_DIR / "questions.json").read_text(encoding="utf-8"))
     evidence = load_evidence(ROOT / "evals" / "datasets" / data["built_on"])
+    domain = dataset_description(ROOT / "evals" / "datasets" / data["built_on"])
     by_id = {e.id: e for e in evidence}
     questions = {q["id"]: q["question"] for q in data["questions"]}
 
@@ -394,7 +399,7 @@ def main() -> None:
             # Judge only the pairs we have no label for. Re-judging old pairs would
             # cost money and could flip labels a human has already audited.
             print(f"judging {qid}: {len(new_ids)} new of {len(ids)} items", flush=True)
-            labels = judge_question(questions[qid], [by_id[i] for i in new_ids], args.model, prompt_name)
+            labels = judge_question(questions[qid], [by_id[i] for i in new_ids], args.model, prompt_name, domain)
             if not rejudged:
                 # The new labels haven't been audited, so the file is no longer fully audited.
                 rejudged = True

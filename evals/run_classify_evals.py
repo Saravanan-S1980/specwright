@@ -28,6 +28,7 @@ from app import llm  # noqa: E402
 from app.config import PRICES, settings  # noqa: E402
 from app.ingest.preview import text_head  # noqa: E402
 from app.schemas import SourceType  # noqa: E402
+from app.stages import classify as classify_stage  # noqa: E402
 from app.stages.classify import classify  # noqa: E402
 
 DATASETS_DIR = ROOT / "evals" / "datasets"
@@ -149,9 +150,15 @@ def main() -> None:
     parser.add_argument("--dataset", default=DEFAULT_DATASET)
     parser.add_argument("--model", default=settings.model_fast, choices=sorted(PRICES))
     parser.add_argument("--runs", type=int, default=1)
+    parser.add_argument("--prompt", default=classify_stage.PROMPT_VERSION,
+                        choices=sorted(x.stem for x in classify_stage.PROMPT_PATH.parent.glob("classify_v*.md")),
+                        help="which classifier prompt to score (default: the one the product uses)")
     args = parser.parse_args()
     if args.runs < 1:
         sys.exit("--runs must be at least 1")
+    # Point the stage at the chosen prompt, so the same script can score an old version.
+    classify_stage.PROMPT_VERSION = args.prompt
+    classify_stage.PROMPT_PATH = classify_stage.PROMPT_PATH.with_name(f"{args.prompt}.md")
     dataset_dir = DATASETS_DIR / args.dataset
     if not dataset_dir.is_dir():
         sys.exit(f"No dataset at {dataset_dir}")
@@ -166,7 +173,7 @@ def main() -> None:
     for i in range(1, args.runs + 1):
         result = run_once(dataset_dir, labels, args.model)
         results.append(result)
-        stem = RESULTS_DIR / f"{result['timestamp']}_{args.dataset}_classify_v1_{args.model}_run{i}"
+        stem = RESULTS_DIR / f"{result['timestamp']}_{args.dataset}_{classify_stage.PROMPT_VERSION}_{args.model}_run{i}"
         stem.with_suffix(".json").write_text(json.dumps(result, indent=2), encoding="utf-8")
         report = render(result)
         stem.with_suffix(".md").write_text(report, encoding="utf-8")
@@ -175,7 +182,7 @@ def main() -> None:
     if args.runs > 1:
         summary = summarize(results)
         text = render_summary(summary, results)
-        stem = RESULTS_DIR / f"{results[0]['timestamp']}_{args.dataset}_classify_v1_{args.model}_summary"
+        stem = RESULTS_DIR / f"{results[0]['timestamp']}_{args.dataset}_{classify_stage.PROMPT_VERSION}_{args.model}_summary"
         stem.with_suffix(".json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
         stem.with_suffix(".md").write_text(text, encoding="utf-8")
         print(text)

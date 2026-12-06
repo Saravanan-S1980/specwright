@@ -1,0 +1,97 @@
+{
+  "dataset": "doc_types_hard_v1",
+  "model": "claude-haiku-5-5",
+  "timestamp": "2026-12-06T18-10-15Z",
+  "latency_s": 25.3,
+  "usage": {
+    "api_calls": 15,
+    "input_tokens": 18468,
+    "output_tokens": 2867,
+    "cost_usd": 0.0033
+  },
+  "score": {
+    "total": 15,
+    "correct": 14,
+    "accuracy": 0.9333,
+    "confusion": {
+      "ticket": {
+        "ticket": 3,
+        "interview": 0,
+        "sop": 0,
+        "idea": 0,
+        "transcript": 0,
+        "requirement": 0,
+        "none": 0
+      },
+      "interview": {
+        "ticket": 0,
+        "interview": 2,
+        "sop": 0,
+        "idea": 0,
+        "transcript": 0,
+        "requirement": 0,
+        "none": 0
+      },
+      "sop": {
+        "ticket": 0,
+        "interview": 0,
+        "sop": 2,
+        "idea": 0,
+        "transcript": 0,
+        "requirement": 0,
+        "none": 0
+      },
+      "idea": {
+        "ticket": 1,
+        "interview": 0,
+        "sop": 0,
+        "idea": 2,
+        "transcript": 0,
+        "requirement": 0,
+        "none": 0
+      },
+      "transcript": {
+        "ticket": 0,
+        "interview": 0,
+        "sop": 0,
+        "idea": 0,
+        "transcript": 3,
+        "requirement": 0,
+        "none": 0
+      },
+      "requirement": {
+        "ticket": 0,
+        "interview": 0,
+        "sop": 0,
+        "idea": 0,
+        "transcript": 0,
+        "requirement": 2,
+        "none": 0
+      }
+    },
+    "wrong": [
+      {
+        "file": "request_tracker.xlsx",
+        "expected": "idea",
+        "got": "ticket"
+      }
+    ]
+  },
+  "reasons": {
+    "case_log_wide.xlsx": "Tabular log of short customer complaints, each with a case reference, reporter type, description and date, matching the support ticket pattern.",
+    "export_odd_columns.csv": "The file is a CSV table of short customer complaints, each with a ref ID, reporter, quoted complaint text, log date and handled flag, which matches a support ticket log.",
+    "family_profiles_stories.docx": "The file is a list of user stories (\"As a parent, I want... so that...\") describing features to build, which matches a requirements document.",
+    "front_desk_checklist.md": "The file is a checklist of imperative, step-by-step staff tasks (log in, print, check, call back), which matches a standard operating procedure.",
+    "front_desk_huddle.docx": "Several named team members (Asha, Priya, Dev) discuss a shared problem and agree on a next step, which reads as internal meeting notes rather than a single-person interview or customer complaint.",
+    "helpdesk_semicolons.csv": "Semicolon-delimited table with case IDs, open dates, and short customer messages describing complaints (double charge, logout issue, missing lady doctor).",
+    "idea_that_reads_like_a_spec.md": "It is unstructured free-text from one person (\"a thought I had in the shower\", \"I'd love to see this in the next release\") with no goals, acceptance criteria, or \"the system must\" language, so it reads as a wish rather than a spec.",
+    "interview_no_speakers.txt": "Question-and-answer format where a researcher asks open questions and one person describes their own experience booking their mother's appointments, despite the missing speaker labels.",
+    "one_line_vague.txt": "A single short, unstructured question-style wish about last-minute cancellations, with no steps, criteria, dialogue, or ticket structure.",
+    "patient_call_recording.vtt": "Speaker 1 asks open research questions (\"Can you tell me about the last time...\", \"What did you do then?\") and Speaker 2, a patient, describes their own experience, which matches an interview rather than an internal team meeting.",
+    "product_sync_looks_like_reqs.md": "It is notes from an internal product sync, with named attendees, a discussion section, owners and action items, despite the \"looks_like_reqs\" file name.",
+    "reminder_policy_prose.txt": "The file is a staff procedure for handling a reminder complaint, written as imperative steps (check the log, move the patient, write a note, escalate after two complaints).",
+    "reqs_pasted_from_email.txt": "The content is a numbered list of \"must\" conditions the clinic needs before go-live, with testable criteria like reminder timing windows, which reads as requirements even though it arrives as an email.",
+    "request_tracker.xlsx": "The file is a table of records, each with an ID (R-17 to R-20), a requester, a status and a short customer request, which matches a help-desk style log rather than a single free-text idea or a spec.",
+    "retro_bullets.txt": "It is internal team retro notes with \"went well / went badly\" sections and named owners for follow-up actions, which matches meeting notes rather than a ticket, interview, SOP, or spec."
+  }
+}

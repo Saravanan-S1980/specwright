@@ -339,7 +339,7 @@ def test_the_brief_has_the_reason_the_cited_ids_and_the_evidence_escaped(checker
 
 
 def test_the_fix_prompt_is_a_shipped_file_only():
-    assert prd_fix.available_prompts() == ["prd_fix_v1", "prd_fix_v2", "prd_fix_v3"]
+    assert prd_fix.available_prompts() == ["prd_fix_v1", "prd_fix_v2", "prd_fix_v3", "prd_fix_v4"]
     with pytest.raises(ValueError):
         prd_fix.load_prompt("../../etc/passwd")
     assert "Every clause of a fact" in prd_fix.load_prompt()
@@ -352,8 +352,8 @@ def test_the_default_fixer_must_read_as_naturally_as_the_original_and_v1_is_unto
 
 
 def test_the_default_fixer_never_drops_a_claim_and_reads_the_question_before_an_answer():
-    assert prd_fix.settings.prd_fix_prompt == "prd_fix_v3"
-    v3, v2 = prd_fix.load_prompt("prd_fix_v3"), prd_fix.load_prompt("prd_fix_v2")
+    assert prd_fix.settings.prd_fix_prompt == "prd_fix_v4"
+    v3, v2 = prd_fix.load_prompt("prd_fix_v4"), prd_fix.load_prompt("prd_fix_v2")
     assert "## Never drop a claim" in v3 and "moved_to_confirm" in v3 and "Choices to confirm" in v3
     assert "## Questions before answers" in v3 and "cite both IDs" in v3
     assert "moved_to_confirm" not in v2 and "Questions before answers" not in v2  # v2 is untouched
