@@ -18,7 +18,7 @@ from sqlalchemy import func, select
 from app.agents.critic import CostBudget
 from app.agents.design_critic import DesignReport, review_design
 from app.config import settings
-from app.db import Database, DesignRow, as_utc, database as default_database
+from app.db import Database, DesignRow, as_utc, database as default_database, touch_project
 from app.prds import PrdStore
 from app.stages.design import CriterionRef, DesignSpec, render_markdown, run_code_checks, write_design
 from app.stages.design_fix import run_fix_loop
@@ -116,6 +116,7 @@ class DesignStore:
                 markdown=render_markdown(spec, title=f"Design spec, version {version} (from PRD version {prd_version})"),
                 code_checks=[c.model_dump(mode="json") for c in code_checks], review=review.model_dump(mode="json"))
             s.add(row)
+            touch_project(s, project_id)
             s.flush()  # fills created_at
             return self._record(row)
 

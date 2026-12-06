@@ -355,6 +355,30 @@ Sonnet writes the **screens** once, with their states (`empty`, `loading`, `erro
 
 Run it with `python evals/run_design_evals.py` (needs `SPECWRIGHT_API_KEY` only, about $0.80 a run). Settings: `SPECWRIGHT_DESIGN_PROMPT`, `SPECWRIGHT_DESIGN_FLOWS_PROMPT`, `SPECWRIGHT_DESIGN_SURFACE_PROMPT`, `SPECWRIGHT_DESIGN_FIX_PROMPT` (now `design_fix_v2`), `SPECWRIGHT_DESIGN_FIX_ROUNDS`, `SPECWRIGHT_DESIGN_CRITIC_PROMPT`, and the critic settings above.
 
+### The web app (Session 24)
+
+`frontend/` is a Next.js app (TypeScript, Tailwind, shadcn/ui) that calls the API. It has six screens, one per step: projects, inputs, problems, features, PRD and design. Every number and status on screen is read from the API. The browser tests click through the whole path in a real browser against the real API, with the models scripted by replaying saved CareSlot eval runs (ADR 0034), so the pictures below show real model output, not filler.
+
+| | |
+| --- | --- |
+| **Projects:** list and create. | ![Projects](docs/screenshots/01-projects.png) |
+| **Inputs:** each file's detected type (correct it here), index status, duplicate flags. | ![Inputs](docs/screenshots/02-inputs.png) |
+| **Duplicates:** the new item beside the stored item it matches. | ![Duplicates](docs/screenshots/03-inputs-duplicates.png) |
+| **Problems:** run synthesis and the critic, read each verdict, select. | ![Problems](docs/screenshots/04-problems.png) |
+| **Features:** edit stories, criteria and Effort, accept or reject with a reason, RICE, edit history. | ![Features](docs/screenshots/05-features.png) |
+| **PRD citation:** click any citation. An answer comes with the question asked before it. | ![Citation](docs/screenshots/06-prd-citation.png) |
+| **PRD:** code checks, checker flags, accept a version. | ![PRD](docs/screenshots/07-prd.png) |
+| **Design:** screens, messages and one Mermaid flow per story. | ![Design](docs/screenshots/08-design.png) |
+
+Run the browser tests (no API key needed):
+
+```bash
+cd backend && pip install -e ".[dev]"
+cd ../frontend && npm install && npm run e2e
+```
+
+They start the scripted API (`backend/tests/scripted_server.py`, localhost only, refuses to start without `SPECWRIGHT_TEST_ONLY_SCRIPTED_MODELS=1`) and the built web app, and rewrite the screenshots in `docs/screenshots/`.
+
 ## Use Specwright from Claude (MCP server)
 
 **What MCP is.** The Model Context Protocol is a standard plug for AI tools. A client such as Claude Desktop or Claude Code asks a server "what tools do you have?", shows them to Claude, and runs one when Claude picks it. Think USB-C for tools: write the server once and every MCP client can use it.
@@ -427,6 +451,14 @@ export SPECWRIGHT_API_KEY=sk-ant-...
 export VOYAGE_API_KEY=pa-...   # only for retrieval and its eval
 pytest
 uvicorn app.main:app --reload
+```
+
+The web app, with the API running on port 8000:
+
+```bash
+cd frontend
+npm install
+npm run dev        # http://localhost:3000. Set SPECWRIGHT_API_URL if the API is elsewhere.
 ```
 
 ## License

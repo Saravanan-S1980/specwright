@@ -22,8 +22,8 @@ from sqlalchemy import delete, func, select
 
 from app.agents.critic import Critique
 from app.db import (
-    CritiqueRow, Database, EvidenceRow, FeatureHistoryRow, FeatureRow, FileRow, ProblemListRow, ProblemRow,
-    ProjectRow, database as default_database, utcnow,
+    CritiqueRow, Database, DuplicatePairRow, EvidenceRow, FeatureHistoryRow, FeatureRow, FileRow, ProblemListRow,
+    ProblemRow, ProjectInfoRow, ProjectRow, database as default_database, touch_project, utcnow,
 )
 from app.schemas import Evidence, Problem, SourceType
 
@@ -71,6 +71,11 @@ def _problem_citations(data: dict) -> set[str]:
 def _feature_citations(data: dict) -> set[str]:
     """Every evidence ID a stored Feature cites. Features cite through their user stories."""
     return {i for story in data.get("user_stories", []) for i in story.get("evidence_ids", [])}
+
+
+def _forget_duplicates(session, project_id: str, file_index: int) -> None:
+    session.execute(delete(DuplicatePairRow).where(
+        DuplicatePairRow.project_id == project_id, DuplicatePairRow.file_index == file_index))
 
 
 def _latest_list(session, project_id: str) -> int:
@@ -154,8 +159,8 @@ class EvidenceStore:
     def clear(self) -> None:
         """Empty the whole database. For tests: nothing in the app calls it."""
         with self.db.begin() as s:
-            for table in (FeatureHistoryRow, FeatureRow, CritiqueRow, ProblemRow, ProblemListRow,
-                          EvidenceRow, FileRow, ProjectRow):
+            for table in (FeatureHistoryRow, FeatureRow, CritiqueRow, ProblemRow, ProblemListRow, DuplicatePairRow,
+                          EvidenceRow, FileRow, ProjectRow, ProjectInfoRow):
                 s.execute(delete(table))
 
     def project_ids(self) -> list[str]:
@@ -219,6 +224,7 @@ class EvidenceStore:
                           source_type=source_type.value, sha256=sha256, raw=raw, status="active"))
             s.flush()  # the file row must exist before the evidence rows that point at it
             s.add_all(_to_row(project_id, file_index, n, item) for n, item in enumerate(evidence))
+            touch_project(s, project_id)
 
     def files(self, project_id: str) -> list[dict]:
         with self.db.begin() as s:
@@ -264,7 +270,9 @@ class EvidenceStore:
 
             s.execute(delete(EvidenceRow).where(
                 EvidenceRow.project_id == project_id, EvidenceRow.file_index == file_index))
+            _forget_duplicates(s, project_id, file_index)  # they named the old IDs
             s.add_all(_to_row(project_id, file_index, n, item) for n, item in enumerate(evidence))
+            touch_project(s, project_id)
             before = file.source_type
             file.source_type = source_type.value
             gone = set(old) - {e.id for e in evidence}
@@ -304,10 +312,39 @@ class EvidenceStore:
                 EvidenceRow.project_id == project_id, EvidenceRow.file_index == file_index)))
             s.execute(delete(EvidenceRow).where(
                 EvidenceRow.project_id == project_id, EvidenceRow.file_index == file_index))
+            _forget_duplicates(s, project_id, file_index)
+            touch_project(s, project_id)
             file.status, file.raw = "deleted", None  # keep the row so the number stays used
             reason = (f"File {file_index} ({file.filename}) was deleted, so "
                       f"{', '.join(sorted(gone)[:5])}{' and more' if len(gone) > 5 else ''} no longer exist.")
             return len(gone), _mark_stale(s, project_id, gone, reason)
+
+    def save_duplicates(self, project_id: str, file_index: int, pairs: list[tuple[str, str, float]]) -> None:
+        """Keep what the upload's duplicate check found: (new item ID, the item it matches, similarity).
+
+        GET /files shows them on every visit, not only in the upload response. Replaces any earlier pairs for the file.
+        """
+        with self.db.begin() as s:
+            _forget_duplicates(s, project_id, file_index)
+            s.add_all(DuplicatePairRow(project_id=project_id, file_index=file_index, new_id=new, existing_id=old,
+                                       similarity=score) for new, old, score in pairs)
+
+    def duplicates(self, project_id: str) -> dict[int, list[dict]]:
+        """File number -> its saved near-duplicate pairs, most similar first.
+
+        A pair is left out once either item is gone (its file was deleted or re-typed), so the list never
+        points at nothing.
+        """
+        with self.db.begin() as s:
+            alive = set(s.scalars(select(EvidenceRow.id).where(EvidenceRow.project_id == project_id)))
+            rows = s.scalars(select(DuplicatePairRow).where(DuplicatePairRow.project_id == project_id)
+                             .order_by(DuplicatePairRow.similarity.desc(), DuplicatePairRow.seq))
+            out: dict[int, list[dict]] = {}
+            for r in rows:
+                if r.new_id in alive and r.existing_id in alive:
+                    out.setdefault(r.file_index, []).append(
+                        {"id": r.new_id, "duplicate_of": r.existing_id, "similarity": round(r.similarity, 4)})
+            return out
 
 
 def disambiguate_tickets(
@@ -368,6 +405,7 @@ class ProblemStore:
             rows = [ProblemRow(project_id=project_id, list_version=version, id=f"PR-{n}", position=n,
                                data=p.model_dump(mode="json")) for n, p in enumerate(problems, start=1)]
             s.add_all(rows)
+            touch_project(s, project_id)
             return [self._stored(r) for r in rows]
 
     @staticmethod
@@ -411,3 +449,4 @@ class ProblemStore:
                 # merge = insert, or overwrite the row with the same key
                 s.merge(CritiqueRow(project_id=project_id, list_version=version, problem_id=problem_id,
                                     data=critique.model_dump(mode="json")))
+            touch_project(s, project_id)

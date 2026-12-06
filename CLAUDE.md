@@ -27,7 +27,7 @@ The owner is a product manager learning to build AI products hands-on. This repo
 - Python 3.12, FastAPI, Pydantic v2, Anthropic Python SDK
 - Tests: pytest. Every new module gets a test. Tests must pass without an API key: mock the model client.
 - Model IDs live in `backend/app/config.py`, never hard-coded elsewhere.
-- Frontend (Next.js) arrives in phase 4. Don't add it earlier.
+- Frontend: Next.js, TypeScript, Tailwind and shadcn/ui in `frontend/`. It only reads the API: no rules copied from the backend. Browser tests (Playwright) run against the scripted server, never a real model.
 
 ## Layout
 
@@ -41,6 +41,7 @@ backend/app/
   features.py    editable features: status, edit history, stale, the approval gate
   prds.py        saved PRD versions, the write-check-fix pipeline, and accepting a version
   decisions.py   project memory: the decisions log (rejections, hand edits, accepted PRDs) read from history
+  projects.py    project names, file counts and last-changed times (GET/POST /projects)
   designs.py     saved design versions, and the write-check-fix-review pipeline that needs an accepted PRD
   design_system.py  the fixed set of UI components a design may use
   ingest/        one parser per input type; intake.py stores an upload (shared by API and MCP)
@@ -50,6 +51,8 @@ backend/app/
   retrieval/     search: chunks, embed (the only Voyage caller), keyword, index, projects, duplicates
   llm.py         the only place that calls the Anthropic API
 backend/tests/
+  replay.py, scripted_server.py   scripted models that replay saved eval runs, for the browser tests
+frontend/        the web app (Next.js). e2e/ holds the Playwright tests; they write docs/screenshots/
 evals/
   datasets/      golden inputs with known answers
   run_evals.py

@@ -1,0 +1,115 @@
+// The shapes the API returns, written down once. They mirror backend/app/schemas.py and the stages.
+// Nothing here computes anything: every number and status on screen is read from these.
+
+export type ProjectInfo = { id: string; name: string; files: number; created_at: string; updated_at: string };
+
+export type DuplicatePair = { id: string; duplicate_of: string; similarity: number };
+export type FileEntry = {
+  file_index: number;
+  filename: string;
+  source_type: string;
+  evidence: number;
+  status: "indexing" | "ready" | "failed";
+  error: string | null;
+  duplicate_count: number;
+  duplicates: DuplicatePair[];
+};
+
+export type Evidence = {
+  id: string;
+  source_type: string;
+  text: string;
+  title: string | null;
+  metadata: Record<string, string>;
+};
+export type EvidenceDetail = { evidence: Evidence; where: string; file_index: number | null; filename: string | null; question: Evidence | null };
+
+export type Critique = {
+  outcome: string;
+  decision: string | null;
+  reason: string | null;
+  evidence_removed: string[];
+  evidence_added: string[];
+  merge_target: number | null;
+  new_severity: string | null;
+  steps_used: number;
+  cost_usd: number;
+  error: string | null;
+};
+export type Problem = {
+  title: string;
+  description: string;
+  persona: string;
+  severity: "low" | "medium" | "high" | "critical";
+  evidence_ids: string[];
+  kind: "voiced" | "latent" | null;
+  variants: { title: string; evidence_ids: string[] }[];
+};
+export type ProblemView = { id: string; problem: Problem; stale: boolean; stale_reason: string | null; critique: Critique | null };
+
+export type Story = { story: string; evidence_ids: string[]; assumption: string | null };
+export type Criterion = { given: string; when: string; then: string; surface: "screen" | "message" | "system" | null };
+export type Rice = { reach: number; impact: number; confidence: number; effort: number | null; score: number | null; notes: string[] };
+export type Feature = {
+  id: string;
+  title: string;
+  problem_ids: string[];
+  user_stories: Story[];
+  acceptance_criteria: Criterion[];
+  edge_cases: string[];
+  out_of_scope: string[];
+  rice: Rice;
+  warnings: string[];
+  status: "draft" | "accepted" | "rejected";
+  reject_reason: string | null;
+  stale: boolean;
+  stale_reason: string | null;
+};
+export type FeatureResult = { features: Feature[]; skipped: { problem_id: string; reason: string }[]; cost_usd: number };
+export type HistoryEntry = { seq: number; feature_id: string; changed_at: string; changed_by: string; field: string; old_value: unknown; new_value: unknown };
+
+export type CheckResult = { name: string; passed: boolean; problems: string[] };
+export type CheckedSentence = { ref: string; section: string; text: string; kind: string; evidence_ids: string[]; supported: boolean; reason: string };
+export type PrdSummary = {
+  version: number;
+  created_at: string;
+  feature_ids: string[];
+  checks_passed: number;
+  checks_total: number;
+  sentences_checked: number;
+  sentences_unsupported: number;
+  sentences_unchecked: number;
+  supported_by_round: number[];
+  fix_rounds: number;
+  accepted: boolean;
+};
+export type PrdRecord = {
+  project_id: string;
+  version: number;
+  created_at: string;
+  markdown: string;
+  prd: { evidence_appendix: { id: string }[] };
+  code_checks: CheckResult[];
+  code_checks_passed: boolean;
+  citations: { findings: CheckedSentence[]; unchecked: string[]; supported_share: number | null; cost_usd: number };
+  feature_ids: string[];
+  accepted: boolean;
+  accepted_at: string | null;
+  accepted_by: string | null;
+  cost_usd: number;
+  history: PrdSummary[];
+};
+
+export type DesignRecord = {
+  project_id: string;
+  version: number;
+  prd_version: number;
+  created_at: string;
+  markdown: string;
+  code_checks: CheckResult[];
+  code_checks_passed: boolean;
+  spec: { screens: { id: string; name: string; purpose: string; persona: string; states: unknown[] }[]; flows: unknown[]; messages: unknown[] };
+  review: { flagged: { criterion: string; text?: string; reason: string }[]; criteria_reviewed?: number; cost_usd: number };
+  cost_usd: number;
+  history: { version: number; prd_version: number; screens: number; checks_passed: number; criteria_flagged: number }[];
+};

@@ -13,6 +13,7 @@ so they can read the upload, but the blocking call itself runs in a worker threa
 """
 
 import asyncio
+import re
 import threading
 from contextlib import asynccontextmanager
 
@@ -29,11 +30,13 @@ from app.ingest.intake import (
 )
 from app.ingest.document import DocumentParseError
 from app.ingest.preview import text_head
+from app.ingest.transcript import question_before
 from app.ingest.router import SUPPORTED_EXTENSIONS, _ext
 from app.ingest.spreadsheet import OLD_XLS_MESSAGE
 from app.llm import StructuredOutputError
 from app.decisions import Decision, DecisionLog
 from app.designs import DesignNotFoundError, DesignRecord, DesignStore, NoAcceptedPrdError, write_and_save as design_and_save
+from app.projects import ProjectInfo, ProjectNameError, ProjectStore
 from app.prds import PrdNotAcceptableError, PrdNotFoundError, PrdRecord, PrdStore, write_and_save
 from app.retrieval.projects import ProjectSearch, SearchUnavailableError, UnknownProjectError
 from pydantic import BaseModel, Field
@@ -74,6 +77,8 @@ FEATURES = FeatureStore()
 PRDS = PrdStore()
 # Written designs, one row per version (Session 23).
 DESIGNS = DesignStore()
+# Project names and last-changed times (Session 24).
+PROJECTS = ProjectStore()
 # The project's memory (Session 22): read from the feature history and the PRD acceptances.
 DECISIONS = DecisionLog()
 
@@ -88,6 +93,25 @@ MAX_LISTED_DUPLICATES = 50
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+class CreateProject(BaseModel):
+    name: str = Field(description="What people call the project, up to 80 characters. The ID is made from it.")
+
+
+@app.get("/projects")
+def list_projects() -> list[ProjectInfo]:
+    """Every project with its name, file count and last-changed time, the most recently changed first."""
+    return PROJECTS.list()
+
+
+@app.post("/projects", status_code=201)
+def create_project(body: CreateProject) -> ProjectInfo:
+    """Make an empty project. Its `id` (made from the name) is what every other route takes in the URL."""
+    try:
+        return PROJECTS.create(body.name)
+    except ProjectNameError as exc:
+        raise HTTPException(422, str(exc)) from exc
 
 
 def _reject_repeat(project_id: str, raw: bytes) -> str:
@@ -123,6 +147,8 @@ def _ingest(
         commit_upload(EVIDENCE, project_id, filename, source_type, digest, file_index, evidence, raw)
     except CONFLICT_ERRORS as exc:
         raise HTTPException(409, str(exc)) from exc  # clashes with what's already stored
+    # Keep the pairs, so the Inputs screen can show them on every visit and not only in this response.
+    EVIDENCE.save_duplicates(project_id, file_index, [(d.id, d.duplicate_of, d.similarity) for d in duplicates])
 
     # Index after the response is sent, in two passes (ADR 0022): qa chunks first, so
     # search works within seconds, then contextual chunks (a Haiku call per chunk,
@@ -191,10 +217,11 @@ async def upload_document(
     return {**response, "classified_by": classified_by, "reason": reason}
 
 
-def _file_entry(project_id: str, entry: dict, statuses: dict[int, dict]) -> dict:
-    """One file as listed: the store's facts plus how far its search index has got."""
-    return {**entry, **statuses.get(entry["file_index"],
-                                    {"status": "indexing", "chunking": None, "error": None})}
+def _file_entry(project_id: str, entry: dict, statuses: dict[int, dict], duplicates: dict[int, list[dict]]) -> dict:
+    """One file as listed: the store's facts, how far its search index has got, and its near-duplicate pairs."""
+    pairs = duplicates.get(entry["file_index"], [])
+    return {**entry, **statuses.get(entry["file_index"], {"status": "indexing", "chunking": None, "error": None}),
+            "duplicate_count": len(pairs), "duplicates": pairs}
 
 
 @app.get("/projects/{project_id}/files")
@@ -204,9 +231,13 @@ def list_files(project_id: str) -> list[dict]:
     status: "indexing" (building, or searchable and still being upgraded),
     "ready" (built with the configured chunking) or "failed" (see error; a file
     that failed its upgrade is still searchable with qa chunks, see chunking).
+
+    `duplicates` lists the items of this file that matched an item already stored when it was uploaded
+    (`id`, `duplicate_of`, `similarity`), most similar first, and `duplicate_count` is its length.
+    A pair drops out if either item is later deleted.
     """
-    statuses = SEARCH.file_status(project_id)
-    return [_file_entry(project_id, f, statuses) for f in EVIDENCE.files(project_id)]
+    statuses, duplicates = SEARCH.file_status(project_id), EVIDENCE.duplicates(project_id)
+    return [_file_entry(project_id, f, statuses, duplicates) for f in EVIDENCE.files(project_id)]
 
 
 class FileCorrection(BaseModel):
@@ -233,7 +264,7 @@ async def correct_file(
     SEARCH.drop_missing(project_id)  # the old items stop appearing in results at once
     background.add_task(SEARCH.sync_quietly, project_id)  # index the new ones
     entry = next(f for f in EVIDENCE.files(project_id) if f["file_index"] == file_index)
-    return {**_file_entry(project_id, entry, SEARCH.file_status(project_id)),
+    return {**_file_entry(project_id, entry, SEARCH.file_status(project_id), EVIDENCE.duplicates(project_id)),
             "added": len(evidence), "preview": [e.model_dump() for e in evidence[:3]],
             "stale_problems": stale.problems, "stale_features": stale.features}
 
@@ -257,6 +288,53 @@ def list_evidence(project_id: str) -> list[Evidence]:
     return EVIDENCE.get(project_id, [])
 
 
+class EvidenceDetail(BaseModel):
+    """One evidence item as the side panel shows it: the item, where it came from, and its question if it is an answer."""
+
+    evidence: Evidence
+    where: str  # a plain-words place, e.g. "Ananya, 01_interview_ananya.txt, turn 14"
+    file_index: int | None
+    filename: str | None
+    question: Evidence | None  # the turn before an answer, when someone else asked it (ADR 0030)
+
+
+def _where(item: Evidence, filename: str | None) -> str:
+    """Say where an item sits, from what the parser kept: speaker, file, sheet, heading, turn or row."""
+    meta, parts = item.metadata, []
+    if meta.get("speaker"):
+        parts.append(meta["speaker"])
+    parts.append(filename or meta.get("source") or item.source_type.value)
+    if meta.get("sheet"):
+        parts.append(f"sheet {meta['sheet']}")
+    if meta.get("heading"):
+        parts.append(f"under {meta['heading']!r}")
+    for key in ("row", "line"):
+        if meta.get(key):
+            parts.append(f"{key} {meta[key]}")
+    turn = re.match(r"^M\d+-T(\d+)$", item.id)
+    if turn and item.source_type in (SourceType.transcript, SourceType.interview):
+        parts.append(f"turn {int(turn.group(1))}")
+    return ", ".join(parts)
+
+
+@app.get("/projects/{project_id}/evidence/{evidence_id}")
+def get_evidence_item(project_id: str, evidence_id: str) -> EvidenceDetail:
+    """One evidence item, where it came from, and the question before it when it is an answer.
+
+    The side panel behind every citation calls this. The question rule is `question_before`, the one the
+    citation checker uses, so the panel shows what the checker saw.
+    """
+    by_id = {e.id: e for e in EVIDENCE.get(project_id, [])}
+    item = by_id.get(evidence_id)
+    if item is None:
+        raise HTTPException(404, f"No evidence item {evidence_id!r} in project {project_id!r}")
+    file_index = int(item.metadata["file_index"]) if str(item.metadata.get("file_index", "")).isdigit() else None
+    names = {f["file_index"]: f["filename"] for f in EVIDENCE.files(project_id)}
+    filename = names.get(file_index)
+    return EvidenceDetail(evidence=item, where=_where(item, filename), file_index=file_index, filename=filename,
+                          question=question_before(item, by_id))
+
+
 @app.post("/projects/{project_id}/synthesize")
 def synthesize_project(project_id: str) -> ProblemList:
     evidence = EVIDENCE.get(project_id)
@@ -273,10 +351,72 @@ def synthesize_project(project_id: str) -> ProblemList:
     return result
 
 
+class CritiqueView(BaseModel):
+    """The critic's verdict on one problem, without the step-by-step trajectory (that stays in the database)."""
+
+    outcome: str  # "verdict", or why there isn't one: "step_limit", "cost_cap", "error"
+    decision: str | None  # keep, merge_with, split, downgrade_severity or drop
+    reason: str | None
+    evidence_removed: list[str]  # cited items the critic did not vouch for
+    evidence_added: list[str]  # supporting items it found that the problem hadn't cited
+    merge_target: int | None
+    new_severity: str | None
+    steps_used: int
+    cost_usd: float
+    error: str | None
+
+
+class ProblemView(StoredProblem):
+    """A stored problem and, once the critic has run, its verdict."""
+
+    critique: CritiqueView | None = None
+
+
+def _critique_view(c: Critique) -> CritiqueView:
+    v = c.verdict
+    return CritiqueView(
+        outcome=c.outcome, decision=v.decision.value if v else None, reason=v.reason if v else None,
+        evidence_removed=c.evidence_removed, evidence_added=c.evidence_added,
+        merge_target=v.merge_target if v else None, new_severity=v.new_severity.value if v and v.new_severity else None,
+        steps_used=c.steps_used, cost_usd=c.cost_usd, error=c.error)
+
+
+def _problem_views(project_id: str) -> list[ProblemView]:
+    verdicts = PROBLEMS.critiques(project_id)
+    return [ProblemView(**p.model_dump(), critique=_critique_view(verdicts[p.id]) if p.id in verdicts else None)
+            for p in PROBLEMS.get(project_id)]
+
+
 @app.get("/projects/{project_id}/problems")
-def list_problems(project_id: str) -> list[StoredProblem]:
-    """The problems from the last synthesize, each with the ID that POST /features takes."""
-    return PROBLEMS.get(project_id)
+def list_problems(project_id: str) -> list[ProblemView]:
+    """The problems from the last synthesize, each with the ID that POST /features takes.
+
+    `critique` is the critic's saved verdict, or null if the critic hasn't reviewed that problem yet
+    (run POST .../problems/critique, or define the problem: define reviews it first).
+    """
+    return _problem_views(project_id)
+
+
+@app.post("/projects/{project_id}/problems/critique")
+async def critique_stored_problems(project_id: str) -> list[ProblemView]:
+    """Run the critic on every problem in the current list and save its verdicts.
+
+    Unlike POST /critique, this needs no body: it reads the stored list, so a verdict belongs to a problem
+    ID (PR-3) and is still there after a restart. Define reuses a saved verdict instead of paying for it again.
+    It calls the deep model several times per problem, so it takes a minute or two and costs cents to dollars.
+    """
+    stored = PROBLEMS.get(project_id)
+    if not stored:
+        raise HTTPException(409, "No problems yet for this project. POST /projects/{id}/synthesize first.")
+    evidence = EVIDENCE.get(project_id) or []
+
+    def search(query: str, k: int):
+        return SEARCH.search(project_id, query, k)
+
+    critiques = await asyncio.to_thread(critique_problems, [p.problem for p in stored], evidence, search)
+    # critique_problems numbers problems 1..n in list order, and PR-n is the same order.
+    PROBLEMS.save_critiques(project_id, {f"PR-{c.problem_number}": c for c in critiques})
+    return _problem_views(project_id)
 
 
 class DefineRequest(BaseModel):
