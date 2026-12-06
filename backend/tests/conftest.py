@@ -8,12 +8,25 @@ search index backed by the fakes in tests/fakes.py.
 
 import pytest
 
-from app import main
+from app import llm, main
 from app.db import database
 from app.retrieval.contextualize import Contextualizer
 from app.retrieval.embed import Embedder
 from app.retrieval.projects import ProjectSearch
 from tests.fakes import FakeVoyage, fake_context_call
+
+
+@pytest.fixture(autouse=True)
+def no_real_model_calls(monkeypatch):
+    """A test that forgets to script a model call fails here instead of spending money.
+
+    It happened in Session 22: a new model call went unmocked and, with SPECWRIGHT_API_KEY set,
+    a test called the real API. Tests that exercise llm.py itself replace `_get_client` or `Anthropic` with their own fake.
+    """
+    def refuse(*args, **kwargs):
+        raise AssertionError("This test tried to call the real Anthropic API. Script the model call (see tests/test_prd_api.py).")
+
+    monkeypatch.setattr(llm, "Anthropic", refuse)  # the SDK class: every real call starts by building one
 
 
 @pytest.fixture

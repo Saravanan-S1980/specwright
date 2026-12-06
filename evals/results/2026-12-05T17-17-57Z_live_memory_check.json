@@ -1,0 +1,22 @@
+{
+  "problem": "PR-7",
+  "reason": "We won't build this ourselves: the vendor's app redesign ships it next quarter.",
+  "passed": true,
+  "came_back_without_respect": false,
+  "saved_by_regeneration": [],
+  "skipped": [
+    {
+      "problem_id": "PR-7",
+      "reason": "Not defined, it would bring back a feature you rejected. D-1: FT-7 \"Readable text that follows system font size\" was rejected. Reason: We won't build this ourselves: the vendor's app redesign ships it next quarter. It addressed the problem(s): \"App text is too small and pale, ignoring system font size\"."
+    }
+  ],
+  "control_features": [
+    "Readable text that follows system font size"
+  ],
+  "usage": {
+    "api_calls": 12,
+    "input_tokens": 54572,
+    "output_tokens": 7229,
+    "cost_usd": 0.3013
+  }
+}

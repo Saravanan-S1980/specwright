@@ -22,6 +22,7 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 
+from app.decisions import DecisionLog
 from app.db import Database, FeatureHistoryRow, FeatureRow, as_utc, database as default_database, utcnow
 from app.schemas import AcceptanceCriterion, FeatureStatus, UserStory
 from app.stages.define import Feature, FeatureResult, define_for_project
@@ -304,6 +305,7 @@ def define_and_save(
     """
     version = problems.version(project_id)
     exclude = features.protected(project_id, version, problem_ids)
-    result = define_for_project(problems, project_id, problem_ids, evidence, search, exclude=exclude)
+    past = DecisionLog(features.db).past(project_id)  # the PM's rejections and hand edits (ADR 0029)
+    result = define_for_project(problems, project_id, problem_ids, evidence, search, exclude=exclude, decisions=past)
     result.features = features.save_defined(project_id, result.features, version)
     return result

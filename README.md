@@ -265,9 +265,11 @@ Stage 4 writes a PRD from the accepted features (`backend/app/stages/prd.py`, `p
 | --- | --- |
 | `POST /projects/{id}/prd` | Write a new version. `409` with a clear message if no feature is accepted, before any model call |
 | `GET /projects/{id}/prd` | The latest version: sections, the rendered `markdown`, both kinds of check and `history` (every version) |
+| `POST /projects/{id}/prd/{version}/accept` | Accept a version (Session 22). `409` naming every failed code check, every open checker flag and every fact the checker never read. Also the `accept_prd` MCP tool |
+| `GET /projects/{id}/decisions` | The decisions log (Session 22): rejections with reasons, hand edits, accepted PRDs, oldest first, each with `in_force`. Also the `list_decisions` MCP tool |
 
 Every run is saved as the next version with its checks attached, even when a check fails: you read the report and decide. Two layers of checks run:
-- **Six code checks, no model.** Sections present, every cited ID exists and the writer was shown it, nothing stale, scope unchanged from the accepted features, every number in a fact is in its cited items, every assumption listed.
+- **Seven code checks, no model.** Sections present, every cited ID exists and the writer was shown it, nothing stale, scope unchanged from the accepted features, every number in a fact is in its cited items, every assumption listed, and (Session 22) every uncited choice listed under open questions.
 - **The citation checker** (`agents/citation_checker.py`, Opus). A third agent in the critics' loop style: it reads each cited sentence against its evidence with `get_evidence`, then answers with `submit_check`. Code makes sure it covers every sentence and can't call one supported without having read what it cites. It shares the critics' tool, budget and step settings, and reports without editing.
 
 **Eval.** `prd_v1` writes a PRD for a fixed set of five accepted features (FT-1, 4, 5, 8, 13, copied from the `define_v2` run) on `clinic_mixed_v1.1`. An Opus judge rates each of the nine written sections 0 to 2 with `prd_judge_v1`.
@@ -283,7 +285,43 @@ What the numbers show, and don't:
 - The writer's cost isn't in the saved record. The eval reads the full cost from the call trace.
 - **The audit.** The owner checked 12 of the judge's labels (`evals/datasets/prd_v1/audit.md`, judge's label hidden until done) and gave all 12 a 2. The judge agreed on 11 and gave a 1 on the other, never higher than the owner. All 12 owner labels are the same, so there is no kappa. The owner's fault checks missed sentences the citation checker flagged in 5 of the 12 rows: the owner reads for the gist of an item, the checker for every clause. The owner chose the clause-level standard: every clause of a fact sentence must be in its cited evidence (ADR 0027). Details in the dataset README.
 
-Run it with `python evals/run_prd_evals.py` (needs `SPECWRIGHT_API_KEY` only, about $0.40 a run). Settings: `SPECWRIGHT_PRD_PROMPT`, `SPECWRIGHT_CITATION_CHECKER_PROMPT`, `SPECWRIGHT_CITATION_BATCH_SIZE`, and the critic settings above.
+### Fix loop, accepting a PRD and Choices to confirm (Session 22)
+
+Three additions to stage 4 (ADR 0028).
+- **Choices to confirm.** A `choice` sentence that cites nothing can't be checked against evidence, so code copies it into the open questions, in its own group beside the evidence gaps. Nothing blocks on it: it is a list for the PM to confirm by reading.
+- **The fix loop** (`stages/prd_fix.py`). After the citation checker runs, each flagged sentence goes back to the writer with the checker's reason and the evidence. The writer cites an item that does say it, takes the unsupported clause out and lists it under Choices to confirm, or turns the sentence into a question. No claim is deleted (ADR 0030). Code only applies a fix that is allowed: only flagged sentences, only IDs the writer was shown, and a fact stays a fact. Only the rewritten sentences are read again. It stops after two rounds or when nothing is flagged, and every round is saved with the PRD version (`citations.rounds`, and `supported_by_round` in the history).
+- **An answer comes with its question** (ADR 0030). In a meeting or interview, "About 35 chats this month." only means something next to the turn before it ("... Count?"). When a cited item answers a question, the checker's `get_evidence` returns the question too, the fixer is shown it, and both may cite it, so a true sentence that needed the question stops being flagged. Prompts: `citation_checker_v2` and `prd_fix_v3`.
+- **Accepting.** `POST /projects/{id}/prd/{version}/accept` records the PM's sign-off. It refuses, and says which, while a saved code check failed, a sentence is still flagged after the loop, or a fact sentence was never read by the checker (a choice nobody read doesn't block).
+
+`prd_v1` with the loop, five features per run, same fixed features as before. Three evals: the first (judge `prd_judge_v1`, fixer `prd_fix_v1`) and two re-runs with the naturalness rule (fixer `prd_fix_v2`, judge `prd_judge_v2`, which also rates the PRD **before** the loop with the same rubric). Two runs each.
+
+| Eval | Supported, round 0 | Supported, after round 1 | Judge, rated 2 of 18 (before the loop) | Judge, rated 2 of 18 (after) | Loop cost | Total cost |
+| --- | --- | --- | --- | --- | --- | --- |
+| First (v1, v1) | 84 of 90 | 89 of 89 | not measured | 11 (mean 1.61) | $0.0975 | $0.93 |
+| Re-run A (v2, v2) | 75 of 81 | 81 of 81 | 13 (mean 1.72) | 13 (mean 1.72) | $0.0927 | $1.05 |
+| Re-run B (v2, v2) | 76 of 84 | 84 of 84 | 11 (mean 1.61) | 9 (mean 1.50) | $0.1214 | $1.11 |
+| Re-run C (checker v2, fixer v3, ADR 0030) | 82 of 95 | 93 of 94, then 94 of 94 after round 2 | 12 (mean 1.67) | 9 (mean 1.50) | $0.2543 | $1.34 |
+
+All four: 14 of 14 code checks, 0 numbers without a source. Round 2 ran for the first time in re-run C (one sentence).
+
+**Re-run C is not a like-for-like comparison with A and B.** The checker prompt changed, and the writer now also sees the question before each answer, so round 0 is a different PRD and a stricter reading (86% as written, against 91% before). Read it by its corrections: 14 applied, 0 refused. Seven left the text alone and only added citations, and each of those added the question before an answer (such as `M08-T033` to "about 35 chats ... asking to join a list"). One moved a claim to Choices to confirm: "Reminder times depend on a time zone for each patient or clinic." One sentence became an open question. The loop cost $0.25 of $1.34.
+
+What the numbers show, and don't:
+- The loop fixed every flagged sentence in one round in all three evals (6, 6 and 8 corrections). It costs about a tenth of a run.
+- **100% is the checker passing rewrites of its own flags**, written by a model that read its reasons. It isn't a person's judgment. The rewrites are the rows worth a hand check. The first eval's reasons are lost (see below), the two re-runs keep them (`flag_reason` in the JSON, and in the report).
+- **The same flagged sentence comes back in every eval.** "Support had about 35 chats this month asking for a list" is flagged in each run and rewritten a little differently each time, because the writer writes it again each time and M08-T034 never says "list".
+- **Three of the 14 corrections change only the citations.** The text stays and the writer adds the item that backs it (for example `D09-P002` for "Parents booking for a child").
+- **The section judge is too noisy to decide anything at this sample size.** Across re-runs A, B and C, 9 labels moved between before and after, and 6 of them were on sections whose text the loop never touched (non_goals twice, risks three times, success_metrics once). Same words, different label. A difference of two or three sections out of 18 is noise. Don't pick between versions on it (ADR 0028).
+- The first eval's JSON and rendered PRDs were deleted by mistake before a re-run that failed when the API credit ran out. The report in `evals/results` is restored from the console log.
+- The two-round stop is tested with scripted writers only: a live writer never needed round 2.
+
+### Project memory (Session 22)
+
+The decisions log (`backend/app/decisions.py`, ADR 0029) lists every feature rejection with its reason, every hand edit and every accepted PRD, in time order with IDs `D-1`, `D-2`. It is read from the feature history and the acceptance table, not stored a second time. When define or the PRD runs again, the model gets the decisions that still hold in a `<past_decisions>` block (the newest 25), and says which it respected (`respected_decisions`, with IDs code checks against the ones it was shown). A define writer that says a problem would only bring back a rejected feature saves nothing, and the problem comes back in `skipped` with the rejection quoted. Prompts: `define_v3` and `prd_v2`, which add one section to v2 and v1.
+
+**Live check** (`python evals/live_memory_check.py`, needs both API keys, about $0.30): define a problem, reject the feature with a reason, run a new synthesize list with the same problems, define again. The writer set `repeats_rejected` to D-1, nothing was saved, and the control with memory off wrote the feature again. One problem, one run: it shows the path works, not how often. The PRD side is covered by scripted tests only.
+
+Run the PRD eval with `python evals/run_prd_evals.py` (needs `SPECWRIGHT_API_KEY` only, about $0.50 a run with the loop). Settings: `SPECWRIGHT_PRD_PROMPT` (now `prd_v2`; the eval above pinned `prd_v1`), `SPECWRIGHT_PRD_FIX_PROMPT`, `SPECWRIGHT_PRD_FIX_ROUNDS` (default 2), `SPECWRIGHT_CITATION_CHECKER_PROMPT`, `SPECWRIGHT_CITATION_BATCH_SIZE`, and the critic settings above.
 
 ## Use Specwright from Claude (MCP server)
 
@@ -291,7 +329,7 @@ Run it with `python evals/run_prd_evals.py` (needs `SPECWRIGHT_API_KEY` only, ab
 
 **How it differs from the FastAPI route.** FastAPI is built for a program you wrote, such as a future web UI. That caller knows the URL and the JSON shape in advance. MCP is built for a model. The server describes each tool in words, and Claude decides when to call it from what you say. Same pipeline underneath, different door.
 
-Nine tools:
+Twelve tools:
 
 - `synthesize_tickets(csv_text)`: runs ingest and synthesize, returns the ranked problem list as JSON.
 - `list_datasets()`: lists the golden datasets and their planted problems.
@@ -303,7 +341,9 @@ Nine tools:
 - `define_features(problem_ids)`: turns the chosen problems into features with cited stories, Given/When/Then criteria, edge cases and RICE (reach, impact, confidence; effort is yours). Duplicates among the chosen problems are folded into one feature. It runs the critics too, takes a minute or two and costs about $0.18 a feature. The features are saved as drafts.
 - `list_features()`: shows the saved features with status, stale flag, stories, criteria and RICE, so you can review them in Claude Desktop.
 - `review_feature(fid, status, reason, effort)`: accepts or rejects a feature (rejecting needs a one-line reason) and sets its Effort. The change is kept in the history as made by `mcp`.
-- `write_prd()`: writes the PRD from the accepted features, every factual sentence cited, runs the six code checks and the citation checker, and saves it as the next version. It refuses with a clear message if no feature is accepted. It takes a minute or two and costs about a dollar.
+- `write_prd()`: writes the PRD from the accepted features, every factual sentence cited, runs the citation checker, sends flagged sentences back to the writer for up to two rounds, runs the seven code checks, and saves it as the next version. It refuses with a clear message if no feature is accepted. It takes a few minutes and costs a dollar or two.
+- `accept_prd(version)`: accepts a saved PRD version as your sign-off (the latest if you leave the version out). It refuses, and says which, if a code check failed or a checker flag is still open, or a fact sentence was never read.
+- `list_decisions()`: the project's decisions log, oldest first: rejections with reasons, hand edits and accepted PRDs, each marked in force or not.
 
 Evidence you load through the MCP server is saved in the same database the API uses, so it is still there when Claude Desktop restarts. Loading the same text again is refused as a repeat.
 

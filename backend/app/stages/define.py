@@ -29,10 +29,12 @@ from app.agents import critic
 from app.agents.critic import Critique, CostBudget, Decision, Searcher
 from app.agents.feature_critic import FeatureReview, review_feature
 from app.config import settings
+from app.ingest.transcript import question_before
 from app.llm import StructuredOutputError, call_structured
 from app.schemas import (
-    AcceptanceCriterion, Evidence, FeatureDraft, FeatureStatus, Problem, Rice, Severity, UserStory,
+    AcceptanceCriterion, Evidence, FeatureDraft, FeatureStatus, Problem, RespectedDecision, Rice, Severity, UserStory,
 )
+from app.decisions import PastDecisions, clean_respected
 from app.stages.synthesize import SEVERITY_RANK
 from app.store import ProblemStore, StoredProblem
 
@@ -84,6 +86,8 @@ class Feature(BaseModel):
     problem_review: ProblemReview
     review: FeatureReview
     warnings: list[str] = Field(default_factory=list, description="Things the PM should know before trusting this")
+    # Which past decisions (decisions.py) the writer says it kept to. Code dropped any ID it wasn't shown.
+    respected_decisions: list[RespectedDecision] = Field(default_factory=list)
     # Review state (Session 20). Define always writes a draft. The PM changes these through
     # PATCH /features/{id} (app/features.py), and the saved copy is the one that counts.
     status: FeatureStatus = FeatureStatus.draft
@@ -184,13 +188,17 @@ def clean_stories(stories: list[UserStory], allowed: set[str]) -> tuple[list[Use
     return kept, removed
 
 
-def format_items(items: list[Evidence]) -> str:
+def format_items(items: list[Evidence], *, mark_answers: bool = False) -> str:
     """Evidence as tagged blocks for the writer.
+
+    With `mark_answers`, an answer whose question is also in `items` carries `answers="M08-T033"`, so the writer
+    can see which turn it replies to (ADR 0030). Off for define, whose briefs stay as they were.
 
     Like synthesize's `format_evidence`, plus the speaker: a story's persona has to be
     named in the evidence, and in an interview the speaker is who is talking.
     """
     blocks = []
+    by_id = {i.id: i for i in items}
     for item in items:
         text = escape(item.text)
         if item.title:
@@ -200,12 +208,16 @@ def format_items(items: list[Evidence]) -> str:
             value = item.metadata.get(key)
             if value:
                 attrs += f' {key}="{escape(value, quote=True)}"'
+        question = question_before(item, by_id) if mark_answers else None
+        if question:
+            attrs += f' answers="{escape(question.id, quote=True)}"'
         blocks.append(f"<evidence {attrs}>\n{text}\n</evidence>")
     return "\n\n".join(blocks)
 
 
-def build_brief(members: list[tuple[StoredProblem, Critique | None]], items: list[Evidence]) -> str:
-    """The user message for the writing call: the problem(s), the critic's notes and the evidence it may cite."""
+def build_brief(members: list[tuple[StoredProblem, Critique | None]], items: list[Evidence],
+                decisions: PastDecisions | None = None) -> str:
+    """The user message for the writing call: the problem(s), the critic's notes, the PM's past decisions and the evidence it may cite."""
     parts = []
     for stored, critique in members:
         p = stored.problem
@@ -217,6 +229,8 @@ def build_brief(members: list[tuple[StoredProblem, Critique | None]], items: lis
         parts.append(f'<problem id="{escape(stored.id)}">\n{escape(json.dumps(shown, indent=1, ensure_ascii=False), quote=False)}\n</problem>')
         if critique and critique.verdict:
             parts.append(f'<critic_note problem="{escape(stored.id)}">\n{escape(critique.verdict.reason, quote=False)}\n</critic_note>')
+    if decisions:
+        parts.append(decisions.block())
     parts.append("The evidence you may cite:\n\n" + format_items(items))
     return "\n\n".join(parts)
 
@@ -288,6 +302,7 @@ def _define_group(
     target: StoredProblem, folded: list[StoredProblem], unselected_target: str | None,
     critiques: dict[str, Critique], evidence_by_id: dict[str, Evidence], budget: CostBudget, *,
     define_prompt: str | None, feature_critic_prompt: str | None, writer_model: str | None,
+    decisions: PastDecisions | None = None,
 ) -> tuple[Feature | None, Skipped | None]:
     """Write and review one feature (one problem, or a target with duplicates folded in). Never raises."""
     members = [target, *folded]
@@ -303,14 +318,27 @@ def _define_group(
     try:
         draft = call_structured(
             model=writer_model or settings.model_main, system=load_prompt(define_prompt),
-            user=build_brief(list(zip(members, crits)), items), output_model=FeatureDraft)
+            user=build_brief(list(zip(members, crits)), items, decisions), output_model=FeatureDraft)
     except StructuredOutputError as exc:
         return None, Skipped(problem_id=target.id, reason=f"The model didn't return a valid feature: {exc}")
+
+    # Project memory (ADR 0029). The writer says this problem would only bring back a rejected feature:
+    # code checks the ID, then saves nothing. An ID that isn't a rejected decision saves nothing either,
+    # because the rest of such an answer was written to be ignored.
+    if draft.repeats_rejected:
+        rejected = {d.id: d for d in (decisions.of_kind("feature_rejected") if decisions else [])}
+        hit = rejected.get(draft.repeats_rejected)
+        if hit is None:
+            return None, Skipped(problem_id=target.id, reason=(
+                f"The writer said this repeats a rejected feature ({draft.repeats_rejected}), but the project has no such "
+                "rejection in force, so nothing was written. Define it again."))
+        return None, Skipped(problem_id=target.id, reason=f"Not defined, it would bring back a feature you rejected. {hit.id}: {hit.text}")
 
     stories, removed = clean_stories(draft.user_stories, {e.id for e in items})
     if not stories:
         return None, Skipped(problem_id=target.id, reason="No story kept a valid citation.")
     warnings = []
+    respected = clean_respected(draft.respected_decisions, decisions.ids if decisions else set())
     if removed:
         warnings.append(f"{removed} cited ID(s) removed from the stories because they weren't in the evidence this feature may cite.")
     assumed = [n for n, s in enumerate(stories, start=1) if s.assumption]
@@ -347,7 +375,7 @@ def _define_group(
             reason=verdict.reason if verdict else None,
             evidence_removed=first.evidence_removed if first else [], evidence_added=first.evidence_added if first else [],
             cost_usd=first.cost_usd if first else 0.0),
-        review=review, warnings=warnings)
+        review=review, warnings=warnings, respected_decisions=respected)
     return feature, None
 
 
@@ -356,6 +384,7 @@ def define_features(
     search: Searcher, *, cached_critiques: dict[str, Critique] | None = None,
     max_cost_usd: float | None = None, workers: int | None = None,
     define_prompt: str | None = None, feature_critic_prompt: str | None = None, writer_model: str | None = None,
+    decisions: PastDecisions | None = None,
 ) -> FeatureResult:
     """Define a feature for each selected problem, in parallel, folding duplicates together.
 
@@ -394,7 +423,7 @@ def define_features(
         target, folded = group
         return _define_group(target, folded, unselected.get(target.id), critiques, evidence_by_id, budget,
                              define_prompt=define_prompt, feature_critic_prompt=feature_critic_prompt,
-                             writer_model=writer_model)
+                             writer_model=writer_model, decisions=decisions)
 
     outcomes = pmap(write, groups)
     features = [f for f, _ in outcomes if f]
@@ -415,6 +444,7 @@ class NoProblemsError(ValueError):
 def define_for_project(
     problems: ProblemStore, project_id: str, problem_ids: list[str],
     evidence: list[Evidence], search: Searcher, *, exclude: dict[str, str] | None = None,
+    decisions: PastDecisions | None = None,
 ) -> FeatureResult:
     """Look up, define, remember the critic's verdicts. Saving the features is app/features.py's job.
 
@@ -433,7 +463,7 @@ def define_for_project(
             f"Unknown problem ID(s): {', '.join(exc.args[0])}. Known: {', '.join(s.id for s in everyone)}.") from exc
     exclude = exclude or {}
     result = define_features([s for s in selected if s.id not in exclude], everyone, evidence, search,
-                             cached_critiques=problems.critiques(project_id))
+                             cached_critiques=problems.critiques(project_id), decisions=decisions)
     problems.save_critiques(project_id, result.new_critiques)
     result.skipped = sorted(result.skipped + [Skipped(problem_id=i, reason=why) for i, why in exclude.items()
                                               if i in {s.id for s in selected}],

@@ -39,8 +39,10 @@ backend/app/
   db.py          SQLAlchemy tables and the connection (SQLite by default)
   store.py       evidence and problem stores, saved in the database
   features.py    editable features: status, edit history, stale, the approval gate
+  prds.py        saved PRD versions, the write-check-fix pipeline, and accepting a version
+  decisions.py   project memory: the decisions log (rejections, hand edits, accepted PRDs) read from history
   ingest/        one parser per input type; intake.py stores an upload (shared by API and MCP)
-  stages/        one module per pipeline stage (synthesize.py, define.py, ...)
+  stages/        one module per pipeline stage (synthesize.py, define.py, prd.py, prd_fix.py, ...)
   agents/        agents that run a tool loop (critic.py): Claude picks tools, our code runs them
   prompts/       versioned prompt files, e.g. synthesize_v1.md
   retrieval/     search: chunks, embed (the only Voyage caller), keyword, index, projects, duplicates

@@ -28,9 +28,10 @@ from pydantic import BaseModel, Field, ValidationError, computed_field
 
 from app.agents.critic import CostBudget, GetEvidenceInput, MAX_GET_IDS, Step, ToolCall, run_get_evidence
 from app.config import settings
+from app.ingest.transcript import question_before
 from app.llm import call_with_tools, tool_schema, write_trace
 from app.schemas import Evidence
-from app.stages.prd import Prd, Ref, iter_sentences
+from app.stages.prd import FixRound, Prd, Ref, iter_sentences
 
 PROMPT_DIR = Path(__file__).parent.parent / "prompts"
 TRACE_PATH = Path("traces/citation_checker.jsonl")
@@ -97,6 +98,9 @@ class CitationReport(BaseModel):
     # Cited sentences nobody read: the batch ran out of steps or money, or the API failed.
     unchecked: list[str] = Field(default_factory=list)
     batches: list[BatchRun] = Field(default_factory=list)
+    # The fix loop's history (Session 22). `findings` always describes the PRD as saved, after the rounds.
+    # Kept here, not in a new column, so PRDs saved before the loop still load.
+    rounds: list[FixRound] = Field(default_factory=list)
 
     @computed_field
     @property
@@ -178,6 +182,29 @@ def check_findings(args: CheckInput, batch: list[Ref], seen: set[str]) -> list[S
     return sorted(args.findings, key=lambda f: f.sentence)
 
 
+def read_evidence(args: GetEvidenceInput, evidence_by_id: dict[str, Evidence], seen: set[str]) -> str:
+    """`get_evidence`, plus the question before each answer (ADR 0030).
+
+    "About 35 chats this month." is only about a waitlist next to the question before it. So an item that
+    answers a question comes back followed by a `<question_before>` block. The checker may treat both as
+    read, and a sentence that cites both is judged on both together.
+    """
+    text = run_get_evidence(args, evidence_by_id, seen)
+    asked = set(args.ids)
+    extra = []
+    for item_id in dict.fromkeys(args.ids):
+        item = evidence_by_id.get(item_id)
+        q = question_before(item, evidence_by_id) if item else None
+        if q is None or q.id in asked:
+            continue
+        who = q.metadata.get("speaker")
+        attrs = f'id="{escape(q.id, quote=True)}" answered_by="{escape(item_id, quote=True)}"' + (f' speaker="{escape(who, quote=True)}"' if who else "")
+        extra.append(f"<question_before {attrs}>\n{escape(q.text)}\n</question_before>")
+        seen.add(q.id)
+        asked.add(q.id)
+    return text + ("\n\n" + "\n\n".join(extra) if extra else "")
+
+
 def _run_tool(call: Any, evidence_by_id: dict[str, Evidence], batch: list[Ref], seen: set[str],
               allowed: set[str]) -> tuple[str, bool, list[SentenceFinding] | None]:
     """Run one tool call. Returns (text for Claude, is_error, the findings if this call ended the check)."""
@@ -190,7 +217,7 @@ def _run_tool(call: Any, evidence_by_id: dict[str, Evidence], batch: list[Ref], 
         problems = "; ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in exc.errors())
         return f"Invalid input for {name}: {problems}", True, None
     if isinstance(args, GetEvidenceInput):
-        return run_get_evidence(args, evidence_by_id, seen), False, None
+        return read_evidence(args, evidence_by_id, seen), False, None
     result = check_findings(args, batch, seen)
     if isinstance(result, str):
         return result, True, None
@@ -265,14 +292,17 @@ def check_batch(
     return [], run  # no check submitted: outcome stays step_limit (or cost_cap, error)
 
 
-def check_prd(
-    prd: Prd, evidence_by_id: dict[str, Evidence], budget: CostBudget | None = None, *,
+def check_refs(
+    refs: list[Ref], evidence_by_id: dict[str, Evidence], budget: CostBudget | None = None, *,
     model: str | None = None, prompt_version: str | None = None, max_steps: int | None = None,
     effort: str | None = None, workers: int | None = None, batch_size: int | None = None,
 ) -> CitationReport:
-    """Read every cited sentence of the PRD against its evidence. Batches run in parallel and share one budget."""
+    """Read these sentences (only those) against their evidence. Batches run in parallel and share one budget.
+
+    The fix loop calls this with just the sentences it rewrote (ADR 0028). `check_prd` calls it with all of them.
+    """
     budget = budget or CostBudget(settings.critic_max_cost_usd)
-    batches = make_batches(cited_sentences(prd), batch_size or settings.citation_batch_size)
+    batches = make_batches([r for r in refs if r.sentence.evidence_ids], batch_size or settings.citation_batch_size)
 
     def run(item: tuple[int, list[Ref]]) -> tuple[list[CheckedSentence], BatchRun]:
         n, batch = item
@@ -294,3 +324,8 @@ def check_prd(
         if batch_run.outcome != "checked":
             report.unchecked += batch_run.refs
     return report
+
+
+def check_prd(prd: Prd, evidence_by_id: dict[str, Evidence], budget: CostBudget | None = None, **kwargs: Any) -> CitationReport:
+    """Read every cited sentence of the PRD against its evidence. Same options as `check_refs`."""
+    return check_refs(cited_sentences(prd), evidence_by_id, budget, **kwargs)

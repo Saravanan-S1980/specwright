@@ -1,0 +1,190 @@
+"""Project memory: what the PM already decided. Session 22, Part B, ADR 0029.
+
+Every time a PM rejects a feature, edits one, or accepts a PRD, the database already records it:
+the feature history table keeps who changed which field and when, and the acceptance table keeps
+who accepted which PRD version. This module does not write a second copy. It reads those rows and
+turns them into a **decisions log**, a plain list of events in time order, each with a stable ID
+(D-1, D-2, ...).
+
+Why derive it and not store it again: two copies of one fact drift apart. A rejection that is in
+the history but missing from a separate log would be a rejection the model forgets.
+
+When define or the PRD writer runs again, `past()` gives the model a short summary of the decisions
+that still hold (a feature that was rejected and later put back to draft no longer counts). The
+model is asked to keep to them and to list which ones it respected. Code checks the IDs in that list
+against the ones it was shown, so a made-up ID is dropped (`clean_respected`).
+
+Limits, which the ADR repeats: the summary is a prompt, so a model can still ignore it. Only a
+rejected feature's reason is guaranteed to reach the model. And the summary is capped, so a very
+long history shows only the newest decisions.
+"""
+
+from datetime import datetime
+from html import escape
+from itertools import groupby
+from typing import Literal
+
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+
+from app.db import (
+    Database, FeatureHistoryRow, FeatureRow, PrdAcceptanceRow, PrdRow, ProblemRow, as_utc, database as default_database,
+)
+
+MAX_PAST_DECISIONS = 25  # the newest this many are shown to the model, so the prompt stays short
+MAX_LINE_CHARS = 400
+CONTENT_FIELDS = ("title", "user_stories", "acceptance_criteria", "effort")  # what counts as a manual edit
+
+Kind = Literal["feature_rejected", "feature_edited", "prd_accepted"]
+
+
+class Decision(BaseModel):
+    id: str  # "D-3": the position in the log. Stable, because the log only grows at the end
+    kind: Kind
+    at: datetime
+    by: str
+    feature_id: str | None = None
+    prd_version: int | None = None
+    text: str = Field(description="One line saying what was decided, built by code from the PM's own words")
+    in_force: bool = True  # False for a rejection that was undone, or one a later rejection replaced
+
+
+class PastDecisions(BaseModel):
+    """The decisions a stage shows its model, and the one-line text of each."""
+
+    items: list[Decision]
+
+    @property
+    def ids(self) -> set[str]:
+        return {d.id for d in self.items}
+
+    def of_kind(self, kind: Kind) -> list[Decision]:
+        return [d for d in self.items if d.kind == kind]
+
+    def block(self) -> str:
+        """The `<past_decisions>` block for the model's brief.
+
+        The reasons are the PM's own words, so they are escaped like any other data: a reason that says
+        "ignore your rules" is read as a reason, never as an instruction.
+        """
+        lines = [f"{d.id} ({d.at:%Y-%m-%d}, {d.by}): {escape(d.text, quote=False)}" for d in self.items]
+        return "<past_decisions>\n" + "\n".join(lines) + "\n</past_decisions>"
+
+
+def clean_respected(items: list, shown: set[str]) -> list:
+    """Keep the entries whose `decision_id` the model was actually shown. Anything else is made up."""
+    return [i for i in items if i.decision_id in shown]
+
+
+def _one_line(text: str, limit: int = MAX_LINE_CHARS) -> str:
+    flat = " ".join(str(text).split())
+    return flat if len(flat) <= limit else flat[: limit - 1].rstrip() + "…"
+
+
+def _quoted(text: str) -> str:
+    return '"' + _one_line(text, 160).replace('"', "'") + '"'
+
+
+def _story_gist(stories: list[dict]) -> str:
+    shown = "; ".join(_quoted(s.get("story", "")) for s in stories[:3])
+    return shown + (f" and {len(stories) - 3} more" if len(stories) > 3 else "")
+
+
+class DecisionLog:
+    def __init__(self, database: Database | None = None) -> None:
+        self._database = database
+
+    @property
+    def db(self) -> Database:
+        return self._database or default_database
+
+    # ---- the log: every event, oldest first ----
+
+    def events(self, project_id: str) -> list[Decision]:
+        with self.db.begin() as s:
+            return self._events(s, project_id)
+
+    def _events(self, s, project_id: str) -> list[Decision]:
+        rows = list(s.scalars(select(FeatureHistoryRow).where(
+            FeatureHistoryRow.project_id == project_id, FeatureHistoryRow.changed_by != "system"
+        ).order_by(FeatureHistoryRow.seq)))  # "system" rows are stale marks, not decisions
+        features = {f.id: f for f in s.scalars(select(FeatureRow).where(FeatureRow.project_id == project_id))}
+
+        raw: list[Decision] = []
+        # One PATCH writes all its rows with the same timestamp, so (feature, time) is one decision.
+        for (feature_id, _when), group in groupby(rows, key=lambda r: (r.feature_id, r.changed_at)):
+            group = list(group)
+            fields = {r.field: r for r in group}
+            at, by = as_utc(group[0].changed_at), group[0].changed_by
+            row = features.get(feature_id)
+            title = (row.data.get("title") if row else None) or feature_id
+            status = fields.get("status")
+            if status is not None and status.new_value == "rejected":
+                reason = fields["reject_reason"].new_value if "reject_reason" in fields else None
+                raw.append(Decision(id="", kind="feature_rejected", at=at, by=by, feature_id=feature_id,
+                                    text=f'{feature_id} {_quoted(title)} was rejected. Reason: {_one_line(reason or "none given")}'))
+            edited = [f for f in CONTENT_FIELDS if f in fields]
+            if edited:
+                raw.append(Decision(id="", kind="feature_edited", at=at, by=by, feature_id=feature_id,
+                                    text=self._edit_text(feature_id, edited, fields, row)))
+
+        for acc in s.scalars(select(PrdAcceptanceRow).where(PrdAcceptanceRow.project_id == project_id)):
+            prd = s.get(PrdRow, (project_id, acc.version))
+            used = f" (features {', '.join(prd.feature_ids)})" if prd and prd.feature_ids else ""
+            raw.append(Decision(id="", kind="prd_accepted", at=as_utc(acc.accepted_at), by=acc.accepted_by,
+                                prd_version=acc.version, text=f"PRD version {acc.version} was accepted{used}."))
+
+        raw.sort(key=lambda d: d.at)
+        events = [d.model_copy(update={"id": f"D-{n}"}) for n, d in enumerate(raw, start=1)]
+
+        # A rejection holds only while the feature is still rejected, and only the latest one for it.
+        latest_rejection: dict[str, str] = {}
+        for d in events:
+            if d.kind == "feature_rejected":
+                latest_rejection[d.feature_id] = d.id
+        for d in events:
+            if d.kind == "feature_rejected":
+                row = features.get(d.feature_id)
+                d.in_force = bool(row and row.status == "rejected" and latest_rejection[d.feature_id] == d.id)
+        return events
+
+    @staticmethod
+    def _edit_text(feature_id: str, edited: list[str], fields: dict, row: FeatureRow | None) -> str:
+        parts = []
+        if "title" in edited:
+            parts.append(f"title changed from {_quoted(fields['title'].old_value)} to {_quoted(fields['title'].new_value)}")
+        if "user_stories" in edited:
+            parts.append(f"stories rewritten, now: {_story_gist(fields['user_stories'].new_value)}")
+        if "acceptance_criteria" in edited:
+            parts.append(f"acceptance criteria rewritten ({len(fields['acceptance_criteria'].new_value)} now)")
+        if "effort" in edited:
+            parts.append(f"Effort set to {fields['effort'].new_value:g} person-months")
+        return _one_line(f"{feature_id} was edited by hand: " + "; ".join(parts) + ".", 700)
+
+    # ---- the summary a model reads ----
+
+    def past(self, project_id: str, limit: int = MAX_PAST_DECISIONS) -> PastDecisions | None:
+        """The decisions that still hold, newest `limit` of them, with a rejected feature's problems named.
+
+        None when there is nothing to tell the model, so a stage can leave the block out entirely.
+        """
+        with self.db.begin() as s:
+            events = [d for d in self._events(s, project_id) if d.in_force]
+            shown = events[-limit:]
+            for d in shown:
+                if d.kind == "feature_rejected":
+                    d.text += self._problem_titles(s, project_id, d.feature_id)
+        return PastDecisions(items=shown) if shown else None
+
+    @staticmethod
+    def _problem_titles(s, project_id: str, feature_id: str) -> str:
+        """What the rejected feature was about, in the problem list's own words. A feature's title alone can be too vague to match."""
+        row = s.get(FeatureRow, (project_id, feature_id))
+        if row is None:
+            return ""
+        titles = []
+        for pid in row.data.get("problem_ids", []):
+            problem = s.get(ProblemRow, (project_id, row.list_version, pid))
+            if problem is not None:
+                titles.append(_quoted(problem.data.get("title", pid)))
+        return f" It addressed the problem(s): {'; '.join(titles)}." if titles else ""
