@@ -31,6 +31,11 @@ export function PageTitle({ title, children }: { title: string; children?: React
   );
 }
 
+// "1 file", "2 files". Only for words that add an s.
+export function plural(n: number, word: string): string {
+  return `${n} ${word}${n === 1 ? "" : "s"}`;
+}
+
 export function when(iso: string): string {
   return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }

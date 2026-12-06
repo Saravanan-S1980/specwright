@@ -13,17 +13,27 @@ const FILES = fs.readdirSync(DATASET).sort().map((f) => path.join(DATASET, f));
 // The five features the saved PRD run was written from.
 const ACCEPT = ["FT-1", "FT-4", "FT-5", "FT-8", "FT-13"];
 
+// The scripted server's own address (playwright.config.ts starts it). The flag switch lives there, not in the real API.
+const API = "http://127.0.0.1:8765";
+const MAX_SHOT_HEIGHT = 1400;
+
 async function shot(name: string, opts: { fullPage?: boolean } = {}) {
   // Let a sliding panel or a fade finish first, or the picture catches it half way.
   await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null))));
   fs.mkdirSync(SHOTS, { recursive: true });
-  await page.screenshot({ path: path.join(SHOTS, `${name}.png`), fullPage: opts.fullPage ?? true });
+  const file = path.join(SHOTS, `${name}.jpg`);
+  // JPEG, and at most the top 1400 px of a long page: eight full-length PNGs were 7 MB, too heavy to keep in the repo.
+  if (opts.fullPage === false) {
+    await page.screenshot({ path: file, type: "jpeg", quality: 70 });
+  } else {
+    const height = await page.evaluate(() => document.documentElement.scrollHeight);
+    await page.screenshot({ path: file, type: "jpeg", quality: 70, fullPage: true, clip: { x: 0, y: 0, width: 1280, height: Math.min(height, MAX_SHOT_HEIGHT) } });
+  }
 }
 
 test.describe.configure({ mode: "serial" });
 
-// One browser page for the whole path, like one person using the app. The problems you tick on one screen are kept in
-// this browser's local storage, and the Features screen reads them from there.
+// One browser page for the whole path, like one person using the app.
 let page: Page;
 let projectUrl = "";
 
@@ -103,6 +113,14 @@ test("3. problems: run synthesis and the critic, then select", async () => {
   await expect(page.getByText("13 problems, 13 reviewed by the critic")).toBeVisible();
   for (const id of ACCEPT) await page.getByLabel(`Select ${id.replace("FT", "PR")}`, { exact: true }).click();
   await expect(page.getByText("5 selected")).toBeVisible();
+  // The selection is saved by the API, not held in the browser: a reload keeps it, and the decisions log records it.
+  await page.reload();
+  await expect(page.getByText("5 selected")).toBeVisible();
+  await expect(page.getByLabel("Select PR-4", { exact: true })).toBeChecked();
+  const log = await (await page.request.get(`${API}/projects/${projectUrl.split("/").pop()}/decisions`)).json();
+  const picked = log.filter((d: { kind: string }) => d.kind === "problems_selected");
+  expect(picked).toHaveLength(1); // five clicks, one decision: a run of changes is shown once
+  expect(picked[0].problem_ids).toEqual(ACCEPT.map((f) => f.replace("FT", "PR")));
   await shot("04-problems");
 });
 
@@ -162,6 +180,29 @@ test("5. PRD: generate, open a citation, read the checks, accept", async () => {
   await page.getByRole("button", { name: "Accept version 1" }).click();
   await expect(page.getByText(/accepted by web/)).toBeVisible();
   await shot("07-prd");
+});
+
+test("5b. PRD: a flagged sentence shows in the checker panel and blocks accepting", async () => {
+  // Switch the scripted models to the PRD as first written, with the one sentence the real checker flagged.
+  await page.request.post(`${API}/__replay/flag-prd`, { data: { on: true } });
+  try {
+    await page.goto(`${projectUrl}/prd`);
+    await page.getByRole("button", { name: "Write a new version" }).click();
+    await expect(page.getByText("Version 2", { exact: true })).toBeVisible();
+    const panel = page.locator("[data-slot='card']").filter({ hasText: "Citation checker" });
+    await expect(panel).toContainText("one in five reminders going out more than an hour after");
+    await expect(panel).toContainText("SMS provider logs, not a support log");
+    await expect(panel).toContainText("summary.3");
+    await expect(page.getByText("Code checks 7 of 7 passed")).toBeVisible();
+
+    // The API refuses to accept a version that still has an unresolved flag, and the page says why.
+    await page.getByRole("button", { name: "Accept version 2" }).click();
+    await expect(page.getByText(/Unresolved checker flag on summary\.3/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Accept version 2" })).toBeVisible();
+    await shot("07b-prd-flagged");
+  } finally {
+    await page.request.post(`${API}/__replay/flag-prd`, { data: { on: false } });
+  }
 });
 
 test("6. design: generate and read the screens and Mermaid flows", async () => {

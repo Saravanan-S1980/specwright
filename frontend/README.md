@@ -6,6 +6,7 @@ Next.js (App Router), TypeScript, Tailwind, shadcn/ui. It calls the Specwright A
 npm install
 npm run dev      # http://localhost:3000, API at http://127.0.0.1:8000
 npm run e2e      # browser tests against the scripted API, rewrites ../docs/screenshots
+npm run lint && npm run typecheck   # the CI frontend job also runs these
 ```
 
 - `src/app/` the six screens: projects (`/`), then `/projects/[id]/inputs | problems | features | prd | design`.

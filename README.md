@@ -266,7 +266,8 @@ Stage 4 writes a PRD from the accepted features (`backend/app/stages/prd.py`, `p
 | `POST /projects/{id}/prd` | Write a new version. `409` with a clear message if no feature is accepted, before any model call |
 | `GET /projects/{id}/prd` | The latest version: sections, the rendered `markdown`, both kinds of check and `history` (every version) |
 | `POST /projects/{id}/prd/{version}/accept` | Accept a version (Session 22). `409` naming every failed code check, every open checker flag and every fact the checker never read. Also the `accept_prd` MCP tool |
-| `GET /projects/{id}/decisions` | The decisions log (Session 22): rejections with reasons, hand edits, accepted PRDs, oldest first, each with `in_force`. Also the `list_decisions` MCP tool |
+| `GET /projects/{id}/decisions` | The decisions log (Session 22): rejections with reasons, hand edits, accepted PRDs, problem selections (log only, never shown to a model), oldest first, each with `in_force`. Also the `list_decisions` MCP tool |
+| `GET`/`PUT /projects/{id}/selection` | The problems ticked for features (Session 24). `PUT {"problem_ids": [...], "changed_by": "web"}` replaces the list, `422` on an ID that isn't in the current problem list. A new synthesis empties it |
 
 Every run is saved as the next version with its checks attached, even when a check fails: you read the report and decide. Two layers of checks run:
 - **Seven code checks, no model.** Sections present, every cited ID exists and the writer was shown it, nothing stale, scope unchanged from the accepted features, every number in a fact is in its cited items, every assumption listed, and (Session 22) every uncited choice listed under open questions.
@@ -361,14 +362,15 @@ Run it with `python evals/run_design_evals.py` (needs `SPECWRIGHT_API_KEY` only,
 
 | | |
 | --- | --- |
-| **Projects:** list and create. | ![Projects](docs/screenshots/01-projects.png) |
-| **Inputs:** each file's detected type (correct it here), index status, duplicate flags. | ![Inputs](docs/screenshots/02-inputs.png) |
-| **Duplicates:** the new item beside the stored item it matches. | ![Duplicates](docs/screenshots/03-inputs-duplicates.png) |
-| **Problems:** run synthesis and the critic, read each verdict, select. | ![Problems](docs/screenshots/04-problems.png) |
-| **Features:** edit stories, criteria and Effort, accept or reject with a reason, RICE, edit history. | ![Features](docs/screenshots/05-features.png) |
-| **PRD citation:** click any citation. An answer comes with the question asked before it. | ![Citation](docs/screenshots/06-prd-citation.png) |
-| **PRD:** code checks, checker flags, accept a version. | ![PRD](docs/screenshots/07-prd.png) |
-| **Design:** screens, messages and one Mermaid flow per story. | ![Design](docs/screenshots/08-design.png) |
+| **Projects:** list and create. | ![Projects](docs/screenshots/01-projects.jpg) |
+| **Inputs:** each file's detected type (correct it here), index status, duplicate flags. | ![Inputs](docs/screenshots/02-inputs.jpg) |
+| **Duplicates:** the new item beside the stored item it matches. | ![Duplicates](docs/screenshots/03-inputs-duplicates.jpg) |
+| **Problems:** run synthesis and the critic, read each verdict, select. | ![Problems](docs/screenshots/04-problems.jpg) |
+| **Features:** edit stories, criteria and Effort, accept or reject with a reason, RICE, edit history. | ![Features](docs/screenshots/05-features.jpg) |
+| **PRD citation:** click any citation. An answer comes with the question asked before it. | ![Citation](docs/screenshots/06-prd-citation.jpg) |
+| **PRD:** code checks, checker flags, accept a version. | ![PRD](docs/screenshots/07-prd.jpg) |
+| **PRD flag:** a sentence the checker flagged shows with its reason, and the version can't be accepted. | ![Flagged PRD](docs/screenshots/07b-prd-flagged.jpg) |
+| **Design:** screens, messages and one Mermaid flow per story. | ![Design](docs/screenshots/08-design.jpg) |
 
 Run the browser tests (no API key needed):
 

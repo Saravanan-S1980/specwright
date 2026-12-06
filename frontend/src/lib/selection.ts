@@ -1,31 +1,41 @@
 "use client";
 
-import { useCallback, useMemo, useSyncExternalStore } from "react";
+import { useCallback, useRef, useState } from "react";
+import { api, errorText } from "@/lib/api";
+import type { Selection } from "@/lib/types";
+import { useApi } from "@/lib/use-api";
 
-// The problems a person ticked, kept in this browser so the Features screen can read them.
-// It is a choice, not a fact, so the API doesn't store it.
-const key = (project: string) => `specwright:selected:${project}`;
-const CHANGED = "specwright:selection";
+// The problems ticked for features. The API keeps them (and records the choice in the decisions log),
+// so they survive a reload and every screen reads the same list.
+export function useSelection(project: string) {
+  const saved = useApi<Selection>(`/projects/${project}/selection`);
+  // While a save is in flight, show what the person just ticked, not the older saved list.
+  const [pending, setPending] = useState<string[] | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const latest = useRef(0);
+  const reload = saved.reload;
 
-function subscribe(onChange: () => void) {
-  window.addEventListener(CHANGED, onChange);
-  window.addEventListener("storage", onChange);
-  return () => {
-    window.removeEventListener(CHANGED, onChange);
-    window.removeEventListener("storage", onChange);
-  };
-}
-
-export function useSelection(project: string): [string[], (ids: string[]) => void] {
-  // The snapshot is the stored text, so React sees the same value until it really changes.
-  const raw = useSyncExternalStore(subscribe, () => localStorage.getItem(key(project)) ?? "[]", () => "[]");
-  const ids = useMemo<string[]>(() => JSON.parse(raw), [raw]);
   const set = useCallback(
-    (next: string[]) => {
-      localStorage.setItem(key(project), JSON.stringify(next));
-      window.dispatchEvent(new Event(CHANGED));
+    (ids: string[]) => {
+      setPending(ids);
+      const mine = ++latest.current;
+      // One save at a time, in click order, so a fast second click can't be saved before the first.
+      queue.current = queue.current.then(async () => {
+        try {
+          await api(`/projects/${project}/selection`, { method: "PUT", json: { problem_ids: ids, changed_by: "web" } });
+          setProblem(null);
+        } catch (e) {
+          setProblem(errorText(e));
+        }
+        if (mine === latest.current) {
+          await reload();
+          setPending(null);
+        }
+      });
     },
-    [project],
+    [project, reload],
   );
-  return [ids, set];
+
+  return { ids: pending ?? saved.data?.problem_ids ?? [], set, reload, problem };
 }

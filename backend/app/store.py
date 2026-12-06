@@ -16,6 +16,7 @@ mark every problem and feature that cited one of them `stale`, instead of leavin
 """
 
 from dataclasses import dataclass, field
+from datetime import datetime
 
 from pydantic import BaseModel
 from sqlalchemy import delete, func, select
@@ -23,7 +24,7 @@ from sqlalchemy import delete, func, select
 from app.agents.critic import Critique
 from app.db import (
     CritiqueRow, Database, DuplicatePairRow, EvidenceRow, FeatureHistoryRow, FeatureRow, FileRow, ProblemListRow,
-    ProblemRow, ProjectInfoRow, ProjectRow, database as default_database, touch_project, utcnow,
+    ProblemRow, ProblemSelectionRow, ProjectInfoRow, ProjectRow, as_utc, database as default_database, touch_project, utcnow,
 )
 from app.schemas import Evidence, Problem, SourceType
 
@@ -159,7 +160,7 @@ class EvidenceStore:
     def clear(self) -> None:
         """Empty the whole database. For tests: nothing in the app calls it."""
         with self.db.begin() as s:
-            for table in (FeatureHistoryRow, FeatureRow, CritiqueRow, ProblemRow, ProblemListRow, DuplicatePairRow,
+            for table in (FeatureHistoryRow, FeatureRow, CritiqueRow, ProblemRow, ProblemListRow, DuplicatePairRow, ProblemSelectionRow,
                           EvidenceRow, FileRow, ProjectRow, ProjectInfoRow):
                 s.execute(delete(table))
 
@@ -363,6 +364,19 @@ def disambiguate_tickets(
 
 # ---- problems -----------------------------------------------------------------------------
 
+class Selection(BaseModel):
+    """Which problems are ticked for features, and who ticked them last."""
+
+    problem_ids: list[str]
+    list_version: int  # the problem list these IDs belong to (0 if there is none yet)
+    changed_by: str | None = None
+    changed_at: datetime | None = None
+
+
+class UnknownSelectionError(ValueError):
+    """The selection names a problem the current list doesn't have."""
+
+
 class StoredProblem(BaseModel):
     """A problem with a stable ID, so a person (or Claude) can say "define PR-3"."""
 
@@ -431,6 +445,38 @@ class ProblemStore:
             raise KeyError(unknown)
         wanted = set(ids)
         return [s for s in stored if s.id in wanted]
+
+    def selection(self, project_id: str) -> Selection:
+        """The problems ticked for features. Empty after a new synthesize run, because its IDs are different problems."""
+        with self.db.begin() as s:
+            version = _latest_list(s, project_id)
+            row = s.scalar(select(ProblemSelectionRow).where(ProblemSelectionRow.project_id == project_id)
+                           .order_by(ProblemSelectionRow.seq.desc()).limit(1))
+            if row is None or row.list_version != version:
+                return Selection(problem_ids=[], list_version=version)
+            return Selection(problem_ids=list(row.problem_ids), list_version=version,
+                             changed_by=row.changed_by, changed_at=as_utc(row.changed_at))
+
+    def set_selection(self, project_id: str, problem_ids: list[str], changed_by: str) -> Selection:
+        """Save the new selection. Raises UnknownSelectionError if an ID isn't in the current list.
+
+        Saving what is already selected changes nothing and adds no history row.
+        """
+        with self.db.begin() as s:
+            version = _latest_list(s, project_id)
+            known = list(s.scalars(select(ProblemRow.id).where(
+                ProblemRow.project_id == project_id, ProblemRow.list_version == version).order_by(ProblemRow.position)))
+            wanted = set(problem_ids)
+            unknown = sorted(wanted - set(known))
+            if unknown:
+                raise UnknownSelectionError(f"Unknown problem ID(s): {', '.join(unknown)}. Known: {', '.join(known) or 'none yet'}.")
+            ordered = [pid for pid in known if pid in wanted]  # list order, no repeats
+        if ordered == self.selection(project_id).problem_ids:
+            return self.selection(project_id)
+        with self.db.begin() as s:
+            s.add(ProblemSelectionRow(project_id=project_id, list_version=version, problem_ids=ordered, changed_by=changed_by))
+            touch_project(s, project_id)
+        return self.selection(project_id)
 
     def critiques(self, project_id: str) -> dict[str, Critique]:
         """The newest list's saved verdicts, by problem ID."""

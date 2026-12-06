@@ -18,7 +18,7 @@ const WHO = "web";
 export default function FeaturesPage() {
   const { id } = useParams<{ id: string }>();
   const features = useApi<Feature[]>(`/projects/${id}/features`);
-  const [selected] = useSelection(id);
+  const selected = useSelection(id).ids;
   const [defining, setDefining] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);

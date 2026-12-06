@@ -159,6 +159,21 @@ class CritiqueRow(Base):
     data: Mapped[dict] = mapped_column(JSON)  # a Critique: the verdict and the whole trajectory
 
 
+class ProblemSelectionRow(Base):
+    """Each time a person changed which problems are ticked for features. The newest row (for the newest problem
+    list) is the current selection. Older rows are the history, and the decisions log reads them (decisions.py)."""
+
+    __tablename__ = "problem_selections"
+
+    seq: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    project_id: Mapped[str] = mapped_column(String, index=True)
+    # The problem list the IDs belong to. A new synthesize run starts PR-1 again, so an old selection means nothing there.
+    list_version: Mapped[int] = mapped_column(Integer)
+    problem_ids: Mapped[list] = mapped_column(JSON)
+    changed_by: Mapped[str] = mapped_column(String)
+    changed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
 class FeatureRow(Base):
     __tablename__ = "features"
 

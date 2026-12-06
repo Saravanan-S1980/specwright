@@ -72,3 +72,27 @@ def test_an_unknown_file_is_read_as_an_idea_so_a_person_can_correct_it():
     assert r.status_code == 200 and r.json()["source_type"] == "idea"
     fixed = client.patch("/projects/x/files/1", json={"source_type": "interview"})
     assert fixed.status_code == 200 and fixed.json()["source_type"] == "interview"
+
+
+def test_flagged_mode_gives_one_unresolved_flag_that_blocks_accepting(scripted):
+    upload_dataset()
+    client.post(f"/projects/{P}/synthesize")
+    ids = [a.replace("FT-", "PR-") for a in replay.ACCEPTED]
+    client.post(f"/projects/{P}/features", json={"problem_ids": ids})
+    for feature_id in replay.ACCEPTED:
+        client.patch(f"/projects/{P}/features/{feature_id}", json={"status": "accepted"})
+
+    scripted.flag_prd = True
+    body = client.post(f"/projects/{P}/prd").json()
+    flagged = [f for f in body["citations"]["findings"] if not f["supported"]]
+    assert [f["ref"] for f in flagged] == ["summary.3"]
+    assert flagged[0]["text"].startswith("The support log shows about one in five reminders")
+    assert "SMS provider logs, not a support log" in flagged[0]["reason"]  # the real checker's words
+    assert body["history"][0]["sentences_unsupported"] == 1 and body["history"][0]["fix_rounds"] == 2
+    refused = client.post(f"/projects/{P}/prd/1/accept")
+    assert refused.status_code == 409 and "Unresolved checker flag on summary.3" in refused.json()["detail"]
+
+    scripted.flag_prd = False  # the next version is clean again, and can be accepted
+    clean = client.post(f"/projects/{P}/prd").json()
+    assert [f for f in clean["citations"]["findings"] if not f["supported"]] == []
+    assert client.post(f"/projects/{P}/prd/{clean['version']}/accept").status_code == 200

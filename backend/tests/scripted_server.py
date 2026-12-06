@@ -46,7 +46,7 @@ def build_app(workdir: Path, setattr=setattr):
     for module, name in ((critic, "CRITIC_TRACE_PATH"), (feature_critic, "TRACE_PATH"),
                          (citation_checker, "TRACE_PATH"), (design_critic, "TRACE_PATH")):
         setattr(module, name, workdir / f"{module.__name__}.jsonl")
-    replay.install(setattr)
+    scripted = replay.install(setattr)
     voyage = FakeVoyage()
     scripted_search = ProjectSearch(
         main.EVIDENCE,
@@ -54,7 +54,30 @@ def build_app(workdir: Path, setattr=setattr):
         contextualizer_factory=lambda: Contextualizer(model="test", cache_dir=None, call=fake_context_call),
         chunking="contextual", mode="hybrid_rerank", duplicate_threshold=0.9)
     setattr(main, "SEARCH", scripted_search)
-    return main.app
+    return with_controls(main.app, scripted)
+
+
+def with_controls(api, scripted):
+    """Wrap the API in a thin app that adds one test-only switch: POST /__replay/flag-prd {"on": true}.
+
+    While it is on, the next PRDs come out with one sentence the checker flags (tests/replay.py, "flagged mode").
+    The switch lives on the wrapper, not on the real app, so it can't leak into the real routes.
+    """
+    from fastapi import FastAPI
+    from pydantic import BaseModel
+
+    class Switch(BaseModel):
+        on: bool
+
+    outer = FastAPI()
+
+    @outer.post("/__replay/flag-prd")
+    def flag_prd(body: Switch) -> dict:
+        scripted.flag_prd = body.on
+        return {"flag_prd": scripted.flag_prd}
+
+    outer.mount("/", api)  # everything else goes to the real API
+    return outer
 
 
 def main_cli(argv: list[str] | None = None) -> None:

@@ -45,7 +45,7 @@ from app.schemas import Evidence, ProblemList, SearchResponse, SearchResult, Sou
 from app.stages.classify import classify
 from app.stages.define import Feature, FeatureResult, NoProblemsError, UnknownProblemError
 from app.stages.synthesize import synthesize
-from app.store import EvidenceStore, ProblemStore, StoredProblem
+from app.store import EvidenceStore, ProblemStore, Selection, StoredProblem, UnknownSelectionError
 
 @asynccontextmanager
 async def lifespan(application: FastAPI):
@@ -419,6 +419,31 @@ async def critique_stored_problems(project_id: str) -> list[ProblemView]:
     return _problem_views(project_id)
 
 
+class SelectionRequest(BaseModel):
+    problem_ids: list[str] = Field(description="IDs from GET /problems, e.g. ['PR-1', 'PR-4']. An empty list clears the selection.")
+    # There are no logins yet, so this is whatever the caller says, like `changed_by` on a feature edit.
+    changed_by: str = Field(default="api", min_length=1, max_length=80)
+
+
+@app.get("/projects/{project_id}/selection")
+def get_selection(project_id: str) -> Selection:
+    """The problems ticked for features, in list order. Empty after a new synthesize run (PR-1 means a different problem then)."""
+    return PROBLEMS.selection(project_id)
+
+
+@app.put("/projects/{project_id}/selection")
+def put_selection(project_id: str, body: SelectionRequest) -> Selection:
+    """Save which problems are ticked. Refuses with 422 an ID the current list doesn't have.
+
+    Each real change is a row in the selection history, and the decisions log shows the latest run of changes as one
+    `problems_selected` event (GET .../decisions). A model is never shown it: a selection isn't a rule to keep to.
+    """
+    try:
+        return PROBLEMS.set_selection(project_id, body.problem_ids, body.changed_by)
+    except UnknownSelectionError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
 class DefineRequest(BaseModel):
     problem_ids: list[str] = Field(min_length=1, description="IDs from GET /problems, e.g. ['PR-1', 'PR-4']")
 
@@ -571,7 +596,7 @@ def get_project_design(project_id: str) -> dict:
 
 @app.get("/projects/{project_id}/decisions")
 def list_project_decisions(project_id: str) -> list[Decision]:
-    """The project's decisions log, oldest first: every feature rejection with its reason, every hand edit, every accepted PRD.
+    """The project's decisions log, oldest first: every feature rejection with its reason, every hand edit, every accepted PRD, and which problems were selected.
 
     `in_force` is false for a rejection that was undone or replaced. Define and the PRD writer are shown the ones in force.
     """

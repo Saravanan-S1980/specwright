@@ -37,3 +37,14 @@ def test_the_scripted_app_answers_from_a_fresh_database(tmp_path, monkeypatch):
     assert client.get("/projects").json() == []
     made = client.post("/projects", json={"name": "Scripted"}).json()
     assert made["id"] == "scripted"
+
+
+def test_the_flag_switch_is_on_the_wrapper_not_the_real_app(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from app.main import app as real_app
+
+    client = TestClient(scripted_server.build_app(tmp_path, monkeypatch.setattr))
+    assert client.post("/__replay/flag-prd", json={"on": True}).json() == {"flag_prd": True}
+    assert "/__replay/flag-prd" not in {r.path for r in real_app.routes}
+    assert client.post("/__replay/flag-prd", json={"on": "maybe"}).status_code == 422

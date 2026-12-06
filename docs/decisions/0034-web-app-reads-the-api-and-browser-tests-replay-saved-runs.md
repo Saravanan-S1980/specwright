@@ -29,7 +29,8 @@ Session 24 builds the web app (`frontend/`). Two things forced a choice.
 - **Hand-written fake model answers.** The screenshots would show filler. Replaying saved runs shows real output.
 
 ## Consequences
-- The replay serves the PRD *after* its fix loop and a checker that supports every sentence, so the PRD screen's "flagged sentences" panel is empty in the screenshots. The panel is built and shows flags, but no browser test drives a flagged PRD yet.
+- The default replay serves the PRD *after* its fix loop and a checker that supports every sentence. A second, opt-in mode serves the PRD as first written, with the one sentence the real checker flagged. The scripted server flips it through `POST /__replay/flag-prd`, a route on a wrapper app around the real API, so the real API has no test switch. A browser test turns it on, sees the flag and its reason in the checker panel, and sees accept refused with the API's 409 message.
 - The saved runs are now load-bearing: moving or deleting one breaks the replay. `tests/test_replay_pipeline.py` fails first and names the file.
-- The selected problems are kept in the browser (local storage), not the API. It is a choice, not a fact. Two browsers on one project won't share a selection.
+- The selected problems are saved by the API (`GET`/`PUT /projects/{id}/selection`), so a reload and a second browser see the same ticks. Each real change is a row in a history table. The decisions log shows a run of changes as one `problems_selected` event, and a model never sees it, because a selection is a working choice and not a rule to keep to. A new problem list empties the selection, since PR-1 would mean a different problem.
+- Screenshots are JPEG at quality 70, cropped to the top 1400 px of a long page. Eight full-length PNGs were 7 MB. They are about 1 MB now.
 - Revisit when logins exist: the web app sends `changed_by: "web"` for every edit.

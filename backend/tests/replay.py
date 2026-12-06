@@ -13,11 +13,16 @@ wrote earlier and the repo already holds.
 | feature critic         | `review` of each feature in that run                                       |
 | PRD writer             | run 1 of the saved PRD eval (after its fix loop)                           |
 | citation checker       | says every sentence is supported (the saved run ended at 94 of 94)         |
+| flagged PRD (opt-in)   | the PRD as first written, with the one sentence the real checker flagged   |
 | design writer          | the saved design run: surfaces, screens, messages, notes, flows            |
 | design critic          | the saved design run's findings (it ended with 0 flagged)                  |
 
 The agents (the critic, the feature critic, the checker, the design critic) run their real loops: the replay only
 answers `call_with_tools` with a tool call, then a submit. So the code that checks an answer still runs.
+
+**Flagged mode.** `replay.flag_prd = True` makes the next PRDs come out as the saved run wrote them *before* its fix
+loop, and makes the checker flag the first sentence it really flagged ("The support log shows about one in five
+reminders...", with its real reason). The fixer answers with no correction, so the flag stays: that PRD can't be accepted.
 
 Use `install(setattr)`: pass `monkeypatch.setattr` in a test, or plain `setattr` in the launcher.
 """
@@ -31,6 +36,7 @@ from typing import Callable
 from app.llm import ToolTurn
 from app.schemas import FeatureDraft, Problem, ProblemList
 from app.stages.classify import Classification
+from app.stages.prd_fix import CorrectionSet
 from app.stages.design import FlowSet, ScreenDraft, MessageDraft, ScreenInventory, SurfaceItem, SurfaceSet, SystemCheck
 from app.stages.prd import PrdDraft
 
@@ -86,7 +92,12 @@ class Replay:
         define = _load(DEFINE_RUN)
         self.features = {f["id"]: f for f in define["features_full"]}
         prd = _load(PRD_RUN)
-        self.prd_draft = prd["runs"][0]["prd"]
+        run = prd["runs"][0]
+        self.prd_draft = run["prd"]  # after the fix loop
+        self.prd_first_draft = run["prd_before"]  # as the writer first wrote it
+        flag = run["citations"]["rounds"][0]["corrections"][0]  # the first sentence the real checker flagged
+        self.flag_text, self.flag_reason = flag["before"], flag["flag_reason"]
+        self.flag_prd = False
         design = _load(DESIGN_RUN)["runs"][0]
         self.design = design["spec"]
         self.design_findings = {f["criterion"]: f for r in design["review"]["reviews"] for f in r["findings"]}
@@ -111,7 +122,7 @@ class Replay:
                             edge_cases=f["edge_cases"], out_of_scope=f["out_of_scope"])
 
     def prd(self, *, model, system, user, output_model):
-        p = self.prd_draft
+        p = self.prd_first_draft if self.flag_prd else self.prd_draft
         # Open questions the writer wrote. The ones code adds (assumptions, choices) are rebuilt by assemble().
         writer_questions = [{"text": q["text"], "kind": q["kind"], "evidence_ids": q["evidence_ids"]}
                             for q in p["open_questions"] if q["origin"] in ("writer", "removed")]
@@ -167,9 +178,15 @@ class Replay:
         if not _tool_results_seen(messages):
             ids = list(dict.fromkeys(i for s in sentences for i in s["cites"]))
             return _turn(_use("g", "get_evidence", ids=ids))
-        return _turn(_use("c", "submit_check", findings=[
-            {"sentence": s["number"], "supported": True, "reason": "Every clause is in the cited items (replayed from the saved run)."}
-            for s in sentences]))
+        def finding(s):
+            if self.flag_prd and s["text"] == self.flag_text:
+                return {"sentence": s["number"], "supported": False, "reason": self.flag_reason}
+            return {"sentence": s["number"], "supported": True, "reason": "Every clause is in the cited items (replayed from the saved run)."}
+        return _turn(_use("c", "submit_check", findings=[finding(s) for s in sentences]))
+
+    def prd_fixer(self, *, model, system, user, output_model):
+        # The writer has no answer for the flagged sentence, so nothing changes and the flag stays.
+        return CorrectionSet(corrections=[])
 
     def design_critic(self, model, system, messages, tools, effort="medium", max_tokens=8000):
         feature = _json_block(_first_message(messages), "feature")
@@ -186,13 +203,14 @@ class Replay:
 def install(setattr: Callable) -> Replay:
     """Put the replay in place of every model call. `setattr` is monkeypatch.setattr (tests) or the builtin (the launcher)."""
     from app.agents import citation_checker, critic, design_critic, feature_critic
-    from app.stages import classify, define, design, prd, synthesize
+    from app.stages import classify, define, design, prd, prd_fix, synthesize
 
     r = Replay()
     setattr(classify, "call_structured", r.classify)
     setattr(synthesize, "call_structured", r.synthesize)
     setattr(define, "call_structured", r.define)
     setattr(prd, "call_structured", r.prd)
+    setattr(prd_fix, "call_structured", r.prd_fixer)
     setattr(design, "call_structured", r.design_writer)
     setattr(critic, "call_with_tools", r.problem_critic)
     setattr(feature_critic, "call_with_tools", r.feature_critic)

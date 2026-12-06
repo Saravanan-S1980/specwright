@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Cites } from "@/components/evidence-panel";
-import { ErrorNote, PageTitle, Pill } from "@/components/ui-bits";
+import { ErrorNote, PageTitle, Pill, plural } from "@/components/ui-bits";
 import { api, errorText } from "@/lib/api";
 import type { ProblemView } from "@/lib/types";
 import { useSelection } from "@/lib/selection";
@@ -18,10 +18,11 @@ export default function ProblemsPage() {
   const problems = useApi<ProblemView[]>(`/projects/${id}/problems`);
   const [running, setRunning] = useState<"synthesize" | "critic" | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const [selected, setSelected] = useSelection(id);
+  const selection = useSelection(id);
+  const selected = selection.ids;
 
   function toggle(pid: string, on: boolean) {
-    setSelected(on ? [...selected, pid] : selected.filter((x) => x !== pid));
+    selection.set(on ? [...selected, pid] : selected.filter((x) => x !== pid));
   }
 
   async function run(kind: "synthesize" | "critic") {
@@ -29,11 +30,9 @@ export default function ProblemsPage() {
     setProblem(null);
     try {
       await api(kind === "synthesize" ? `/projects/${id}/synthesize` : `/projects/${id}/problems/critique`, { method: "POST" });
-      if (kind === "synthesize") {
-        // A new list restarts at PR-1, so an old selection would point at different problems.
-        setSelected([]);
-      }
       await problems.reload();
+      // A new list restarts at PR-1, so the API empties the selection. Read it again.
+      if (kind === "synthesize") await selection.reload();
     } catch (e) {
       setProblem(errorText(e));
     }
@@ -53,11 +52,11 @@ export default function ProblemsPage() {
           {running === "critic" ? "Critic is reading..." : "Run critic"}
         </Button>
       </PageTitle>
-      <ErrorNote error={problem ?? problems.error?.message} />
+      <ErrorNote error={problem ?? selection.problem ?? problems.error?.message} />
       {list.length === 0 && !problems.loading && <p className="text-sm text-muted-foreground">No problems yet. Upload inputs, then run synthesis.</p>}
       {list.length > 0 && (
         <p className="text-sm text-muted-foreground">
-          {list.length} problems, {reviewed} reviewed by the critic. Tick the ones to turn into features.
+          {plural(list.length, "problem")}, {reviewed} reviewed by the critic. Tick the ones to turn into features.
         </p>
       )}
 
@@ -92,7 +91,7 @@ export default function ProblemsPage() {
                   <ul className="list-disc space-y-1 pl-5">
                     {p.problem.variants.map((v) => (
                       <li key={v.title}>
-                        {v.title} <span className="text-xs text-muted-foreground">({v.evidence_ids.length} items)</span>
+                        {v.title} <span className="text-xs text-muted-foreground">({plural(v.evidence_ids.length, "item")})</span>
                       </li>
                     ))}
                   </ul>

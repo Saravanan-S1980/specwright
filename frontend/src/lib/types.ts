@@ -68,6 +68,8 @@ export type Feature = {
 export type FeatureResult = { features: Feature[]; skipped: { problem_id: string; reason: string }[]; cost_usd: number };
 export type HistoryEntry = { seq: number; feature_id: string; changed_at: string; changed_by: string; field: string; old_value: unknown; new_value: unknown };
 
+export type Selection = { problem_ids: string[]; list_version: number; changed_by: string | null; changed_at: string | null };
+
 export type CheckResult = { name: string; passed: boolean; problems: string[] };
 export type CheckedSentence = { ref: string; section: string; text: string; kind: string; evidence_ids: string[]; supported: boolean; reason: string };
 export type PrdSummary = {

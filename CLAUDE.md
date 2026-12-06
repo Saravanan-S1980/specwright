@@ -37,10 +37,10 @@ backend/app/
   config.py      settings and model IDs
   schemas.py     Pydantic models: Evidence, Problem, ProblemList
   db.py          SQLAlchemy tables and the connection (SQLite by default)
-  store.py       evidence and problem stores, saved in the database
+  store.py       evidence and problem stores, and the problem selection, saved in the database
   features.py    editable features: status, edit history, stale, the approval gate
   prds.py        saved PRD versions, the write-check-fix pipeline, and accepting a version
-  decisions.py   project memory: the decisions log (rejections, hand edits, accepted PRDs) read from history
+  decisions.py   project memory: the decisions log (rejections, hand edits, accepted PRDs, problem selections) read from history
   projects.py    project names, file counts and last-changed times (GET/POST /projects)
   designs.py     saved design versions, and the write-check-fix-review pipeline that needs an accepted PRD
   design_system.py  the fixed set of UI components a design may use
