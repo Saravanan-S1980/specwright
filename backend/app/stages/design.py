@@ -1,30 +1,39 @@
-"""Stage 5: the design. Turn an accepted PRD into screens, components and one flow per user story.
+"""Stage 5: the design. Turn an accepted PRD into screens, message templates and one flow per user story.
 
-    accepted PRD ──► screens (Sonnet, one call) ──► flows (Sonnet, one call per feature) ──► code checks
-                                                                                      └──► design critic (Opus, agents/design_critic.py)
+    accepted PRD ──► classify surfaces ──► screens + messages + behind-the-scenes (Sonnet, one call) ──► flows (Sonnet, one call per feature)
+                       (only criteria that                                                                      │
+                        have none yet)                      design critic (Opus) ◄── fix loop (up to 2 rounds) ◄── code checks
 
-Why two kinds of call? A full spec for twenty stories is more JSON than one answer can hold (the
+Why two kinds of writing call? A full spec for twenty stories is more JSON than one answer can hold (the
 limit is 16,000 tokens, llm.py). The screens are shared by every feature, so they are written first,
 once. Then each feature's flows are written against that fixed list of screens, in parallel.
 
-Claude writes what needs design judgment: which screens exist, what is on them, and how a user
-moves between them. Code does everything with one right answer (ADR 0004 again, ADR 0031 here):
+Every acceptance criterion has a SURFACE (ADR 0032): where its Then happens. The design builds a
+different thing for each:
+- screen:  a user sees or does it on a screen            -> a screen state or a flow step
+- message: the product sends a person an SMS/push/email  -> a message template (channel, trigger, timing, text)
+- system:  it happens inside the product, nobody sees it -> "Behind the scenes", with how a tester would check it
+`define` sets the surface for new features. A feature saved before that has none, so this stage asks the
+model to classify those criteria first, and says how sure it was. The uncertain ones are what a PM reads.
+
+Claude writes what needs design judgment: which screens exist, what is on them, what each message says,
+how a user moves between screens. Code does everything with one right answer (ADR 0004 again, ADR 0031 here):
 - the IDs. A story is `FT-4.S2` (feature 4, story 2) and a criterion is `FT-4.AC3`. Stories and
   criteria had no IDs before, and a model can't be trusted to number the same thing the same way twice.
-  Screens are `SC-1`, `SC-2`, ... in the order the model listed them, and SC-1 is the home screen.
+  Screens are `SC-1`, `SC-2`, ... in the order the model listed them (SC-1 is the home screen) and messages are `MSG-1`, ...
 - the story and criterion text. They are COPIED from the PRD's scope, never rewritten.
-- the checks. Does every story have a screen and a flow, does every criterion land on a state or a
-  step, do the steps point at real screens, are all components from the design system, can every
-  screen be reached? None of them calls a model.
+- the checks. Does every story have a screen and a flow, does every criterion land where its surface says,
+  do the steps point at real screens, are all components from the design system, can every screen be reached? None calls a model.
 
-Then agents/design_critic.py (Opus) reads each feature's criteria against its flows and flags the
-criteria a user couldn't actually satisfy. It reports and never edits (ADR 0024).
+A failed check goes back to the writer (stages/design_fix.py, up to two rounds). Then
+agents/design_critic.py (Opus) reads each feature's screen and message criteria against its flows and
+templates, and flags the ones a user couldn't actually satisfy. It reports and never edits (ADR 0024).
 
 Two things a beginner may wonder about the criteria:
 - An acceptance criterion belongs to a FEATURE here, not to one story (see AcceptanceCriterion in
-  schemas.py). So "every criterion maps to a state or a step" is checked across the whole feature.
-- A criterion is "covered" when some state or some step names its ID. Code can check that the ID is
-  named. Whether the flow really lets a user satisfy it is judgment, and that is the critic's job.
+  schemas.py). So "every criterion is covered" is checked across the whole feature.
+- A criterion is "covered" when the place its surface points at names its ID. Code can check that the ID is
+  named. Whether the design really lets a user satisfy it is judgment, and that is the critic's job.
 """
 
 import json
@@ -33,26 +42,31 @@ from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from html import escape
 from pathlib import Path
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
 from app.config import settings
-from app.design_system import COMPONENTS, STANDARD_STATES, describe
+from app.design_system import CHANNELS, COMPONENTS, STANDARD_STATES, describe, describe_channels
 from app.llm import StructuredOutputError, call_structured
+from app.schemas import Surface
 from app.stages.prd import CheckResult, Prd, ScopeItem
 
 PROMPT_DIR = Path(__file__).parent.parent / "prompts"
 ENTRY_SCREEN = "SC-1"  # the first screen the model lists is the home screen
+
+PROMPT_PATTERNS = {"screens": "design_v*.md", "flows": "design_flows_v*.md", "surface": "design_surface_v*.md"}
 
 
 def available_prompts(pattern: str = "design_v*.md") -> list[str]:
     return sorted(p.stem for p in PROMPT_DIR.glob(pattern))
 
 
-def load_prompt(version: str | None = None, *, flows: bool = False) -> str:
-    """`design_vN` writes the screens. `design_flows_vN` writes the flows."""
-    version = version or (settings.design_flows_prompt if flows else settings.design_prompt)
-    known = available_prompts("design_flows_v*.md" if flows else "design_v*.md")
+def load_prompt(version: str | None = None, *, kind: str = "screens") -> str:
+    """`screens` is design_vN, `flows` is design_flows_vN, `surface` is design_surface_vN."""
+    defaults = {"screens": settings.design_prompt, "flows": settings.design_flows_prompt, "surface": settings.design_surface_prompt}
+    version = version or defaults[kind]
+    known = available_prompts(PROMPT_PATTERNS[kind])
     if version not in known:  # only files we ship, so no "../../x"
         raise ValueError(f"Unknown prompt {version!r}. Choose from {known}")
     return (PROMPT_DIR / f"{version}.md").read_text(encoding="utf-8")
@@ -74,6 +88,12 @@ class CriterionRef(BaseModel):
     given: str
     when: str
     then: str
+    # Where the Then happens (ADR 0032). `surface_source` says who decided: the feature itself (define or the PM),
+    # the design stage's classifier, or nobody yet ("assumed": the classifier never answered for it, so screen is a guess).
+    surface: Surface = "screen"
+    surface_source: Literal["feature", "design", "assumed"] = "assumed"
+    surface_certain: bool = False  # false when the classifier was torn, or never answered
+    surface_reason: str = ""
 
     @property
     def text(self) -> str:
@@ -86,18 +106,34 @@ def story_refs(prd: Prd) -> list[StoryRef]:
 
 
 def criterion_refs(prd: Prd) -> list[CriterionRef]:
-    return [CriterionRef(id=f"{item.feature_id}.AC{n}", feature_id=item.feature_id, number=n,
-                         given=c.given, when=c.when, then=c.then)
-            for item in prd.scope for n, c in enumerate(item.acceptance_criteria, start=1)]
+    """Every criterion with its ID. A criterion whose feature set a surface keeps it (certain). The rest are `assumed` until classified."""
+    refs = []
+    for item in prd.scope:
+        for n, c in enumerate(item.acceptance_criteria, start=1):
+            extra = dict(surface=c.surface, surface_source="feature", surface_certain=True) if c.surface else {}
+            refs.append(CriterionRef(id=f"{item.feature_id}.AC{n}", feature_id=item.feature_id, number=n,
+                                     given=c.given, when=c.when, then=c.then, **extra))
+    return refs
 
 
 # ---- what Claude writes ------------------------------------------------------------
+
+class SurfaceItem(BaseModel):
+    criterion: str = Field(description="The criterion's ID, like FT-4.AC3")
+    surface: Surface
+    certain: bool = Field(description="False when two surfaces fit and you are guessing, or the Then is vague about who sees it")
+    reason: str = Field(min_length=1, description="One line, under 25 words: what the observer looks at to pass or fail it")
+
+
+class SurfaceSet(BaseModel):
+    items: list[SurfaceItem]
+
 
 class ScreenState(BaseModel):
     name: str = Field(min_length=1, description="empty, loading, error, success, or a state a story needs, in lower case")
     description: str = Field(min_length=1, description="What the user sees in this state, one or two sentences")
     criteria: list[str] = Field(
-        default_factory=list, description="IDs (like FT-4.AC3) of the acceptance criteria whose Then this state shows")
+        default_factory=list, description="IDs (like FT-4.AC3) of the screen criteria whose Then this state shows")
 
 
 class Component(BaseModel):
@@ -118,8 +154,29 @@ class ScreenDraft(BaseModel):
     components: list[Component]
 
 
+class MessageDraft(BaseModel):
+    """A message template as Claude writes it. Code adds the ID."""
+
+    name: str = Field(min_length=1, description="What it is, e.g. 'Appointment reminder'")
+    channel: str = Field(description="One name from the channels list: sms, push or email")
+    recipient: str = Field(min_length=1, description="Who gets it, e.g. 'patient'")
+    trigger: str = Field(min_length=1, description="The event that sends it, e.g. 'a duplicate charge is refunded'")
+    timing: str = Field(min_length=1, description="When it is sent after the trigger, with the number from the criterion")
+    text: str = Field(min_length=1, description="The words, as a template with {placeholders} for the data it fills in")
+    criteria: list[str] = Field(description="IDs (like FT-8.AC6) of the message criteria this template satisfies")
+
+
+class SystemCheck(BaseModel):
+    """One entry under "Behind the scenes": how a tester would pass or fail a system criterion."""
+
+    criterion: str = Field(description="The criterion's ID, like FT-4.AC1")
+    how_tested: str = Field(min_length=1, description="What is measured, from what, and what counts as a pass. One or two sentences")
+
+
 class ScreenInventory(BaseModel):
     screens: list[ScreenDraft] = Field(min_length=1, description="The first screen is the home screen")
+    messages: list[MessageDraft] = Field(default_factory=list, description="One per message the message criteria ask for")
+    behind_the_scenes: list[SystemCheck] = Field(default_factory=list, description="One per system criterion")
 
 
 class FlowStep(BaseModel):
@@ -129,7 +186,7 @@ class FlowStep(BaseModel):
     next_state: str | None = Field(
         default=None, description="The state of next_screen they see (error, success, ...). Leave empty for the normal one")
     criteria: list[str] = Field(
-        default_factory=list, description="IDs (like FT-4.AC3) of the acceptance criteria this step lets the user satisfy")
+        default_factory=list, description="IDs (like FT-4.AC3) of the screen criteria this step lets the user satisfy")
 
 
 class Branch(BaseModel):
@@ -154,16 +211,37 @@ class Screen(ScreenDraft):
     id: str  # "SC-3"
 
 
+class Message(MessageDraft):
+    id: str  # "MSG-2"
+
+
+class DesignFixRound(BaseModel):
+    """One pass of the fix loop (stages/design_fix.py): what failed, what the writer changed, and whether it helped."""
+
+    round: int
+    failed_checks: list[str]
+    problems: list[str]  # every problem line the writer was sent, so a PM can read what it was asked to fix
+    problems_before: int
+    problems_after: int  # what the checks found on the writer's version, whether or not it was kept
+    outcome: Literal["kept", "reverted", "writer_error"]
+    changed: dict[str, int] = Field(default_factory=dict)  # items replaced or added, by kind
+    ignored: list[str] = Field(default_factory=list)  # items with an ID code won't accept
+    error: str | None = None
+
+
 class DesignSpec(BaseModel):
-    """The design: the screens, and one flow per story. The stories and criteria are copied in for reading."""
+    """The design: screens, messages, behind-the-scenes notes and one flow per story. Stories and criteria are copied in for reading."""
 
     entry_screen: str = ENTRY_SCREEN
     stories: list[StoryRef]
     criteria: list[CriterionRef]
     screens: list[Screen]
+    messages: list[Message] = Field(default_factory=list)
+    behind_the_scenes: list[SystemCheck] = Field(default_factory=list)
     flows: list[Flow]
-    # A flows call that never returned a valid answer. The code check "stories_have_flows" then fails too.
+    # A model call that never returned a valid answer: "FT-1: ..." for a feature's flows, "surfaces: ..." for the classifier.
     errors: list[str] = Field(default_factory=list)
+    fix_rounds: list[DesignFixRound] = Field(default_factory=list)
     prompt: str = ""
     flows_prompt: str = ""
     model: str = ""
@@ -171,8 +249,16 @@ class DesignSpec(BaseModel):
     def screen(self, screen_id: str) -> Screen | None:
         return next((s for s in self.screens if s.id == screen_id), None)
 
+    def message(self, message_id: str) -> Message | None:
+        return next((m for m in self.messages if m.id == message_id), None)
+
     def flow_for(self, story_id: str) -> Flow | None:
         return next((f for f in self.flows if f.story_id == story_id), None)
+
+    @property
+    def uncertain_surfaces(self) -> list[CriterionRef]:
+        """Criteria whose surface the classifier wasn't sure of (or never decided). A PM reads these."""
+        return [c for c in self.criteria if not c.surface_certain]
 
 
 def all_steps(flow: Flow) -> list[FlowStep]:
@@ -187,23 +273,29 @@ def _json(data: object) -> str:
     return escape(json.dumps(data, indent=1, ensure_ascii=False), quote=False)
 
 
-def _scope_for_brief(item: ScopeItem) -> dict:
+def _scope_for_brief(item: ScopeItem, criteria: list[CriterionRef]) -> dict:
     return {
         "id": item.feature_id, "title": item.title,
         "stories": [{"id": f"{item.feature_id}.S{n}", "story": s.story} for n, s in enumerate(item.user_stories, start=1)],
-        "criteria": [{"id": f"{item.feature_id}.AC{n}", "given": c.given, "when": c.when, "then": c.then}
-                     for n, c in enumerate(item.acceptance_criteria, start=1)],
+        "criteria": [{"id": c.id, "surface": c.surface, "given": c.given, "when": c.when, "then": c.then}
+                     for c in criteria if c.feature_id == item.feature_id],
     }
 
 
-def build_screens_brief(prd: Prd) -> str:
+def build_surface_brief(pending: list[CriterionRef]) -> str:
+    shown = [{"id": c.id, "given": c.given, "when": c.when, "then": c.then} for c in pending]
+    return f"<criteria>\n{_json(shown)}\n</criteria>"
+
+
+def build_screens_brief(prd: Prd, criteria: list[CriterionRef]) -> str:
     personas = [{"name": p.name, "description": p.description.text} for p in prd.target_users]
     non_goals = [s.text for s in prd.non_goals]
     return (f"<design_system>\n{describe()}\n</design_system>\n\n"
+            f"<channels>\n{describe_channels()}\n</channels>\n\n"
             f"<standard_states>{', '.join(STANDARD_STATES)}</standard_states>\n\n"
             f"<personas>\n{_json(personas)}\n</personas>\n\n"
             f"<non_goals>\n{_json(non_goals)}\n</non_goals>\n\n"
-            f"<features>\n{_json([_scope_for_brief(i) for i in prd.scope])}\n</features>")
+            f"<features>\n{_json([_scope_for_brief(i, criteria) for i in prd.scope])}\n</features>")
 
 
 def _screen_for_brief(s: Screen) -> dict:
@@ -212,8 +304,8 @@ def _screen_for_brief(s: Screen) -> dict:
             "components": [{"type": c.type, "name": c.name, "shows": c.shows, "actions": c.actions} for c in s.components]}
 
 
-def build_flows_brief(item: ScopeItem, screens: list[Screen]) -> str:
-    feature = _scope_for_brief(item)
+def build_flows_brief(item: ScopeItem, screens: list[Screen], criteria: list[CriterionRef]) -> str:
+    feature = _scope_for_brief(item, criteria)
     # Show which criteria a screen state already covers, so the writer spends its steps on the rest.
     on_state: dict[str, list[str]] = {}
     for s in screens:
@@ -228,33 +320,64 @@ def build_flows_brief(item: ScopeItem, screens: list[Screen]) -> str:
 
 # ---- writing -----------------------------------------------------------------------
 
-def _write_flows(item: ScopeItem, screens: list[Screen], model: str, system: str) -> list[Flow]:
-    return call_structured(model=model, system=system, user=build_flows_brief(item, screens), output_model=FlowSet).flows
+def classify_surfaces(criteria: list[CriterionRef], model: str, system: str) -> tuple[list[CriterionRef], str | None]:
+    """Ask for the surface of every criterion that has none. Returns (the criteria, an error line or None).
+
+    A criterion the model skips, or an ID it invents, changes nothing: the skipped one stays `assumed`
+    (screen, uncertain), so a PM sees it. A feature that already set a surface is never asked about.
+    """
+    pending = [c for c in criteria if c.surface_source == "assumed"]
+    if not pending:
+        return criteria, None
+    try:
+        answer = call_structured(model=model, system=system, user=build_surface_brief(pending), output_model=SurfaceSet)
+    except StructuredOutputError as exc:
+        return criteria, f"surfaces: {exc}"
+    by_id = {i.criterion: i for i in answer.items}  # if an ID is given twice, the last answer stands
+    out = []
+    for c in criteria:
+        item = by_id.get(c.id) if c.surface_source == "assumed" else None
+        if item is None:
+            out.append(c)
+        else:
+            out.append(c.model_copy(update=dict(surface=item.surface, surface_source="design",
+                                                surface_certain=item.certain, surface_reason=item.reason)))
+    return out, None
+
+
+def _write_flows(item: ScopeItem, screens: list[Screen], criteria: list[CriterionRef], model: str, system: str) -> list[Flow]:
+    return call_structured(model=model, system=system, user=build_flows_brief(item, screens, criteria), output_model=FlowSet).flows
 
 
 def write_design(
     prd: Prd, *, prompt_version: str | None = None, flows_prompt_version: str | None = None,
-    model: str | None = None, workers: int | None = None,
+    surface_prompt_version: str | None = None, model: str | None = None, workers: int | None = None,
 ) -> DesignSpec:
-    """Ask Sonnet for the screens, then for each feature's flows (in parallel), and add the IDs in code.
+    """Classify surfaces if needed, ask Sonnet for the screens, messages and notes, then each feature's flows (in parallel).
 
     Raises StructuredOutputError if the screens never come back valid: there is no design without them.
     A feature whose flows call fails does NOT raise. It is listed in `errors`, and its stories show up
-    in the code check "stories_have_flows", so a PM sees exactly what is missing.
+    in the code check "stories_have_flows", so a PM sees exactly what is missing (and the fix loop can write them).
     """
     prompt_version = prompt_version or settings.design_prompt
     flows_prompt_version = flows_prompt_version or settings.design_flows_prompt
     model = model or settings.model_main
-    inventory = call_structured(model=model, system=load_prompt(prompt_version),
-                                user=build_screens_brief(prd), output_model=ScreenInventory)
-    screens = [Screen(id=f"SC-{n}", **d.model_dump()) for n, d in enumerate(inventory.screens, start=1)]
-
-    system = load_prompt(flows_prompt_version, flows=True)
     errors: list[str] = []
+
+    criteria, surface_error = classify_surfaces(criterion_refs(prd), model, load_prompt(surface_prompt_version, kind="surface"))
+    if surface_error:
+        errors.append(surface_error)
+
+    inventory = call_structured(model=model, system=load_prompt(prompt_version),
+                                user=build_screens_brief(prd, criteria), output_model=ScreenInventory)
+    screens = [Screen(id=f"SC-{n}", **d.model_dump()) for n, d in enumerate(inventory.screens, start=1)]
+    messages = [Message(id=f"MSG-{n}", **d.model_dump()) for n, d in enumerate(inventory.messages, start=1)]
+
+    system = load_prompt(flows_prompt_version, kind="flows")
 
     def run(item: ScopeItem) -> list[Flow]:
         try:
-            return _write_flows(item, screens, model, system)
+            return _write_flows(item, screens, criteria, model, system)
         except StructuredOutputError as exc:
             errors.append(f"{item.feature_id}: {exc}")
             return []
@@ -266,9 +389,9 @@ def write_design(
         with ThreadPoolExecutor(max_workers=n_workers) as pool:
             per_feature = list(pool.map(run, prd.scope))  # map keeps the input order
     return DesignSpec(
-        stories=story_refs(prd), criteria=criterion_refs(prd), screens=screens,
-        flows=[f for flows in per_feature for f in flows], errors=sorted(errors),
-        prompt=prompt_version, flows_prompt=flows_prompt_version, model=model)
+        stories=story_refs(prd), criteria=criteria, screens=screens, messages=messages,
+        behind_the_scenes=inventory.behind_the_scenes, flows=[f for flows in per_feature for f in flows],
+        errors=sorted(errors), prompt=prompt_version, flows_prompt=flows_prompt_version, model=model)
 
 
 # ---- the code checks (no model) ------------------------------------------------------
@@ -296,32 +419,80 @@ def check_stories_have_flows(spec: DesignSpec) -> CheckResult:
     problems = [f"{s.id} has no flow: {s.text}" for s in spec.stories if counts.get(s.id, 0) == 0]
     problems += [f"{sid} has {n} flows, expected one" for sid, n in counts.items() if n > 1 and sid in known]
     problems += [f"A flow is for {sid}, which is not an accepted story" for sid in counts if sid not in known]
-    problems += [f"The flows call failed for {e}" for e in spec.errors]
+    # A failed flows call only matters while one of that feature's stories still has no flow (the fix loop may have written them).
+    for e in spec.errors:
+        feature_id = e.split(":")[0]
+        if any(s.feature_id == feature_id and counts.get(s.id, 0) == 0 for s in spec.stories):
+            problems.append(f"The flows call failed for {feature_id}")
     return _result("stories_have_flows", problems)
 
 
-def check_criteria_mapped(spec: DesignSpec) -> CheckResult:
-    """Every acceptance criterion is named by at least one screen state or flow step, and no one names a made-up ID."""
+def _named_on_screens(spec: DesignSpec) -> tuple[set[str], list[str]]:
+    """The criterion IDs that screen states and flow steps name, and a problem line for each ID that isn't a criterion."""
     known = {c.id for c in spec.criteria}
     named: set[str] = set()
     problems: list[str] = []
+
+    def take(where: str, ids: list[str]) -> None:
+        named.update(ids)
+        problems.extend(f"{where} names {cid}, which is not an accepted criterion" for cid in ids if cid not in known)
+
     for sc in spec.screens:
         for st in sc.states:
-            named.update(st.criteria)
-            problems += [f"{sc.id} state {st.name!r} names {cid}, which is not an accepted criterion"
-                         for cid in st.criteria if cid not in known]
+            take(f"{sc.id} state {st.name!r}", st.criteria)
     for f in spec.flows:
         for n, step in enumerate(f.steps, start=1):
-            named.update(step.criteria)
-            problems += [f"{f.story_id} step {n} names {cid}, which is not an accepted criterion"
-                         for cid in step.criteria if cid not in known]
+            take(f"{f.story_id} step {n}", step.criteria)
         for b, branch in enumerate(f.branches, start=1):
             for n, step in enumerate(branch.steps, start=1):
-                named.update(step.criteria)
-                problems += [f"{f.story_id} branch {b} step {n} names {cid}, which is not an accepted criterion"
-                             for cid in step.criteria if cid not in known]
-    problems = [f"{c.id} is on no state or step: {c.text}" for c in spec.criteria if c.id not in named] + problems
-    return _result("criteria_mapped", problems)
+                take(f"{f.story_id} branch {b} step {n}", step.criteria)
+    return named, problems
+
+
+def covered_criteria(spec: DesignSpec) -> set[str]:
+    """The criteria the design covers where their surface says: a state or step (screen), a template (message), a note (system)."""
+    on_screens, _ = _named_on_screens(spec)
+    in_messages = {cid for m in spec.messages for cid in m.criteria}
+    noted = {n.criterion for n in spec.behind_the_scenes if n.how_tested.strip()}
+    where = {"screen": on_screens, "message": in_messages, "system": noted}
+    return {c.id for c in spec.criteria if c.id in where[c.surface]}
+
+
+def check_criteria_mapped(spec: DesignSpec) -> CheckResult:
+    """Every criterion is where its surface says (a state or step, a message template, a behind-the-scenes note)."""
+    _, problems = _named_on_screens(spec)
+    done = covered_criteria(spec)
+    place = {"screen": "is on no state or step", "message": "is in no message template", "system": "has no behind-the-scenes note"}
+    missing = [f"{c.id} ({c.surface}) {place[c.surface]}: {c.text}" for c in spec.criteria if c.id not in done]
+    by_id = {c.id: c for c in spec.criteria}
+    counts: dict[str, int] = {}
+    for n in spec.behind_the_scenes:
+        counts[n.criterion] = counts.get(n.criterion, 0) + 1
+    notes = []
+    for cid, n in counts.items():
+        if cid not in by_id:
+            notes.append(f"A behind-the-scenes note is for {cid}, which is not an accepted criterion")
+        elif by_id[cid].surface != "system":
+            notes.append(f"{cid} has a behind-the-scenes note, but it is a {by_id[cid].surface} criterion")
+        elif n > 1:
+            notes.append(f"{cid} has {n} behind-the-scenes notes, expected one")
+    return _result("criteria_mapped", missing + problems + notes)
+
+
+def check_messages(spec: DesignSpec) -> CheckResult:
+    """Every message template has a channel from the list, a trigger, a timing and a text, and traces to a real criterion."""
+    known = {c.id for c in spec.criteria}
+    problems = []
+    for m in spec.messages:
+        if m.channel not in CHANNELS:
+            problems.append(f"{m.id} ({m.name}) uses channel {m.channel!r}, which is not one of {', '.join(CHANNELS)}")
+        for field in ("trigger", "timing", "text"):
+            if not getattr(m, field).strip():
+                problems.append(f"{m.id} ({m.name}) has no {field}")
+        if not m.criteria:
+            problems.append(f"{m.id} ({m.name}) satisfies no criterion")
+        problems += [f"{m.id} names {cid}, which is not an accepted criterion" for cid in m.criteria if cid not in known]
+    return _result("messages_valid", problems)
 
 
 def _check_steps(where: str, steps: list[FlowStep], spec: DesignSpec) -> list[str]:
@@ -400,17 +571,9 @@ def check_reachable(spec: DesignSpec) -> CheckResult:
 
 
 def run_code_checks(spec: DesignSpec) -> list[CheckResult]:
-    """All seven code checks. No model, no network, same answer every time."""
+    """All eight code checks. No model, no network, same answer every time."""
     return [check_stories_have_screens(spec), check_stories_have_flows(spec), check_criteria_mapped(spec),
-            check_flow_steps(spec), check_components(spec), check_states(spec), check_reachable(spec)]
-
-
-def criteria_named(spec: DesignSpec) -> set[str]:
-    """The IDs of the criteria that some state or step names (a real criterion only). The eval's 'criteria covered'."""
-    known = {c.id for c in spec.criteria}
-    named = {cid for sc in spec.screens for st in sc.states for cid in st.criteria}
-    named |= {cid for f in spec.flows for step in all_steps(f) for cid in step.criteria}
-    return named & known
+            check_messages(spec), check_flow_steps(spec), check_components(spec), check_states(spec), check_reachable(spec)]
 
 
 # ---- the Markdown file ----------------------------------------------------------------
@@ -449,10 +612,8 @@ def mermaid_for(flow: Flow, spec: DesignSpec) -> str:
 
 
 def render_markdown(spec: DesignSpec, title: str = "Design spec") -> str:
-    """The design as Markdown: the screens, then each story's flow as a Mermaid diagram and a plain list."""
+    """The design as Markdown: screens, message templates, behind the scenes, then each story's flow as a Mermaid diagram and a plain list."""
     stories = {s.id: s for s in spec.stories}
-    criteria = spec.criteria
-    criteria_shown: set[str] = set()
     out = [f"# {title}", "", "## Screens", ""]
     for sc in spec.screens:
         out += [f"### {sc.id}: {sc.name}" + (" (home)" if sc.id == spec.entry_screen else ""), "",
@@ -467,26 +628,47 @@ def render_markdown(spec: DesignSpec, title: str = "Design spec") -> str:
         for c in sc.components:
             out.append(f"| {c.type} | {_cell(c.name)} | {_cell('; '.join(c.shows))} | {_cell('; '.join(c.actions))} |")
         out.append("")
+
+    out += ["## Messages", ""]
+    if not spec.messages:
+        out += ["No message criteria, so no message templates.", ""]
+    for m in spec.messages:
+        out += [f"### {m.id}: {m.name}", "", f"- **Channel:** {m.channel}", f"- **To:** {m.recipient}",
+                f"- **Trigger:** {m.trigger}", f"- **Timing:** {m.timing}",
+                f"- **Satisfies:** {', '.join(m.criteria) or 'nothing'}", "", "> " + " ".join(m.text.split()), ""]
+
+    criteria = {c.id: c for c in spec.criteria}
+    out += ["## Behind the scenes", "",
+            "Nothing a user sees. These criteria are checked in logs, reports or load tests, not on a screen. They are not uncovered.", ""]
+    system = [c for c in spec.criteria if c.surface == "system"]
+    notes = {n.criterion: n for n in spec.behind_the_scenes}
+    if not system:
+        out += ["No system criteria.", ""]
+    for c in system:
+        note = notes.get(c.id)
+        out += [f"### {c.id}", "", c.text, "", f"**How it would be tested.** {note.how_tested.strip() if note else 'No test approach was written.'}", ""]
+
     out += ["## Flows", ""]
+    shown: set[str] = set()
     for s in spec.stories:
         out += [f"### {s.id}: {s.text}", ""]
         flow = spec.flow_for(s.id)
         if flow is None:
             out += ["No flow was written for this story.", ""]
-            continue
-        out += ["```mermaid", mermaid_for(flow, spec), "```", ""]
-        for n, step in enumerate(flow.steps, start=1):
-            out.append(f"{n}. On {_name(step.screen, spec)}: {step.action}. Next: {_name(step.next_screen, spec)}"
-                       + (f", {step.next_state} state" if step.next_state else "") + _met(step))
-        for branch in flow.branches:
-            out += ["", f"*If {branch.condition} (from step {branch.at_step}):*", ""]
-            for n, step in enumerate(branch.steps, start=1):
+        else:
+            out += ["```mermaid", mermaid_for(flow, spec), "```", ""]
+            for n, step in enumerate(flow.steps, start=1):
                 out.append(f"{n}. On {_name(step.screen, spec)}: {step.action}. Next: {_name(step.next_screen, spec)}"
                            + (f", {step.next_state} state" if step.next_state else "") + _met(step))
-        if s.feature_id not in criteria_shown:  # a feature's criteria are listed once, under its first story
-            criteria_shown.add(s.feature_id)
-            out += ["", f"*Criteria of {s.feature_id}, which its flows must let a user satisfy:*", ""]
-            out += [f"- {c.id}: {c.text}" for c in criteria if c.feature_id == s.feature_id]
+            for branch in flow.branches:
+                out += ["", f"*If {branch.condition} (from step {branch.at_step}):*", ""]
+                for n, step in enumerate(branch.steps, start=1):
+                    out.append(f"{n}. On {_name(step.screen, spec)}: {step.action}. Next: {_name(step.next_screen, spec)}"
+                               + (f", {step.next_state} state" if step.next_state else "") + _met(step))
+        if s.feature_id not in shown:  # a feature's criteria are listed once, under its first story
+            shown.add(s.feature_id)
+            out += ["", f"*Criteria of {s.feature_id}, and where each one is covered:*", ""]
+            out += [f"- {c.id} ({c.surface}): {c.text}" for c in criteria.values() if c.feature_id == s.feature_id]
         out.append("")
     return "\n".join(out)
 

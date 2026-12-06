@@ -13,9 +13,9 @@ from app.designs import DesignNotFoundError, DesignStore
 from app.llm import StructuredOutputError
 from app.main import DESIGNS, PRDS, app
 from app.stages import design as design_stage
-from app.stages.design import ScreenInventory
+from app.stages.design_fix import DesignFixes
 from tests.test_design import good_inventory, prd_with, reminders_feature, scripted
-from tests.test_design_critic import READ_ALL, FakeCritic, finding, submit, turn
+from tests.test_design_critic import READ_ALL, FakeCritic, finding, msg_finding, submit, turn
 
 client = TestClient(app)
 
@@ -34,7 +34,8 @@ def models(monkeypatch, tmp_path):
     monkeypatch.setattr(dc, "TRACE_PATH", tmp_path / "design_critic.jsonl")
     seen = scripted(monkeypatch)
     seen["critic"] = FakeCritic(*[t for _ in range(10) for t in (
-        turn(READ_ALL), turn(submit(finding("FT-1.AC1"), finding("FT-1.AC2", ok=False, reason="Nothing shows the error text."))))])
+        turn(READ_ALL), turn(submit(finding("FT-1.AC1"), finding("FT-1.AC2", ok=False, reason="Nothing shows the error text."),
+                                    msg_finding())))])
     monkeypatch.setattr(dc, "call_with_tools", seen["critic"])
     return seen
 
@@ -79,7 +80,7 @@ def test_an_accepted_prd_gets_a_checked_design_with_the_critics_flags(models):
     assert r.status_code == 200, r.text
     body = r.json()
     assert body["version"] == 1 and body["prd_version"] == 1
-    assert body["code_checks_passed"] is True and len(body["code_checks"]) == 7
+    assert body["code_checks_passed"] is True and len(body["code_checks"]) == 8
     assert [s["id"] for s in body["spec"]["screens"]] == ["SC-1", "SC-2", "SC-3"]
     assert [f["story_id"] for f in body["spec"]["flows"]] == ["FT-1.S1", "FT-1.S2"]
     assert [f["criterion"] for f in body["review"]["flagged"]] == ["FT-1.AC2"]
@@ -88,7 +89,7 @@ def test_an_accepted_prd_gets_a_checked_design_with_the_critics_flags(models):
     assert body["cost_usd"] == pytest.approx(0.012)
     assert body["markdown"].startswith("# Design spec, version 1 (from PRD version 1)") and "```mermaid" in body["markdown"]
     assert [h["version"] for h in body["history"]] == [1]
-    assert body["history"][0]["checks_passed"] == 7 and body["history"][0]["criteria_flagged"] == 1 and body["history"][0]["screens"] == 3
+    assert body["history"][0]["checks_passed"] == 8 and body["history"][0]["criteria_flagged"] == 1 and body["history"][0]["screens"] == 3
 
 
 def test_get_returns_the_latest_version_with_history(models):
@@ -118,17 +119,23 @@ def test_a_design_survives_a_restart(models):
 
 
 def test_the_checks_are_reported_not_hidden_when_they_fail(monkeypatch, models):
-    screens = good_inventory().screens
+    inventory = good_inventory()
+    screens = inventory.screens
     screens[0].story_ids, screens[2].story_ids = ["FT-1.S1"], []  # no screen serves FT-1.S2 now
     screens[2].components[0].type = "carousel"
-    scripted(monkeypatch, inventory=ScreenInventory(screens=screens))
+    seen = scripted(monkeypatch, inventory=inventory)  # the fix loop's writer answers "no changes"
     save_prd()
     body = client.post("/projects/demo/design").json()  # still saved: the PM reads the report
     assert body["code_checks_passed"] is False
     failed = {c["name"]: c["problems"] for c in body["code_checks"] if not c["passed"]}
     assert set(failed) == {"stories_have_screens", "components_in_design_system"}
     assert "FT-1.S2 is served by no screen" in failed["stories_have_screens"][0] and "carousel" in failed["components_in_design_system"][0]
-    assert body["history"][0]["checks_passed"] == 5
+    assert body["history"][0]["checks_passed"] == 6
+    # The two failed checks went back to the writer twice. Neither round helped, so both were reverted and the report says so.
+    rounds = body["spec"]["fix_rounds"]
+    assert [(r["round"], r["outcome"]) for r in rounds] == [(1, "reverted"), (2, "reverted")]
+    assert sum(1 for c in seen["calls"] if c["output_model"] is DesignFixes) == 2
+    assert body["history"][0]["fix_rounds"] == 2
 
 
 def test_screens_the_model_never_returns_is_a_502_and_nothing_is_saved(monkeypatch, models):

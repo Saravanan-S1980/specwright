@@ -1,6 +1,6 @@
 """Saved designs, and the one function the API route and the MCP tool call. Session 23, ADR 0031.
 
-    accepted PRD ──► screens and flows (Sonnet) ──► code checks ──► design critic (Opus) ──► saved as version N
+    accepted PRD ──► screens, messages, flows (Sonnet) ──► code checks ──► fix loop, up to 2 rounds ──► code checks ──► design critic (Opus) ──► saved as version N
 
 Like the PRD, every run is saved as a new version with its checks attached, even one that fails some:
 a PM reads the report and decides. Nothing edits a saved design. Writing again makes the next version.
@@ -19,7 +19,8 @@ from app.agents.design_critic import DesignReport, review_design
 from app.config import settings
 from app.db import Database, DesignRow, as_utc, database as default_database
 from app.prds import PrdStore
-from app.stages.design import DesignSpec, render_markdown, run_code_checks, write_design
+from app.stages.design import CriterionRef, DesignSpec, render_markdown, run_code_checks, write_design
+from app.stages.design_fix import run_fix_loop
 from app.stages.prd import CheckResult
 
 
@@ -50,6 +51,12 @@ class DesignRecord(BaseModel):
 
     @computed_field
     @property
+    def uncertain_surfaces(self) -> list[CriterionRef]:
+        """Criteria the design stage classified without being sure (a feature that set its own surface never lands here)."""
+        return self.spec.uncertain_surfaces
+
+    @computed_field
+    @property
     def cost_usd(self) -> float:
         """The design critic's Opus calls. The Sonnet writing calls aren't counted, like the PRD's."""
         return self.review.cost_usd
@@ -67,6 +74,9 @@ class DesignSummary(BaseModel):
     flows: int
     criteria_flagged: int
     criteria_unreviewed: int
+    system_criteria: int  # tested behind the scenes, not in the design
+    uncertain_surfaces: int
+    fix_rounds: int
 
 
 def _summary(record: DesignRecord) -> DesignSummary:
@@ -74,7 +84,9 @@ def _summary(record: DesignRecord) -> DesignSummary:
         version=record.version, created_at=record.created_at, prd_version=record.prd_version,
         checks_passed=sum(c.passed for c in record.code_checks), checks_total=len(record.code_checks),
         screens=len(record.spec.screens), flows=len(record.spec.flows),
-        criteria_flagged=len(record.review.flagged), criteria_unreviewed=len(record.review.unreviewed))
+        criteria_flagged=len(record.review.flagged), criteria_unreviewed=len(record.review.unreviewed),
+        system_criteria=sum(c.surface == "system" for c in record.spec.criteria),
+        uncertain_surfaces=len(record.spec.uncertain_surfaces), fix_rounds=len(record.spec.fix_rounds))
 
 
 class DesignStore:
@@ -130,7 +142,7 @@ class DesignStore:
 def write_and_save(prds: PrdStore, designs: DesignStore, project_id: str) -> DesignRecord:
     """What the API route and the MCP tool call. Raises NoAcceptedPrdError if no PRD version is accepted.
 
-    Raises StructuredOutputError if the screens never come back valid. The checks and the critic never
+    Raises StructuredOutputError if the screens never come back valid. The checks, the fix loop and the critic never
     raise: a step that can't finish says so in the record.
     """
     accepted = prds.latest_accepted(project_id)
@@ -138,7 +150,7 @@ def write_and_save(prds: PrdStore, designs: DesignStore, project_id: str) -> Des
         raise NoAcceptedPrdError(
             f"Project {project_id!r} has no accepted PRD. Write one (POST /projects/{project_id}/prd), "
             f"then accept a version (POST /projects/{project_id}/prd/{{version}}/accept).")
-    spec = write_design(accepted.prd)
-    checks = run_code_checks(spec)
+    spec = run_fix_loop(write_design(accepted.prd))  # failed code checks go back to the writer, up to two rounds
+    checks = run_code_checks(spec)  # on the design as it will be saved
     review = review_design(spec, CostBudget(settings.critic_max_cost_usd))
     return designs.save(project_id, accepted.version, spec, checks, review)

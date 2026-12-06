@@ -346,15 +346,19 @@ def write_prd() -> dict:
 
 @mcp.tool()
 def design_screens() -> dict:
-    """Design the product from the latest accepted PRD: screens, their states and components, and one flow per user story.
+    """Design the product from the latest accepted PRD: screens, message templates and one flow per user story.
 
-    Needs an accepted PRD (accept_prd). Each screen has a purpose, the persona who uses it, the stories it serves,
-    its states (empty, loading, error, success and any a story needs) and its components, taken from a small fixed
-    design system. Each story gets a flow, with branches for the error and edge cases in the acceptance criteria.
-    Seven code checks run on the result (every story has a screen and a flow, every criterion lands on a state or a
-    step, every step points at a real screen, every component is from the design system, no screen is unreachable).
-    Then a critic agent reads each feature's criteria against its flows. Look at `review.flagged` for the criteria
-    no flow lets a user satisfy. It takes a few minutes and costs a dollar or two.
+    Needs an accepted PRD (accept_prd). Each acceptance criterion has a surface: screen (a user sees it), message
+    (the product sends an SMS, push or email) or system (nobody sees it). One saved without a surface is
+    classified here, and `uncertain_surfaces` lists the ones the model wasn't sure of: read those.
+    Each screen has a purpose, the persona who uses it, the stories it serves, its states (empty, loading, error,
+    success and any a story needs) and its components, taken from a small fixed design system. Each message
+    criterion gets a template (channel, trigger, timing, text). Each system criterion gets a "Behind the scenes"
+    note saying how it would be tested. Each story gets a flow, with branches for the error and edge cases.
+    Eight code checks run on the result, and a failed check goes back to the writer for up to two rounds
+    (`spec.fix_rounds`). Then a critic agent reads each feature's screen and message criteria against its flows and
+    templates. Look at `review.flagged` for the criteria the design doesn't let a user satisfy.
+    It takes a few minutes and costs a dollar or two.
     Each call saves a new version. The answer has `markdown`: the design with a Mermaid diagram for each flow.
     """
     try:

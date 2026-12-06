@@ -14,7 +14,7 @@ Feed it support tickets, interview notes, SOPs or a one-line idea. It finds the 
 | 2. Synthesize | Evidence | Ranked problem list with cited evidence |
 | 3. Define | Chosen problems | Features, user stories, acceptance criteria, RICE |
 | 4. Specify | Accepted features | PRD with citations, checked in code and by an agent |
-| 5. Design | Accepted PRD | Screens, states, components and a flow per story, checked in code and by an agent |
+| 5. Design | Accepted PRD | Screens, states, components, message templates and a flow per story, checked in code, fixed by a loop and read by an agent |
 | 6. Prototype | Screen specs | Clickable React prototype |
 
 A human approves the output of every stage before the next one runs.
@@ -325,28 +325,33 @@ Run the PRD eval with `python evals/run_prd_evals.py` (needs `SPECWRIGHT_API_KEY
 
 ### Design the product (Session 23)
 
-Stage 5 turns an accepted PRD into a design spec (`backend/app/stages/design.py`, `prompts/design_v1.md`, `design_flows_v1.md`, ADR 0031). Sonnet writes the **screens** once: each has a purpose, the persona who uses it, the stories it serves, its states (`empty`, `loading`, `error`, `success`, plus any a story needs) and its components. Components come from a fixed design system of ten (`backend/app/design_system.py`: page header, list, card, form, field, button, banner, modal, tabs, empty state), each with the data it shows and the actions it offers. Then Sonnet writes one **flow** per story for each feature, as ordered steps (screen, action, next screen) with branches for the error and edge cases in the criteria. **Code makes the IDs** (`FT-4.S2` for a story, `FT-4.AC3` for a criterion, `SC-1` for a screen, where `SC-1` is the home screen) and copies the story and criterion text from the PRD.
+Stage 5 turns an accepted PRD into a design spec (`backend/app/stages/design.py`, `prompts/design_v2.md`, `design_flows_v2.md`, ADRs 0031 and 0032). Every acceptance criterion has a **surface**: `screen` (a user sees it), `message` (the product sends an SMS, push or email) or `system` (it happens inside the product). Define sets it on new features (`define_v4`). For features saved earlier, the design stage classifies each criterion and marks the ones it isn't sure of, so you read only those.
+
+Sonnet writes the **screens** once, with their states (`empty`, `loading`, `error`, `success`, plus any a story needs) and components from a fixed design system of ten (`backend/app/design_system.py`), and the **message templates** (`MSG-1`): channel, recipient, trigger, timing and text. A banner is a screen component and doesn't satisfy a message criterion. It also writes a "Behind the scenes" note for each system criterion: how it would be tested. Then it writes one **flow** per story for each feature, as ordered steps with branches. **Code makes the IDs** (`FT-4.S2`, `FT-4.AC3`, `SC-1` for the home screen, `MSG-1`) and copies the story and criterion text from the PRD.
 
 | Route | What it does |
 | --- | --- |
 | `POST /projects/{id}/design` | Design from the latest accepted PRD and save a new version. `409` with a clear message if no PRD version is accepted, before any model call |
-| `GET /projects/{id}/design` | The latest version: the spec, the rendered `markdown` (a Mermaid diagram per flow), both kinds of check and `history` (every version) |
+| `GET /projects/{id}/design` | The latest version: the spec, the rendered `markdown` (screens, messages, behind the scenes, and a Mermaid diagram per flow), the checks, the fix rounds, the uncertain surfaces and `history` (every version) |
 
-- **Seven code checks, no model.** Every story is served by a screen and has exactly one flow, every acceptance criterion is named by a screen state or a flow step, every step points at a real screen (and a branch leaves from a real step), every component is from the design system, every screen has the four standard states, and every screen can be reached from the home screen along the flows.
-- **The design critic** (`agents/design_critic.py`, Opus) reads each feature's criteria against its flows. It sees the flows as screen names and actions, so it has to read the screens with `get_screen` before it can say a user can do something. It may only call a criterion satisfiable through a story whose screens it has read. What it flags comes back in `review.flagged`, each with a reason.
-- **Saved, never edited.** Every run is a new version with its checks attached, even a version that fails some. Nothing fixes a design automatically: a PM reads the report.
+- **Eight code checks, no model.** Every story is served by a screen and has one flow. Every criterion is where its surface says: on a state or step (screen), in a template (message), or with a test note (system). Every message has a real channel, trigger, timing and text. Steps point at real screens, components come from the design system, every screen has the four standard states, and every screen can be reached from home.
+- **A fix loop.** Failed checks go back to the writer with the whole design. It answers with only the items it changed, code re-runs the checks, and a round is kept only if the problems drop. At most two rounds. It can't change a story, a criterion or a surface, so a criterion no screen can show stays visibly uncovered.
+- **The design critic** (`agents/design_critic.py`, Opus) reads each feature's screen and message criteria against its flows and templates. It has to read the screens with `get_screen` before it can say a user can do something. System criteria never go to it.
+- **Saved, with the report.** Every run is a new version with its checks and fix rounds attached, even one that still fails a check.
 
-**Eval.** `design_v1` designs the PRD from the last PRD eval: five features, 20 stories, 39 criteria. The report shows the headline numbers, and a separate `*_flagged.md` lists only the flagged items, each with its reason and a line for your ruling.
+**Eval.** `design_v1` designs the PRD from the last PRD eval: five features, 20 stories, 39 criteria, none with a surface yet. A separate `*_flagged.md` lists only what is still flagged after the fix loop: remaining check problems, critic flags and uncertain surfaces.
 
-| Dataset | Code checks | Criteria covered | Critic flags | Cost | Date |
-| --- | --- | --- | --- | --- | --- |
-| `design_v1` (2 runs) | 10 of 14 (71%) | 56 of 78 (72%) | 28 of 78 criteria, none left unreviewed | $1.50 for both runs | 2026-12-06 |
+| Dataset | Code checks | Screen and message criteria covered | System criteria | Critic flags | Cost | Date |
+| --- | --- | --- | --- | --- | --- | --- |
+| `design_v1` (2 runs, v1 prompts) | 10 of 14 (71%) | 56 of 78 (72%), 11 criteria no screen could show | not separated | 28 of 78 | $1.50 | 2026-12-06 |
+| `design_v1` (2 runs, v2 prompts) | 16 of 16 (100%) before and after the fix loop | 55 of 55 (100%) | 23, each with a test note | 1 of 55 | $1.59 | 2026-12-06 |
 
-- **The same 11 criteria are on no screen state or step in both runs, and the critic flagged all 11.** They describe what the system does (reminder timing and text, push notifications, an automatic refund), and no screen shows it. That is a finding about the criteria: they need a staff screen that shows them, or a test outside the UI.
-- **Structure differed by run.** Run 1 had two branches that start on a different screen from the step they leave. Run 2 had two screens no flow reaches. Both runs had every story served, every story with a flow, only design-system components and all four states on every screen.
-- **Not checked.** Whether each flag is right (the owner rules on them in `evals/results/*_flagged.md`) and whether a design that passes every check is a good design. The Mermaid diagrams were parsed with Mermaid 11 in a browser once (40 of 40 passed) and aren't checked by the test suite.
+- **The 11 criteria with no screen are now system criteria with a test note.** The v1 flags were right and the stage was wrong. FT-8.AC6 (the patient gets a message within 15 minutes) now has a message template.
+- **The fix loop never ran.** Both runs passed all eight checks on the first write, so it is tested only with scripted writers.
+- **Surfaces differ by run.** The same criterion came back as `message` in one run and `system` in the other. Ten classifications were uncertain, and they are the ones to rule on.
+- **Not checked.** Whether each flag is right, and whether a design that passes every check is a good design. The 40 Mermaid diagrams of the v2 runs all parsed with Mermaid 11 in a browser (not in the test suite).
 
-Run it with `python evals/run_design_evals.py` (needs `SPECWRIGHT_API_KEY` only, about $0.75 a run). Settings: `SPECWRIGHT_DESIGN_PROMPT`, `SPECWRIGHT_DESIGN_FLOWS_PROMPT`, `SPECWRIGHT_DESIGN_CRITIC_PROMPT`, and the critic settings above.
+Run it with `python evals/run_design_evals.py` (needs `SPECWRIGHT_API_KEY` only, about $0.80 a run). Settings: `SPECWRIGHT_DESIGN_PROMPT`, `SPECWRIGHT_DESIGN_FLOWS_PROMPT`, `SPECWRIGHT_DESIGN_SURFACE_PROMPT`, `SPECWRIGHT_DESIGN_FIX_PROMPT`, `SPECWRIGHT_DESIGN_FIX_ROUNDS`, `SPECWRIGHT_DESIGN_CRITIC_PROMPT`, and the critic settings above.
 
 ## Use Specwright from Claude (MCP server)
 
@@ -369,7 +374,7 @@ Thirteen tools:
 - `write_prd()`: writes the PRD from the accepted features, every factual sentence cited, runs the citation checker, sends flagged sentences back to the writer for up to two rounds, runs the seven code checks, and saves it as the next version. It refuses with a clear message if no feature is accepted. It takes a few minutes and costs a dollar or two.
 - `accept_prd(version)`: accepts a saved PRD version as your sign-off (the latest if you leave the version out). It refuses, and says which, if a code check failed or a checker flag is still open, or a fact sentence was never read.
 - `list_decisions()`: the project's decisions log, oldest first: rejections with reasons, hand edits and accepted PRDs, each marked in force or not.
-- `design_screens()`: designs the product from the latest accepted PRD: screens with states and components, one flow per story, seven code checks and a critic that flags the acceptance criteria no flow lets a user satisfy. It refuses with a clear message if no PRD is accepted. The answer includes the Markdown with a Mermaid diagram for each flow. It takes a few minutes and costs a dollar or two.
+- `design_screens()`: designs the product from the latest accepted PRD: screens with states and components, message templates, a Behind the scenes section for system criteria, one flow per story, eight code checks, a fix loop and a critic that flags the screen and message criteria no flow or template lets a user satisfy. It refuses with a clear message if no PRD is accepted. The answer includes the Markdown with a Mermaid diagram for each flow. It takes a few minutes and costs a dollar or two.
 
 Evidence you load through the MCP server is saved in the same database the API uses, so it is still there when Claude Desktop restarts. Loading the same text again is refused as a repeat.
 

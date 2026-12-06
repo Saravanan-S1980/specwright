@@ -75,8 +75,8 @@ class Settings:
     # The define stage (Session 19, ADR 0024). It writes with the main model, per ADR 0006,
     # and the feature critic reviews with the deep model. Prompts are named define_vN.md
     # and feature_critic_vN.md in app/prompts/. v2 won the comparison with v1 (ADR 0025). v3 is v2 plus the
-    # past-decisions section (Session 22, ADR 0029).
-    define_prompt: str = os.getenv("SPECWRIGHT_DEFINE_PROMPT", "define_v3")
+    # past-decisions section (Session 22, ADR 0029). v4 is v3 plus a `surface` on every criterion (Session 23, ADR 0032).
+    define_prompt: str = os.getenv("SPECWRIGHT_DEFINE_PROMPT", "define_v4")
     feature_critic_prompt: str = os.getenv("SPECWRIGHT_FEATURE_CRITIC_PROMPT", "feature_critic_v1")
     # The most problems one define call accepts. Each costs a few cents on Opus and Sonnet.
     define_max_problems: int = int(os.getenv("SPECWRIGHT_DEFINE_MAX_PROBLEMS", "20"))
@@ -92,12 +92,18 @@ class Settings:
     # Sentences one checker run reads. Smaller batches mean more parallel runs and more repeated reading.
     citation_batch_size: int = int(os.getenv("SPECWRIGHT_CITATION_BATCH_SIZE", "8"))
 
-    # The design stage (Session 23, ADR 0031). Sonnet writes the screens once and then each feature's flows
-    # (two prompt files, design_vN.md and design_flows_vN.md). The design critic (Opus, same loop settings and
-    # cost cap as the critics above) reads each feature's criteria against its flows. Prompts: design_critic_vN.md.
-    design_prompt: str = os.getenv("SPECWRIGHT_DESIGN_PROMPT", "design_v1")
-    design_flows_prompt: str = os.getenv("SPECWRIGHT_DESIGN_FLOWS_PROMPT", "design_flows_v1")
-    design_critic_prompt: str = os.getenv("SPECWRIGHT_DESIGN_CRITIC_PROMPT", "design_critic_v1")
+    # The design stage (Session 23, ADR 0031 and 0032). Sonnet classifies any criterion that has no surface yet
+    # (design_surface_vN.md), then writes the screens, message templates and behind-the-scenes notes once
+    # (design_vN.md) and then each feature's flows (design_flows_vN.md). A failed code check goes back to the writer
+    # for up to `design_fix_rounds` rounds (design_fix_vN.md). The design critic (Opus, same loop settings and cost
+    # cap as the critics above) reads each feature's screen and message criteria against its flows and templates
+    # (design_critic_vN.md). v2 of the three design prompts adds messages and surfaces to v1.
+    design_prompt: str = os.getenv("SPECWRIGHT_DESIGN_PROMPT", "design_v2")
+    design_flows_prompt: str = os.getenv("SPECWRIGHT_DESIGN_FLOWS_PROMPT", "design_flows_v2")
+    design_surface_prompt: str = os.getenv("SPECWRIGHT_DESIGN_SURFACE_PROMPT", "design_surface_v1")
+    design_fix_prompt: str = os.getenv("SPECWRIGHT_DESIGN_FIX_PROMPT", "design_fix_v1")
+    design_fix_rounds: int = int(os.getenv("SPECWRIGHT_DESIGN_FIX_ROUNDS", "2"))
+    design_critic_prompt: str = os.getenv("SPECWRIGHT_DESIGN_CRITIC_PROMPT", "design_critic_v2")
 
 
 # USD per million tokens, (input, output). Prices live here so cost tracking in

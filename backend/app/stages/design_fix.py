@@ -1,0 +1,158 @@
+"""The design fix loop: failed code checks go back to the writer, then the checks run again. Session 23, ADR 0032.
+
+    design ──► code checks ──► all pass? ──yes──► done
+                  │ no
+                  ▼
+        send the failed checks and the whole design to the writer (Sonnet)
+                  │  it answers with ONLY the items it changed
+                  ▼
+        apply them in code ──► code checks again ──► fewer problems? keep it : throw it away
+
+It runs at most `settings.design_fix_rounds` times (two). This is the same shape as the PRD's fix loop
+(prd_fix.py), with one difference that matters: the writer isn't judged by a model afterwards. The code checks
+that failed are the judge, so "did it help?" has a number. A round is KEPT only if it leaves fewer problems than
+it started with. A round that makes things worse, or no better, is reverted, and that is recorded.
+
+What the loop can't do, on purpose: change a story or a criterion, change a criterion's surface, or invent a way
+to satisfy a criterion. A criterion that no screen can show stays uncovered, and the design critic and the PM
+see that. A loop that tagged it anyway would turn an honest gap into a hidden one.
+"""
+
+import re
+from pathlib import Path
+
+from pydantic import BaseModel, Field
+
+from app.config import settings
+from app.design_system import describe, describe_channels
+from app.llm import StructuredOutputError, call_structured
+from app.stages.design import (
+    DesignFixRound, DesignSpec, Flow, Message, Screen, SystemCheck, _json, run_code_checks,
+)
+from app.stages.prd import CheckResult
+
+PROMPT_DIR = Path(__file__).parent.parent / "prompts"
+SCREEN_ID = re.compile(r"^SC-\d+$")
+MESSAGE_ID = re.compile(r"^MSG-\d+$")
+
+
+def available_prompts() -> list[str]:
+    return sorted(p.stem for p in PROMPT_DIR.glob("design_fix_v*.md"))
+
+
+def load_prompt(version: str | None = None) -> str:
+    version = version or settings.design_fix_prompt
+    if version not in available_prompts():  # only files we ship, so no "../../x"
+        raise ValueError(f"Unknown prompt {version!r}. Choose from {available_prompts()}")
+    return (PROMPT_DIR / f"{version}.md").read_text(encoding="utf-8")
+
+
+class DesignFixes(BaseModel):
+    """What the writer answers: only the items it changed or added, each in full."""
+
+    screens: list[Screen] = Field(default_factory=list, description="A screen with its id. Replaces that screen, or adds it")
+    flows: list[Flow] = Field(default_factory=list, description="A flow with its story_id. Replaces every flow for that story")
+    messages: list[Message] = Field(default_factory=list, description="A template with its id. Replaces that template, or adds it")
+    behind_the_scenes: list[SystemCheck] = Field(default_factory=list, description="An entry with its criterion. Replaces that entry, or adds it")
+
+
+def build_brief(spec: DesignSpec, failed: list[CheckResult]) -> str:
+    """The writer's input: the failed checks first, then everything it may need to fix them."""
+    checks = [{"check": c.name, "problems": c.problems} for c in failed]
+    stories = [{"id": s.id, "story": s.text} for s in spec.stories]
+    criteria = [{"id": c.id, "surface": c.surface, "given": c.given, "when": c.when, "then": c.then} for c in spec.criteria]
+    design = {
+        "screens": [s.model_dump(mode="json") for s in spec.screens],
+        "flows": [f.model_dump(mode="json") for f in spec.flows],
+        "messages": [m.model_dump(mode="json") for m in spec.messages],
+        "behind_the_scenes": [n.model_dump(mode="json") for n in spec.behind_the_scenes],
+    }
+    return (f"<failed_checks>\n{_json(checks)}\n</failed_checks>\n\n<stories>\n{_json(stories)}\n</stories>\n\n"
+            f"<criteria>\n{_json(criteria)}\n</criteria>\n\n<design>\n{_json(design)}\n</design>\n\n"
+            f"<design_system>\n{describe()}\n</design_system>\n\n<channels>\n{describe_channels()}\n</channels>")
+
+
+def apply_fixes(spec: DesignSpec, fixes: DesignFixes) -> tuple[DesignSpec, dict[str, int], list[str]]:
+    """Put the writer's items into a COPY of the design. Returns (the copy, how many of each kind, items code refused).
+
+    Screens and messages are matched by ID, flows by story, notes by criterion. A match is replaced and anything
+    else is added. A screen or message whose ID isn't of the form SC-n or MSG-n is refused: code makes those IDs.
+    """
+    new = spec.model_copy(deep=True)
+    changed = {"screens": 0, "flows": 0, "messages": 0, "behind_the_scenes": 0}
+    ignored: list[str] = []
+
+    for s in fixes.screens:
+        if not SCREEN_ID.match(s.id):
+            ignored.append(f"screen {s.id!r}")
+            continue
+        new.screens = [s if x.id == s.id else x for x in new.screens]
+        if not any(x.id == s.id for x in spec.screens):
+            new.screens.append(s)
+        changed["screens"] += 1
+    for m in fixes.messages:
+        if not MESSAGE_ID.match(m.id):
+            ignored.append(f"message {m.id!r}")
+            continue
+        new.messages = [m if x.id == m.id else x for x in new.messages]
+        if not any(x.id == m.id for x in spec.messages):
+            new.messages.append(m)
+        changed["messages"] += 1
+    replaced = {f.story_id for f in fixes.flows}
+    if replaced:
+        # Every old flow for the story goes (that also removes a duplicate), and the new one takes its place in the list.
+        new.flows = [f for f in new.flows if f.story_id not in replaced] + list({f.story_id: f for f in fixes.flows}.values())
+        changed["flows"] = len(replaced)
+    noted = {n.criterion for n in fixes.behind_the_scenes}
+    if noted:
+        new.behind_the_scenes = [n for n in new.behind_the_scenes if n.criterion not in noted] + list(
+            {n.criterion: n for n in fixes.behind_the_scenes}.values())
+        changed["behind_the_scenes"] = len(noted)
+    return new, {k: v for k, v in changed.items() if v}, ignored
+
+
+def count_problems(checks: list[CheckResult]) -> int:
+    return sum(len(c.problems) for c in checks)
+
+
+def run_fix_loop(
+    spec: DesignSpec, *, model: str | None = None, prompt_version: str | None = None, max_rounds: int | None = None,
+) -> DesignSpec:
+    """Fix failed code checks, at most `max_rounds` times. Returns the design (a copy) with `fix_rounds` filled in.
+
+    Never raises. A writer call that fails ends the loop and is recorded as `writer_error`.
+    """
+    model = model or settings.model_main
+    max_rounds = settings.design_fix_rounds if max_rounds is None else max_rounds
+    system = load_prompt(prompt_version) if max_rounds > 0 else ""
+    current = spec.model_copy(deep=True)
+    current.fix_rounds = []
+    checks = run_code_checks(current)
+
+    for n in range(1, max_rounds + 1):
+        failed = [c for c in checks if not c.passed]
+        if not failed:
+            break
+        before = count_problems(checks)
+        round_ = DesignFixRound(round=n, failed_checks=[c.name for c in failed],
+                                problems=[p for c in failed for p in c.problems], problems_before=before,
+                                problems_after=before, outcome="writer_error")
+        try:
+            fixes = call_structured(model=model, system=system, user=build_brief(current, failed), output_model=DesignFixes)
+        except StructuredOutputError as exc:
+            round_.error = str(exc)
+            current.fix_rounds.append(round_)
+            break
+        candidate, changed, ignored = apply_fixes(current, fixes)
+        candidate_checks = run_code_checks(candidate)
+        after = count_problems(candidate_checks)
+        round_.changed, round_.ignored, round_.problems_after = changed, ignored, after
+        if after < before:  # only a real improvement is kept
+            round_.outcome = "kept"
+            rounds = current.fix_rounds + [round_]
+            current, checks = candidate, candidate_checks
+            current.fix_rounds = rounds
+        else:
+            round_.outcome = "reverted"
+            current.fix_rounds.append(round_)
+    return current

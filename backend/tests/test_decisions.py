@@ -205,8 +205,8 @@ def test_define_with_no_decisions_sends_no_block(project, opus, sonnet):
 
 
 def test_the_define_prompts_that_shipped_before_stay_loadable():
-    assert {"define_v1", "define_v2", "define_v3"} <= set(define.available_prompts())
-    assert define.settings.define_prompt == "define_v3"
+    assert {"define_v1", "define_v2", "define_v3", "define_v4"} <= set(define.available_prompts())
+    assert define.settings.define_prompt == "define_v4"
 
 
 # ---- the PRD ---------------------------------------------------------------------------------------------------

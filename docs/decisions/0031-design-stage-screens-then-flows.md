@@ -2,6 +2,8 @@
 
 Date: 2026-12-06
 
+> Partly superseded by [ADR 0032](0032-surfaces-messages-and-the-design-fix-loop.md): criteria now have a surface, the design adds message templates, there are eight checks, and a fix loop exists. The IDs, the two kinds of call and the reachability rule below still stand.
+
 ## Context
 Session 23 turns an accepted PRD into a design spec: screens with states and components, and one flow per user story. Four questions had no obvious answer.
 

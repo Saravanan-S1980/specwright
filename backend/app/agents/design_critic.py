@@ -1,16 +1,21 @@
 """The design critic: an agent that reads a feature's acceptance criteria against its flows.
 
-Code can check that a criterion is NAMED by a state or a step (stages/design.py). It can't check that
-the flow really lets a user satisfy it: that the action exists, that a component offers it, that the
-screen shows the number the Then asks for. That takes reading, so this agent does it.
+Code can check that a criterion is NAMED where its surface says: by a state or a step, or by a message
+template (stages/design.py). It can't check that the design really lets a user satisfy it: that the action
+exists, that a component offers it, that the screen shows the number the Then asks for, that the message
+says the doctor's name within two minutes. That takes reading, so this agent does it.
+
+It reviews `screen` and `message` criteria. A `system` criterion has no screen and no message to read: it is
+tested behind the scenes, so it isn't sent here (ADR 0032).
 
 It is the same kind of loop as the feature critic (feature_critic.py) and reuses its pieces
 (the cost budget, the step and tool-call records). The brief shows the flows, which are only
 screen IDs and actions. To judge, Claude has to call `get_screen` to read what the screens hold, then
 call `submit_review`. Our code runs the tools and checks the answer:
 - every criterion of the feature is judged exactly once,
-- Claude may only call a criterion satisfiable if it names the story whose flow does it,
+- Claude may only call a screen criterion satisfiable if it names the story whose flow does it,
   and has read every screen that flow walks through. It can't vouch for a path it never looked at.
+- It may only call a message criterion satisfiable if it names a message template that exists.
 
 It reports and never edits (ADR 0024): a flagged criterion goes back to the PM, who decides.
 One review runs per feature, because criteria belong to features here, not to single stories.
@@ -28,7 +33,7 @@ from pydantic import BaseModel, Field, ValidationError, computed_field
 from app.agents.critic import CostBudget, MAX_GET_IDS, Step, ToolCall
 from app.config import settings
 from app.llm import call_with_tools, tool_schema, write_trace
-from app.stages.design import CriterionRef, DesignSpec, Flow, Screen, StoryRef
+from app.stages.design import CriterionRef, DesignSpec, Flow, Message, Screen, StoryRef
 
 PROMPT_DIR = Path(__file__).parent.parent / "prompts"
 TRACE_PATH = Path("traces/design_critic.jsonl")
@@ -42,8 +47,9 @@ class GetScreenInput(BaseModel):
 
 class CriterionFinding(BaseModel):
     criterion: str = Field(description="The criterion's ID, like FT-4.AC3")
-    satisfiable: bool = Field(description="True only if one story's flow lets a user set up the Given, do the When and see the Then")
-    via_story: str | None = Field(default=None, description="The ID of the story whose flow does it. Required when satisfiable")
+    satisfiable: bool = Field(description="True only if the design lets a user set up the Given, do the When and see the Then")
+    via_story: str | None = Field(default=None, description="For a satisfiable screen criterion: the ID of the story whose flow does it")
+    via_message: str | None = Field(default=None, description="For a satisfiable message criterion: the ID of the message template that does it")
     reason: str = Field(min_length=1, description="One line, under 30 words: which step or state does it, or what is missing")
 
 
@@ -71,7 +77,7 @@ REVIEW_ONLY = tool_definitions(["submit_review"])  # offered on the last step
 
 # ---- what we hand back ------------------------------------------------------
 
-Outcome = Literal["review", "step_limit", "cost_cap", "error", "no_flows"]
+Outcome = Literal["review", "step_limit", "cost_cap", "error", "no_flows", "nothing_to_review"]
 
 
 class Finding(CriterionFinding):
@@ -171,15 +177,21 @@ def _flow_for_brief(spec: DesignSpec, flow: Flow) -> dict:
     }
 
 
+def _message_for_brief(m: Message) -> dict:
+    return {"id": m.id, "name": m.name, "channel": m.channel, "to": m.recipient, "trigger": m.trigger,
+            "timing": m.timing, "text": m.text, "tagged_criteria": m.criteria}
+
+
 def build_brief(spec: DesignSpec, feature_id: str, stories: list[StoryRef], criteria: list[CriterionRef], max_steps: int) -> str:
-    """The first user message: the feature's stories and criteria, and the flows written for its stories."""
+    """The first user message: the feature's stories and reviewable criteria, the flows for its stories and every message template."""
     flows = [f for s in stories if (f := spec.flow_for(s.id))]
     feature = {"id": feature_id,
                "stories": [{"id": s.id, "story": s.text} for s in stories],
-               "criteria": [{"id": c.id, "given": c.given, "when": c.when, "then": c.then} for c in criteria]}
-    return (f"Review this feature's flows. You have {max_steps} steps. Step {max_steps} may only call submit_review.\n\n"
+               "criteria": [{"id": c.id, "surface": c.surface, "given": c.given, "when": c.when, "then": c.then} for c in criteria]}
+    return (f"Review this feature's design. You have {max_steps} steps. Step {max_steps} may only call submit_review.\n\n"
             f"<feature>\n{_json(feature)}\n</feature>\n\n"
-            f"<flows>\n{_json([_flow_for_brief(spec, f) for f in flows])}\n</flows>")
+            f"<flows>\n{_json([_flow_for_brief(spec, f) for f in flows])}\n</flows>\n\n"
+            f"<messages>\n{_json([_message_for_brief(m) for m in spec.messages])}\n</messages>")
 
 
 def run_get_screen(args: GetScreenInput, spec: DesignSpec, seen: set[str]) -> str:
@@ -206,7 +218,8 @@ def check_review(args: ReviewInput, spec: DesignSpec, feature_id: str, stories: 
     """Check a review in code. Returns a DesignReview, or a message telling Claude what to fix.
 
     Code checks what has one right answer: every criterion is judged exactly once, and a criterion is
-    only called satisfiable through a story that has a flow whose screens Claude has read.
+    only called satisfiable through a story that has a flow whose screens Claude has read (screen criteria)
+    or through a message template that exists (message criteria).
     """
     wanted = [c.id for c in criteria]
     got = [f.criterion for f in args.criteria]
@@ -218,8 +231,14 @@ def check_review(args: ReviewInput, spec: DesignSpec, feature_id: str, stories: 
             + ([f"given twice: {', '.join(repeated)}"] if repeated else [])
         return f"`criteria` must hold exactly one entry for each of the {len(wanted)} criteria ({'; '.join(bits)})."
     own_stories = {s.id for s in stories}
+    surface = {c.id: c.surface for c in criteria}
     for f in args.criteria:
         if not f.satisfiable:
+            continue
+        if surface[f.criterion] == "message":
+            if not f.via_message or spec.message(f.via_message) is None:
+                return (f"{f.criterion} is a message criterion marked satisfiable, but `via_message` must be the ID of a message template "
+                        f"({', '.join(m.id for m in spec.messages) or 'there are none'}). Fix it, or mark the criterion not satisfiable.")
             continue
         if not f.via_story or f.via_story not in own_stories or spec.flow_for(f.via_story) is None:
             return (f"{f.criterion} is marked satisfiable, but `via_story` must be the ID of one of this feature's stories "
@@ -265,9 +284,13 @@ def review_feature_design(
 ) -> DesignReview:
     """Run the review loop for one feature. A failure never raises: it comes back as outcome "error"."""
     stories = [s for s in spec.stories if s.feature_id == feature_id]
-    criteria = [c for c in spec.criteria if c.feature_id == feature_id]
+    # System criteria are tested behind the scenes: there is no screen and no message to read (ADR 0032).
+    criteria = [c for c in spec.criteria if c.feature_id == feature_id and c.surface != "system"]
     review = DesignReview(feature_id=feature_id)
-    if not any(spec.flow_for(s.id) for s in stories):
+    if not criteria:
+        review.outcome = "nothing_to_review"
+        return review
+    if not any(spec.flow_for(s.id) for s in stories) and not spec.messages:
         # Nothing to read. The code check "stories_have_flows" already says why.
         review.outcome, review.unreviewed = "no_flows", [c.id for c in criteria]
         return review

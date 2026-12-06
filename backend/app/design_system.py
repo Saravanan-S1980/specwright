@@ -56,3 +56,16 @@ def describe() -> str:
     for c in COMPONENTS.values():
         lines.append(f"- {c.name}: {c.description} Shows: {c.shows}. Offers: {c.offers}.")
     return "\n".join(lines)
+
+
+# The channels a message template may use (Session 23, ADR 0032). Messages are designed items next to the
+# screens: a banner on a screen is a screen component, not a message. A message reaches a person outside the product.
+CHANNELS: dict[str, str] = {
+    "sms": "A text message. Plain text, about 160 characters, no formatting.",
+    "push": "A phone notification: a short title and a body of one or two lines.",
+    "email": "An email: a subject line and a short body.",
+}
+
+
+def describe_channels() -> str:
+    return "\n".join(f"- {name}: {text}" for name, text in CHANNELS.items())

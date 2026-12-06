@@ -398,16 +398,18 @@ def _design_json(record: DesignRecord) -> dict:
 
 @app.post("/projects/{project_id}/design")
 async def write_project_design(project_id: str) -> dict:
-    """Design the product from the latest ACCEPTED PRD: screens, their states and components, and one flow per story.
+    """Design the product from the latest ACCEPTED PRD: screens, message templates and one flow per story.
 
-    Refuses with 409 if no PRD version is accepted (POST .../prd/{version}/accept first). Sonnet writes the
-    screens, then each feature's flows. Code checks run on the result: every story has a screen and a flow,
-    every acceptance criterion lands on a state or a step, every step points at a real screen, every
-    component is from the design system, and every screen can be reached from the home screen. Then the
-    design critic (Opus) reads each feature's criteria against its flows and flags the ones a user couldn't
-    satisfy (`review.flagged`). It takes a few minutes. Every run is saved as a new version, with the checks
-    attached: a failed check doesn't stop the save. The `markdown` field is the export, with a Mermaid
-    diagram for each flow.
+    Refuses with 409 if no PRD version is accepted (POST .../prd/{version}/accept first). Every acceptance
+    criterion has a surface: `screen` (a user sees it), `message` (the product sends an SMS, push or email) or
+    `system` (nobody sees it). A criterion saved without one is classified here, and `uncertain_surfaces` lists the
+    ones the model wasn't sure of. Sonnet writes the screens, the message templates (channel, trigger, timing, text)
+    and a "Behind the scenes" note for each system criterion saying how to test it, then each feature's flows.
+    Eight code checks run on the result. A failed check goes back to the writer for up to two rounds
+    (`spec.fix_rounds` says what changed and whether it was kept). Then the design critic (Opus) reads each feature's
+    screen and message criteria against its flows and templates and flags the ones a user couldn't satisfy
+    (`review.flagged`). It takes a few minutes. Every run is saved as a new version, with the checks attached: a
+    failed check doesn't stop the save. The `markdown` field is the export, with a Mermaid diagram for each flow.
     """
     try:
         record = await asyncio.to_thread(design_and_save, PRDS, DESIGNS, project_id)
