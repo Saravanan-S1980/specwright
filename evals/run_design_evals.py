@@ -5,8 +5,8 @@ Run from the repo root:
                                    [--surface-prompt design_surface_v1] [--fix-prompt design_fix_v2] [--fix-rounds 2]
                                    [--critic-prompt design_critic_v2] [--max-cost 4.0]
 It takes the fixed PRD in `datasets/design_v1/prd.json` (the PRD the last PRD eval wrote for the five accepted
-features: 20 stories, 39 acceptance criteria). Six of the criteria carry a surface the owner ruled on and saved on the
-feature (`surface_rulings.json`), so the design stage uses those and classifies the other 33. It writes a design with the real stage, which
+features: 20 stories, 39 acceptance criteria). Eight of the criteria carry a surface the owner ruled on and saved on the
+feature (`surface_rulings.json`), so the design stage uses those and classifies the other 31. It writes a design with the real stage, which
 classifies each criterion as a screen, message or system criterion first. It runs the eight code checks, sends failed
 checks and the design critic's flags back to the writer (the fix loop, up to two rounds), and re-checks. The critic
 (Opus) reads each feature's screen and message criteria against its flows and templates, before the loop and after

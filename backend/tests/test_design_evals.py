@@ -125,14 +125,15 @@ def test_the_fixed_prd_has_five_features_twenty_stories_and_thirty_nine_criteria
     assert (len(story_refs(prd)), len(criterion_refs(prd))) == (20, 39)
 
 
-def test_the_owners_six_rulings_are_saved_on_the_features_and_the_other_33_are_left_to_the_classifier():
+def test_the_owners_eight_rulings_are_saved_on_the_features_and_the_other_31_are_left_to_the_classifier():
     rulings = json.loads((DATASET / "surface_rulings.json").read_text(encoding="utf-8"))["surfaces"]
     refs = {c.id: c for c in criterion_refs(ev.load_prd("design_v1"))}
     assert rulings == {"FT-4.AC6": "system", "FT-4.AC7": "screen", "FT-4.AC8": "message",
-                       "FT-5.AC4": "system", "FT-5.AC6": "screen", "FT-5.AC7": "system"}
+                       "FT-5.AC4": "system", "FT-5.AC5": "message", "FT-5.AC6": "screen", "FT-5.AC7": "system",
+                       "FT-8.AC8": "system"}
     for criterion_id, surface in rulings.items():  # a saved surface is kept, and certain, so nothing asks the classifier about it
         assert (refs[criterion_id].surface, refs[criterion_id].surface_source, refs[criterion_id].surface_certain) == (surface, "feature", True)
-    assert sum(c.surface_source == "assumed" for c in refs.values()) == 33
+    assert sum(c.surface_source == "assumed" for c in refs.values()) == 31
 
 
 def test_the_edit_log_says_who_changed_what_and_matches_a_rebuild():
@@ -141,7 +142,8 @@ def test_the_edit_log_says_who_changed_what_and_matches_a_rebuild():
     spec.loader.exec_module(module)
     log = json.loads((DATASET / "surface_edits.json").read_text(encoding="utf-8"))
     assert module.save_rulings()[1] == log
-    assert [(e["feature"], e["changed_by"], e["field"]) for e in log] == [("FT-4", "owner", "acceptance_criteria"), ("FT-5", "owner", "acceptance_criteria")]
+    assert [(e["feature"], e["changed_by"], e["field"]) for e in log] == [("FT-4", "owner", "acceptance_criteria"), ("FT-5", "owner", "acceptance_criteria"),
+                                                                                            ("FT-8", "owner", "acceptance_criteria")]
     assert log[0]["criteria"]["FT-4.AC8"] == {"from": None, "to": "message"}
 
 

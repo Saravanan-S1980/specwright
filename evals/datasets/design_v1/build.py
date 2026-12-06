@@ -11,7 +11,7 @@ non-goals.
 Surfaces (ADR 0032). The owner ruled on six criteria (`surface_rulings.json`). They are saved the way a person
 would save them: the accepted features go into a throwaway database, `FeatureStore.set_surfaces` edits them as "owner"
 (one history row per feature), and the PRD scope below takes its criteria from the edited features. That models a PRD
-written after the edit. The compact edit log goes to `surface_edits.json`. The other 33 criteria have no surface,
+written after the edit. The compact edit log goes to `surface_edits.json`. The other 31 criteria have no surface,
 so the design stage classifies them. Nothing here calls a model.
 """
 

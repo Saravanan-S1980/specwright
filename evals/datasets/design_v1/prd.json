@@ -640,7 +640,7 @@
             "given": "Patient A was notified of an open slot and has not booked it",
             "when": "30 minutes pass",
             "then": "Patient B, the next matching name on the waitlist, receives a push notification for that slot.",
-            "surface": null
+            "surface": "message"
           },
           {
             "given": "A patient has received a notification for an open slot",
@@ -748,7 +748,7 @@
             "given": "A patient whose first attempt failed with a declined card",
             "when": "the patient taps Pay again with a different card",
             "then": "one new charge of $30 is created",
-            "surface": null
+            "surface": "system"
           }
         ]
       },
