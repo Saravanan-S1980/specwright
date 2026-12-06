@@ -175,6 +175,22 @@ class PrdAcceptanceRow(Base):
     accepted_by: Mapped[str] = mapped_column(String)
 
 
+class DesignRow(Base):
+    """One row per design written. Writing again makes version 2, 3, ...: old ones stay, like PRD versions."""
+
+    __tablename__ = "designs"
+
+    project_id: Mapped[str] = mapped_column(String, primary_key=True)
+    version: Mapped[int] = mapped_column(Integer, primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    # The accepted PRD version it was designed from. A column, so "which designs came from PRD 2?" needs no JSON parsing.
+    prd_version: Mapped[int] = mapped_column(Integer)
+    data: Mapped[dict] = mapped_column(JSON)  # a DesignSpec
+    markdown: Mapped[str] = mapped_column(Text)  # the rendered file with the Mermaid flows, saved as it was shown then
+    code_checks: Mapped[list] = mapped_column(JSON)  # list of CheckResult
+    review: Mapped[dict] = mapped_column(JSON)  # a DesignReport, trajectories included
+
+
 # ---- connecting ----------------------------------------------------------------------
 
 def make_engine(url: str) -> Engine:

@@ -14,7 +14,7 @@ Feed it support tickets, interview notes, SOPs or a one-line idea. It finds the 
 | 2. Synthesize | Evidence | Ranked problem list with cited evidence |
 | 3. Define | Chosen problems | Features, user stories, acceptance criteria, RICE |
 | 4. Specify | Accepted features | PRD with citations, checked in code and by an agent |
-| 5. Design | Stories | Screen inventory and user flows |
+| 5. Design | Accepted PRD | Screens, states, components and a flow per story, checked in code and by an agent |
 | 6. Prototype | Screen specs | Clickable React prototype |
 
 A human approves the output of every stage before the next one runs.
@@ -323,13 +323,38 @@ The decisions log (`backend/app/decisions.py`, ADR 0029) lists every feature rej
 
 Run the PRD eval with `python evals/run_prd_evals.py` (needs `SPECWRIGHT_API_KEY` only, about $0.50 a run with the loop). Settings: `SPECWRIGHT_PRD_PROMPT` (now `prd_v2`; the eval above pinned `prd_v1`), `SPECWRIGHT_PRD_FIX_PROMPT`, `SPECWRIGHT_PRD_FIX_ROUNDS` (default 2), `SPECWRIGHT_CITATION_CHECKER_PROMPT`, `SPECWRIGHT_CITATION_BATCH_SIZE`, and the critic settings above.
 
+### Design the product (Session 23)
+
+Stage 5 turns an accepted PRD into a design spec (`backend/app/stages/design.py`, `prompts/design_v1.md`, `design_flows_v1.md`, ADR 0031). Sonnet writes the **screens** once: each has a purpose, the persona who uses it, the stories it serves, its states (`empty`, `loading`, `error`, `success`, plus any a story needs) and its components. Components come from a fixed design system of ten (`backend/app/design_system.py`: page header, list, card, form, field, button, banner, modal, tabs, empty state), each with the data it shows and the actions it offers. Then Sonnet writes one **flow** per story for each feature, as ordered steps (screen, action, next screen) with branches for the error and edge cases in the criteria. **Code makes the IDs** (`FT-4.S2` for a story, `FT-4.AC3` for a criterion, `SC-1` for a screen, where `SC-1` is the home screen) and copies the story and criterion text from the PRD.
+
+| Route | What it does |
+| --- | --- |
+| `POST /projects/{id}/design` | Design from the latest accepted PRD and save a new version. `409` with a clear message if no PRD version is accepted, before any model call |
+| `GET /projects/{id}/design` | The latest version: the spec, the rendered `markdown` (a Mermaid diagram per flow), both kinds of check and `history` (every version) |
+
+- **Seven code checks, no model.** Every story is served by a screen and has exactly one flow, every acceptance criterion is named by a screen state or a flow step, every step points at a real screen (and a branch leaves from a real step), every component is from the design system, every screen has the four standard states, and every screen can be reached from the home screen along the flows.
+- **The design critic** (`agents/design_critic.py`, Opus) reads each feature's criteria against its flows. It sees the flows as screen names and actions, so it has to read the screens with `get_screen` before it can say a user can do something. It may only call a criterion satisfiable through a story whose screens it has read. What it flags comes back in `review.flagged`, each with a reason.
+- **Saved, never edited.** Every run is a new version with its checks attached, even a version that fails some. Nothing fixes a design automatically: a PM reads the report.
+
+**Eval.** `design_v1` designs the PRD from the last PRD eval: five features, 20 stories, 39 criteria. The report shows the headline numbers, and a separate `*_flagged.md` lists only the flagged items, each with its reason and a line for your ruling.
+
+| Dataset | Code checks | Criteria covered | Critic flags | Cost | Date |
+| --- | --- | --- | --- | --- | --- |
+| `design_v1` (2 runs) | 10 of 14 (71%) | 56 of 78 (72%) | 28 of 78 criteria, none left unreviewed | $1.50 for both runs | 2026-12-06 |
+
+- **The same 11 criteria are on no screen state or step in both runs, and the critic flagged all 11.** They describe what the system does (reminder timing and text, push notifications, an automatic refund), and no screen shows it. That is a finding about the criteria: they need a staff screen that shows them, or a test outside the UI.
+- **Structure differed by run.** Run 1 had two branches that start on a different screen from the step they leave. Run 2 had two screens no flow reaches. Both runs had every story served, every story with a flow, only design-system components and all four states on every screen.
+- **Not checked.** Whether each flag is right (the owner rules on them in `evals/results/*_flagged.md`) and whether a design that passes every check is a good design. The Mermaid diagrams were parsed with Mermaid 11 in a browser once (40 of 40 passed) and aren't checked by the test suite.
+
+Run it with `python evals/run_design_evals.py` (needs `SPECWRIGHT_API_KEY` only, about $0.75 a run). Settings: `SPECWRIGHT_DESIGN_PROMPT`, `SPECWRIGHT_DESIGN_FLOWS_PROMPT`, `SPECWRIGHT_DESIGN_CRITIC_PROMPT`, and the critic settings above.
+
 ## Use Specwright from Claude (MCP server)
 
 **What MCP is.** The Model Context Protocol is a standard plug for AI tools. A client such as Claude Desktop or Claude Code asks a server "what tools do you have?", shows them to Claude, and runs one when Claude picks it. Think USB-C for tools: write the server once and every MCP client can use it.
 
 **How it differs from the FastAPI route.** FastAPI is built for a program you wrote, such as a future web UI. That caller knows the URL and the JSON shape in advance. MCP is built for a model. The server describes each tool in words, and Claude decides when to call it from what you say. Same pipeline underneath, different door.
 
-Twelve tools:
+Thirteen tools:
 
 - `synthesize_tickets(csv_text)`: runs ingest and synthesize, returns the ranked problem list as JSON.
 - `list_datasets()`: lists the golden datasets and their planted problems.
@@ -344,6 +369,7 @@ Twelve tools:
 - `write_prd()`: writes the PRD from the accepted features, every factual sentence cited, runs the citation checker, sends flagged sentences back to the writer for up to two rounds, runs the seven code checks, and saves it as the next version. It refuses with a clear message if no feature is accepted. It takes a few minutes and costs a dollar or two.
 - `accept_prd(version)`: accepts a saved PRD version as your sign-off (the latest if you leave the version out). It refuses, and says which, if a code check failed or a checker flag is still open, or a fact sentence was never read.
 - `list_decisions()`: the project's decisions log, oldest first: rejections with reasons, hand edits and accepted PRDs, each marked in force or not.
+- `design_screens()`: designs the product from the latest accepted PRD: screens with states and components, one flow per story, seven code checks and a critic that flags the acceptance criteria no flow lets a user satisfy. It refuses with a clear message if no PRD is accepted. The answer includes the Markdown with a Mermaid diagram for each flow. It takes a few minutes and costs a dollar or two.
 
 Evidence you load through the MCP server is saved in the same database the API uses, so it is still there when Claude Desktop restarts. Loading the same text again is refused as a repeat.
 

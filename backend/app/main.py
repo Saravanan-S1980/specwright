@@ -33,6 +33,7 @@ from app.ingest.router import SUPPORTED_EXTENSIONS, _ext
 from app.ingest.spreadsheet import OLD_XLS_MESSAGE
 from app.llm import StructuredOutputError
 from app.decisions import Decision, DecisionLog
+from app.designs import DesignNotFoundError, DesignRecord, DesignStore, NoAcceptedPrdError, write_and_save as design_and_save
 from app.prds import PrdNotAcceptableError, PrdNotFoundError, PrdRecord, PrdStore, write_and_save
 from app.retrieval.projects import ProjectSearch, SearchUnavailableError, UnknownProjectError
 from pydantic import BaseModel, Field
@@ -71,6 +72,8 @@ FEATURES = FeatureStore()
 
 # Written PRDs, one row per version (Session 21).
 PRDS = PrdStore()
+# Written designs, one row per version (Session 23).
+DESIGNS = DesignStore()
 # The project's memory (Session 22): read from the feature history and the PRD acceptances.
 DECISIONS = DecisionLog()
 
@@ -382,6 +385,46 @@ def get_project_prd(project_id: str) -> dict:
         return _prd_json(PRDS.latest(project_id))
     except PrdNotFoundError as exc:
         raise HTTPException(404, f"No PRD for project {project_id!r} yet. POST /projects/{project_id}/prd first.") from exc
+
+
+# The critic's step-by-step trajectories are long and a reader doesn't need them.
+_NO_REVIEW_STEPS = {"review": {"reviews": {"__all__": {"steps"}}}}
+
+
+def _design_json(record: DesignRecord) -> dict:
+    return {**record.model_dump(mode="json", exclude=_NO_REVIEW_STEPS), "history": [
+        h.model_dump(mode="json") for h in DESIGNS.history(record.project_id)]}
+
+
+@app.post("/projects/{project_id}/design")
+async def write_project_design(project_id: str) -> dict:
+    """Design the product from the latest ACCEPTED PRD: screens, their states and components, and one flow per story.
+
+    Refuses with 409 if no PRD version is accepted (POST .../prd/{version}/accept first). Sonnet writes the
+    screens, then each feature's flows. Code checks run on the result: every story has a screen and a flow,
+    every acceptance criterion lands on a state or a step, every step points at a real screen, every
+    component is from the design system, and every screen can be reached from the home screen. Then the
+    design critic (Opus) reads each feature's criteria against its flows and flags the ones a user couldn't
+    satisfy (`review.flagged`). It takes a few minutes. Every run is saved as a new version, with the checks
+    attached: a failed check doesn't stop the save. The `markdown` field is the export, with a Mermaid
+    diagram for each flow.
+    """
+    try:
+        record = await asyncio.to_thread(design_and_save, PRDS, DESIGNS, project_id)
+    except NoAcceptedPrdError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except StructuredOutputError as exc:
+        raise HTTPException(502, f"The model didn't return a valid design: {exc}") from exc
+    return _design_json(record)
+
+
+@app.get("/projects/{project_id}/design")
+def get_project_design(project_id: str) -> dict:
+    """The latest design: the screens and flows, the rendered `markdown`, both kinds of check, and `history` (every version)."""
+    try:
+        return _design_json(DESIGNS.latest(project_id))
+    except DesignNotFoundError as exc:
+        raise HTTPException(404, f"No design for project {project_id!r} yet. POST /projects/{project_id}/design first.") from exc
 
 
 @app.get("/projects/{project_id}/decisions")

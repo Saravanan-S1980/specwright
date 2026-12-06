@@ -92,6 +92,13 @@ class Settings:
     # Sentences one checker run reads. Smaller batches mean more parallel runs and more repeated reading.
     citation_batch_size: int = int(os.getenv("SPECWRIGHT_CITATION_BATCH_SIZE", "8"))
 
+    # The design stage (Session 23, ADR 0031). Sonnet writes the screens once and then each feature's flows
+    # (two prompt files, design_vN.md and design_flows_vN.md). The design critic (Opus, same loop settings and
+    # cost cap as the critics above) reads each feature's criteria against its flows. Prompts: design_critic_vN.md.
+    design_prompt: str = os.getenv("SPECWRIGHT_DESIGN_PROMPT", "design_v1")
+    design_flows_prompt: str = os.getenv("SPECWRIGHT_DESIGN_FLOWS_PROMPT", "design_flows_v1")
+    design_critic_prompt: str = os.getenv("SPECWRIGHT_DESIGN_CRITIC_PROMPT", "design_critic_v1")
+
 
 # USD per million tokens, (input, output). Prices live here so cost tracking in
 # llm.py and the evals read one table. Update it when Anthropic changes prices.
