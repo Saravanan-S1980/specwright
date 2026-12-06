@@ -292,18 +292,23 @@ Three additions to stage 4 (ADR 0028).
 - **The fix loop** (`stages/prd_fix.py`). After the citation checker runs, each flagged sentence goes back to the writer with the checker's reason and the evidence. The writer drops the unsupported clause, cites an item that does say it, or turns the sentence into a question. Code only applies a fix that is allowed: only flagged sentences, only IDs the writer was shown, and a fact stays a fact. Only the rewritten sentences are read again. It stops after two rounds or when nothing is flagged, and every round is saved with the PRD version (`citations.rounds`, and `supported_by_round` in the history).
 - **Accepting.** `POST /projects/{id}/prd/{version}/accept` records the PM's sign-off. It refuses, and says which, while a saved code check failed, a sentence is still flagged after the loop, or a fact sentence was never read by the checker (a choice nobody read doesn't block).
 
-`prd_v1` with the loop, 2 runs, five features each, same fixed features as before:
+`prd_v1` with the loop, five features per run, same fixed features as before. Three evals: the first (judge `prd_judge_v1`, fixer `prd_fix_v1`) and two re-runs with the naturalness rule (fixer `prd_fix_v2`, judge `prd_judge_v2`, which also rates the PRD **before** the loop with the same rubric). Two runs each.
 
-| | Cited sentences supported | Code checks passed | Numbers without a source | Sections rated 2 (judge) | Cost |
-| --- | --- | --- | --- | --- | --- |
-| Round 0, as written | 84 of 90 (93%) | | | | |
-| After round 1 (round 2 never ran) | 89 of 89 (100%) | 14 of 14 | 0 | 11 of 18, mean 1.61 | $0.93 for both runs, **$0.0975 of it the loop** (6 corrections) |
+| Eval | Supported, round 0 | Supported, after round 1 | Judge, rated 2 of 18 (before the loop) | Judge, rated 2 of 18 (after) | Loop cost | Total cost |
+| --- | --- | --- | --- | --- | --- | --- |
+| First (v1, v1) | 84 of 90 | 89 of 89 | not measured | 11 (mean 1.61) | $0.0975 | $0.93 |
+| Re-run A (v2, v2) | 75 of 81 | 81 of 81 | 13 (mean 1.72) | 13 (mean 1.72) | $0.0927 | $1.05 |
+| Re-run B (v2, v2) | 76 of 84 | 84 of 84 | 11 (mean 1.61) | 9 (mean 1.50) | $0.1214 | $1.11 |
+
+All three: 14 of 14 code checks, 0 numbers without a source, round 2 never ran.
 
 What the numbers show, and don't:
-- The loop fixed all six flagged sentences in one round: five corrected, one moved into the open questions. The loop is cheap, about a tenth of a run.
-- **100% is the checker passing rewrites of its own flags**, written by a model that read its reasons. It isn't a person's judgment. One rewrite reads oddly ("Support had about 35 chats this month, in answer to the count of people asking to join a list."). The six rewrites are the rows worth a hand check. The eval keeps the original flag's reason from now on, but this run predates that field, so its six rows show before and after only.
-- **The judge went down**: 11 of 18 sections rated 2 against 16 of 18 in Session 21. Its reasons are mostly about coverage the writer chose (a problem statement that leaves out a problem, goals without a matching problem), and one is about the sentence the loop moved into the open questions. The eval judges only the final PRD, so it can't separate the loop from writer variance (round 0 here is 93%, Session 21's was 89% with the same prompt).
-- The run's JSON and rendered PRDs were deleted by mistake before a re-run that failed when the API credit ran out. The report in `evals/results` is restored from the console log.
+- The loop fixed every flagged sentence in one round in all three evals (6, 6 and 8 corrections). It costs about a tenth of a run.
+- **100% is the checker passing rewrites of its own flags**, written by a model that read its reasons. It isn't a person's judgment. The rewrites are the rows worth a hand check. The first eval's reasons are lost (see below), the two re-runs keep them (`flag_reason` in the JSON, and in the report).
+- **The same flagged sentence comes back in every eval.** "Support had about 35 chats this month asking for a list" is flagged in each run and rewritten a little differently each time, because the writer writes it again each time and M08-T034 never says "list".
+- **Three of the 14 corrections change only the citations.** The text stays and the writer adds the item that backs it (for example `D09-P002` for "Parents booking for a child").
+- **The judge can't tell us much about the loop.** Of the six section labels that moved between before and after, four were on sections whose text the loop never touched (risks twice, non_goals once, success_metrics once). Same words, different label: that is the judge's own noise. The two sections the loop did edit (the 35-chat baseline) both went up, 1 to 2. Half of 36 sections is the noise floor to beat, so a gap of two sections says nothing.
+- The first eval's JSON and rendered PRDs were deleted by mistake before a re-run that failed when the API credit ran out. The report in `evals/results` is restored from the console log.
 - The two-round stop is tested with scripted writers only: a live writer never needed round 2.
 
 ### Project memory (Session 22)

@@ -46,6 +46,15 @@ Six sentences were flagged and one round fixed all of them: five corrected, one 
 
 The judge was lower than in Session 21: 11 of 18 sections rated 2, mean 1.61 (Session 21: 16 of 18, mean 1.89). The judge's reasons are mostly about what the writer chose to cover (a problem statement that leaves out the problem behind FT-13, goals with no matching problem) and not about the fixed sentences. One, "Q6 is an uncited scope decision, not a gap in the evidence", is about the sentence the loop moved into the open questions. The eval judges only the final PRD, so it can't separate the loop's effect from the writer's variance between runs. Round 0 here is 93% where Session 21 had 89% with the same prompt, so the writer's output varies from run to run and the two sessions' PRDs aren't a before and after of the loop. Compare round 0 with the last round inside one run, as the table does.
 
+**Re-runs with before and after judging** (`evals/results/2026-12-06T13-27-59Z_*` and `2026-12-06T13-32-10Z_*`, fixer `prd_fix_v2`, judge `prd_judge_v2`, two runs each):
+
+| | Supported, round 0 | After round 1 | Judge, rated 2 of 18, before | after |
+| --- | --- | --- | --- | --- |
+| Re-run A | 75 of 81 | 81 of 81 | 13 | 13 |
+| Re-run B | 76 of 84 | 84 of 84 | 11 | 9 |
+
+14 corrections, all in round 1, round 2 never ran. The loop cost $0.0927 and $0.1214. Six section labels moved between before and after. Four of them were on sections whose text didn't change (risks twice, non_goals once, success_metrics once), so the judge gives different labels to the same words. The two sections the loop edited both went up. The judge is too noisy at 18 sections to say the loop helped or hurt. The before scores (13 and 11) are as low as the after scores, so the loop doesn't explain why the judge rated fewer sections 2 than in Session 21. The rubric also changed to v2 in these re-runs, so it isn't the same scale as Session 21's 16 of 18.
+
 ## Consequences
 - **100% is the checker agreeing with the writer's rewrite of the checker's own flag.** The writer sees the reason, and the checker is the same Opus that raised it. A rewrite can satisfy the checker and still read badly: the eval has "Support had about 35 chats this month, in answer to the count of people asking to join a list." The six rewrites are the rows to read by hand, not the 89.
 - **A sentence the loop weakened is still a fact the PM approved by accepting.** The loop drops clauses, so the PRD says less. That is the point, and it can also cost sections the judge rated 2 before.
