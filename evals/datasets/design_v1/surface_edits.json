@@ -1,0 +1,58 @@
+[
+  {
+    "feature": "FT-4",
+    "field": "acceptance_criteria",
+    "changed_by": "owner",
+    "ruled_on": "2026-12-06",
+    "criteria": {
+      "FT-4.AC6": {
+        "from": null,
+        "to": "system"
+      },
+      "FT-4.AC7": {
+        "from": null,
+        "to": "screen"
+      },
+      "FT-4.AC8": {
+        "from": null,
+        "to": "message"
+      }
+    }
+  },
+  {
+    "feature": "FT-5",
+    "field": "acceptance_criteria",
+    "changed_by": "owner",
+    "ruled_on": "2026-12-06",
+    "criteria": {
+      "FT-5.AC4": {
+        "from": null,
+        "to": "system"
+      },
+      "FT-5.AC5": {
+        "from": null,
+        "to": "message"
+      },
+      "FT-5.AC6": {
+        "from": null,
+        "to": "screen"
+      },
+      "FT-5.AC7": {
+        "from": null,
+        "to": "system"
+      }
+    }
+  },
+  {
+    "feature": "FT-8",
+    "field": "acceptance_criteria",
+    "changed_by": "owner",
+    "ruled_on": "2026-12-06",
+    "criteria": {
+      "FT-8.AC8": {
+        "from": null,
+        "to": "system"
+      }
+    }
+  }
+]

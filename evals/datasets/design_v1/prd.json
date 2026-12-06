@@ -1,0 +1,1460 @@
+{
+  "source_run": "2026-12-06T14-29-56Z_prd_v1_prd_v1_claude-sonnet-5-5.json",
+  "source_run_number": 1,
+  "surface_rulings": "surface_rulings.json",
+  "prd": {
+    "summary": [
+      {
+        "text": "This document proposes five fixes: family profiles under one login, reminders that arrive on time and in the patient's time zone, a waitlist with cancellation alerts, protection against duplicate payment charges, and saved insurance details.",
+        "kind": "choice",
+        "evidence_ids": []
+      },
+      {
+        "text": "Today one phone number is one person, so a parent booking for a child types the child's name into a notes box and the booking records only the account holder.",
+        "kind": "fact",
+        "evidence_ids": [
+          "D09-P002"
+        ]
+      },
+      {
+        "text": "The SMS provider logs show about one in five reminders going out more than an hour after its scheduled time.",
+        "kind": "fact",
+        "evidence_ids": [
+          "M07-T002"
+        ]
+      },
+      {
+        "text": "Wrong charts have reached the clinic's complaints desk and two allergy near-misses are logged, so family profiles are the most urgent of the five.",
+        "kind": "choice",
+        "evidence_ids": [
+          "M08-T030",
+          "D09-P003"
+        ]
+      }
+    ],
+    "problem_statement": [
+      {
+        "text": "Parents who book for a child or an elderly relative type that person's name into a notes box, so the booking records only the account holder and the front desk opens the wrong chart.",
+        "kind": "fact",
+        "evidence_ids": [
+          "D09-P002",
+          "D09-P003",
+          "M04-T020"
+        ]
+      },
+      {
+        "text": "Two near-misses involving allergies have been logged, and couples who share a phone also share one login and can see each other's appointments and records.",
+        "kind": "fact",
+        "evidence_ids": [
+          "D09-P003",
+          "D09-P004"
+        ]
+      },
+      {
+        "text": "About one in five reminders goes out more than an hour after its scheduled time, because they are sent in one big batch at the top of the hour and the provider queues them.",
+        "kind": "fact",
+        "evidence_ids": [
+          "M07-T002",
+          "M07-T003",
+          "M07-T004"
+        ]
+      },
+      {
+        "text": "Other reminders show the wrong time, because the reminder text is formatted with the server's time zone and not the patient's.",
+        "kind": "fact",
+        "evidence_ids": [
+          "M07-T006"
+        ]
+      },
+      {
+        "text": "When doctors are fully booked, patients check the app every day and are usually too late for a cancellation, while the front desk keeps a paper notebook and rings the next name.",
+        "kind": "fact",
+        "evidence_ids": [
+          "T-045",
+          "M03-T023",
+          "M03-T024",
+          "M04-T035",
+          "M04-T036"
+        ]
+      },
+      {
+        "text": "Support heard about 35 chats this month from patients asking to join a list.",
+        "kind": "fact",
+        "evidence_ids": [
+          "M08-T033",
+          "M08-T034"
+        ]
+      },
+      {
+        "text": "Some patients who pressed Pay again on a stuck payment page were billed twice and had to chase a refund through their bank or support.",
+        "kind": "fact",
+        "evidence_ids": [
+          "T-022",
+          "T-037"
+        ]
+      },
+      {
+        "text": "The app cannot save or send insurance details, so front-desk staff photocopy the card and retype the policy number and group at every visit.",
+        "kind": "fact",
+        "evidence_ids": [
+          "D10-P009"
+        ]
+      }
+    ],
+    "target_users": [
+      {
+        "name": "a parent or carer booking for family",
+        "description": {
+          "text": "They book for a mother and children from their own phone, and the kids and a mother-in-law have no phone numbers of their own.",
+          "kind": "fact",
+          "evidence_ids": [
+            "T-008",
+            "M03-T014"
+          ]
+        }
+      },
+      {
+        "name": "a couple sharing a phone",
+        "description": {
+          "text": "They share one login because the app has no way to add a second person, so each can see the other's records.",
+          "kind": "fact",
+          "evidence_ids": [
+            "T-050",
+            "D09-P004"
+          ]
+        }
+      },
+      {
+        "name": "front-desk staff",
+        "description": {
+          "text": "They check that the patient name matches the person present, photocopy insurance cards, and keep a paper notebook of people waiting for cancellations.",
+          "kind": "fact",
+          "evidence_ids": [
+            "D10-P010",
+            "D10-P009",
+            "M04-T036"
+          ]
+        }
+      },
+      {
+        "name": "a patient relying on appointment reminders",
+        "description": {
+          "text": "They get SMS reminders that sometimes arrive after the appointment has started, and some now use their own calendar or diary instead.",
+          "kind": "fact",
+          "evidence_ids": [
+            "M01-T010",
+            "M01-T012",
+            "M02-T020"
+          ]
+        }
+      },
+      {
+        "name": "a patient wanting an earlier slot",
+        "description": {
+          "text": "They check the app every morning or every day for a cancellation with a fully booked doctor.",
+          "kind": "fact",
+          "evidence_ids": [
+            "M01-T025",
+            "M01-T026",
+            "M03-T023",
+            "M03-T024"
+          ]
+        }
+      },
+      {
+        "name": "a patient paying for an appointment",
+        "description": {
+          "text": "They pay a copay in the app and have been billed twice for the same appointment.",
+          "kind": "fact",
+          "evidence_ids": [
+            "T-002",
+            "T-037"
+          ]
+        }
+      }
+    ],
+    "goals": [
+      {
+        "text": "Let one login hold a profile for each family member, so every booking is for a named patient and the clinic opens the right chart.",
+        "kind": "choice",
+        "evidence_ids": [
+          "M03-T016",
+          "D09-P005",
+          "M04-T022"
+        ]
+      },
+      {
+        "text": "Send each reminder before its appointment, showing the right time and day in the patient's time.",
+        "kind": "choice",
+        "evidence_ids": [
+          "M07-T002",
+          "M07-T006",
+          "T-047"
+        ]
+      },
+      {
+        "text": "Give patients a waitlist for fully booked doctors, with a push alert when a slot opens, so they stop checking by hand.",
+        "kind": "choice",
+        "evidence_ids": [
+          "M03-T024",
+          "M01-T026",
+          "I05"
+        ]
+      },
+      {
+        "text": "Create only one charge for one copay or appointment, and refund any duplicate without the patient chasing it.",
+        "kind": "choice",
+        "evidence_ids": [
+          "T-022",
+          "T-037",
+          "T-049"
+        ]
+      },
+      {
+        "text": "Let front-desk staff save a patient's insurance policy number and group once and see them pre-filled on the billing screen.",
+        "kind": "choice",
+        "evidence_ids": [
+          "D10-P009"
+        ]
+      }
+    ],
+    "non_goals": [
+      {
+        "text": "We will not migrate or guess patient names from old notes-box text into profiles, so old bookings stay as they are.",
+        "kind": "choice",
+        "evidence_ids": [
+          "M08-T031"
+        ]
+      },
+      {
+        "text": "We will not set legal consent or proxy-access rules for adult dependents or children, and we will not give each dependent a separate login.",
+        "kind": "choice",
+        "evidence_ids": [
+          "M03-T014"
+        ]
+      },
+      {
+        "text": "We will not change the SMS provider or add calendar sync, although some patients keep their own calendar.",
+        "kind": "choice",
+        "evidence_ids": [
+          "M01-T012",
+          "M07-T004"
+        ]
+      },
+      {
+        "text": "We will not alert by SMS, WhatsApp or email, book slots automatically, or import the paper notebook into the waitlist.",
+        "kind": "choice",
+        "evidence_ids": [
+          "I05",
+          "M04-T036"
+        ]
+      },
+      {
+        "text": "We will not fix why the payment page hangs on a spinner, change payment providers, or handle bank chargebacks in this release.",
+        "kind": "choice",
+        "evidence_ids": [
+          "T-022"
+        ]
+      },
+      {
+        "text": "We will not scan insurance cards, check a policy with the insurer, or let patients enter their own insurance details.",
+        "kind": "choice",
+        "evidence_ids": [
+          "D10-P009"
+        ]
+      }
+    ],
+    "success_metrics": [
+      {
+        "name": "Wrong-chart incidents from family bookings",
+        "baseline": {
+          "text": "Two near-misses involving allergies have been logged, and the front desk catches a child's booking recorded as the parent's only about half the time.",
+          "kind": "fact",
+          "evidence_ids": [
+            "D09-P003",
+            "M04-T020"
+          ]
+        },
+        "target": {
+          "text": "Target: zero wrong-chart near-misses or complaints from family bookings in the first three months after release.",
+          "kind": "choice",
+          "evidence_ids": []
+        },
+        "measurement": {
+          "text": "Count wrong-chart reports in the front-desk incident log and the clinic's complaints desk each month.",
+          "kind": "choice",
+          "evidence_ids": [
+            "M08-T030"
+          ]
+        }
+      },
+      {
+        "name": "Reminders sent more than an hour late",
+        "baseline": {
+          "text": "About one in five reminders goes out more than an hour after its scheduled time.",
+          "kind": "fact",
+          "evidence_ids": [
+            "M07-T002"
+          ]
+        },
+        "target": {
+          "text": "Target: at least 99% of reminders delivered within 15 minutes of their scheduled time, and none after the appointment starts.",
+          "kind": "choice",
+          "evidence_ids": []
+        },
+        "measurement": {
+          "text": "Compare scheduled time with delivery time in the SMS provider logs, and count monthly support escalations tagged late or wrong time.",
+          "kind": "choice",
+          "evidence_ids": [
+            "M07-T002",
+            "M08-T018"
+          ]
+        }
+      },
+      {
+        "name": "Support chats asking for a waitlist",
+        "baseline": {
+          "text": "Support had about 35 chats this month asking whether they can join a list.",
+          "kind": "fact",
+          "evidence_ids": [
+            "M08-T033",
+            "M08-T034"
+          ]
+        },
+        "target": {
+          "text": "Target: under 10 waitlist chats a month within three months of release.",
+          "kind": "choice",
+          "evidence_ids": []
+        },
+        "measurement": {
+          "text": "Count monthly support chats tagged waitlist, and count waitlist entries marked Fulfilled in the app database.",
+          "kind": "choice",
+          "evidence_ids": []
+        }
+      },
+      {
+        "name": "Duplicate charges per appointment",
+        "baseline": null,
+        "target": {
+          "text": "Target: no appointment with two successful charges for one copay, and every duplicate refunded within 1 business day.",
+          "kind": "choice",
+          "evidence_ids": []
+        },
+        "measurement": {
+          "text": "Match payment provider records by appointment to find double charges, and count support tickets about being charged twice.",
+          "kind": "choice",
+          "evidence_ids": [
+            "T-002",
+            "T-049"
+          ]
+        }
+      },
+      {
+        "name": "Billing screens with insurance pre-filled for returning patients",
+        "baseline": null,
+        "target": {
+          "text": "Target: at least 90% of returning patients with saved insurance show pre-filled policy number and group within three months.",
+          "kind": "choice",
+          "evidence_ids": []
+        },
+        "measurement": {
+          "text": "Count billing screens opened with pre-filled insurance fields against all billing screens for returning patients, from app logs, plus a short front-desk survey.",
+          "kind": "choice",
+          "evidence_ids": [
+            "D10-P009"
+          ]
+        }
+      }
+    ],
+    "scope": [
+      {
+        "feature_id": "FT-1",
+        "title": "Manage multiple patient profiles under one login",
+        "user_stories": [
+          {
+            "story": "As a parent booking for a child, I want to pick which person in my family a visit is for from a list of profiles under my login, so that the clinic opens the child's chart and not mine.",
+            "evidence_ids": [
+              "M03-T016",
+              "M03-T008",
+              "T-040",
+              "D09-P005"
+            ],
+            "assumption": null
+          },
+          {
+            "story": "As a parent or carer booking for my mother and my kids from my own phone, I want to add each of them as a separate person with their own profile, so that I no longer type their names into a notes box.",
+            "evidence_ids": [
+              "T-008",
+              "M03-T006",
+              "M03-T014",
+              "M03-T040"
+            ],
+            "assumption": "Assumes a dependent's profile can be created without the dependent having their own phone number; Deepa says the kids and her mother-in-law have no phone."
+          },
+          {
+            "story": "As front-desk staff, I want each booking to record the actual patient's name, so that I open the right chart and don't have to catch mismatches by hand.",
+            "evidence_ids": [
+              "D10-P010",
+              "M04-T020",
+              "M04-T022",
+              "D09-P003"
+            ],
+            "assumption": null
+          },
+          {
+            "story": "As one of a couple sharing a phone, I want my own profile separate from my partner's, so that we don't see each other's appointments and records.",
+            "evidence_ids": [
+              "T-050",
+              "D09-P004"
+            ],
+            "assumption": null
+          },
+          {
+            "story": "As a parent booking for a child, I want the booking to carry the child's profile, so that the doctor does not see the wrong history or prescribe for the wrong person.",
+            "evidence_ids": [
+              "M03-T010",
+              "M03-T012",
+              "M08-T030",
+              "M08-T031"
+            ],
+            "assumption": null
+          }
+        ],
+        "acceptance_criteria": [
+          {
+            "given": "A logged-in account holder with 3 profiles: Deepa Nair, Arjun Nair (child) and a mother-in-law",
+            "when": "She starts a new booking",
+            "then": "The booking screen shows a required 'Who is this visit for?' selector listing all 3 profiles.",
+            "surface": null
+          },
+          {
+            "given": "An account holder with one profile and no dependents",
+            "when": "She taps 'Add family member' and submits a name and date of birth for a child with no phone number",
+            "then": "A new profile for the child appears in the profile list within 5 seconds.",
+            "surface": null
+          },
+          {
+            "given": "A booking made for the profile 'Arjun Nair', date of birth 4 Mar 2016, under Deepa's login",
+            "when": "Front-desk staff open the booking in the clinic system",
+            "then": "The patient name field shows 'Arjun Nair' and the account holder is shown separately as 'Deepa Nair'.",
+            "surface": null
+          },
+          {
+            "given": "A booking for Arjun Nair exists",
+            "when": "Front-desk staff open the chart from that booking",
+            "then": "The chart that opens is Arjun Nair's, not the account holder's.",
+            "surface": null
+          },
+          {
+            "given": "A login with two profiles, 'Asha' and 'Ravi', each with a booking",
+            "when": "Asha's profile is selected",
+            "then": "Only Asha's appointments are listed, with none of Ravi's.",
+            "surface": null
+          },
+          {
+            "given": "A login with two profiles, Asha and Ravi, where Ravi has medical records on file",
+            "when": "Asha's profile is selected and she opens the records view",
+            "then": "Ravi's records are not displayed.",
+            "surface": null
+          },
+          {
+            "given": "An account holder who has chosen to continue booking",
+            "when": "She tries to submit a booking without selecting a profile",
+            "then": "The booking is blocked and an error message 'Select who the visit is for' is shown.",
+            "surface": null
+          },
+          {
+            "given": "An existing account with old bookings that have the patient's name only in the notes field",
+            "when": "The account holder opens the app after release",
+            "then": "The account holder's own profile is the only profile and the old bookings remain visible under it, unchanged.",
+            "surface": null
+          }
+        ]
+      },
+      {
+        "feature_id": "FT-4",
+        "title": "Send reminders on time, in the patient's local time",
+        "user_stories": [
+          {
+            "story": "As a patient relying on appointment reminders, I want each reminder to arrive at its scheduled time, so that I am told before the appointment and not after it.",
+            "evidence_ids": [
+              "M01-T038",
+              "M01-T010",
+              "M07-T005"
+            ],
+            "assumption": null
+          },
+          {
+            "story": "As a patient, I want the reminder to show my appointment's correct time and day in my own time zone, so that I turn up at the right time instead of guessing which of the app and the reminder is right.",
+            "evidence_ids": [
+              "T-009",
+              "T-047",
+              "T-038",
+              "M07-T006"
+            ],
+            "assumption": null
+          },
+          {
+            "story": "As a parent booking a child's vaccination, I want the reminder to arrive before the slot, so that we do not miss it and wait three weeks for the next one.",
+            "evidence_ids": [
+              "M03-T020"
+            ],
+            "assumption": null
+          },
+          {
+            "story": "As front-desk staff, I want patients to receive their reminders before the appointment, so that fewer patients become no-shows, which cost the clinic money.",
+            "evidence_ids": [
+              "M04-T030",
+              "M04-T032"
+            ],
+            "assumption": null
+          },
+          {
+            "story": "As a patient who stopped trusting the app's reminders, I want to be able to rely on them, so that I do not need to keep my own calendar or diary.",
+            "evidence_ids": [
+              "M01-T012",
+              "M02-T020",
+              "M02-T018"
+            ],
+            "assumption": "Assumes reliable reminders would remove the need for a personal calendar or diary; no cited item says patients would stop using them."
+          }
+        ],
+        "acceptance_criteria": [
+          {
+            "given": "A patient has a 10:00 appointment with a reminder scheduled for 08:00, and 500 other reminders are scheduled for the same hour",
+            "when": "the scheduled time of 08:00 arrives",
+            "then": "the patient's reminder is handed to the SMS provider by 08:05",
+            "surface": null
+          },
+          {
+            "given": "A busy morning with 1,000 reminders scheduled for the same hour",
+            "when": "that hour's reminders are sent",
+            "then": "at least 99% of them are delivered within 15 minutes of their scheduled time",
+            "surface": null
+          },
+          {
+            "given": "A patient whose appointment is stored as 14:30 local time (UTC stored in the database) and whose profile time zone is Asia/Kolkata",
+            "when": "the reminder text is generated",
+            "then": "the reminder shows 2:30 pm",
+            "surface": null
+          },
+          {
+            "given": "An appointment on Wednesday 14 May at 10:00 local time",
+            "when": "the reminder is generated",
+            "then": "the reminder shows the weekday Wednesday and the date 14 May",
+            "surface": null
+          },
+          {
+            "given": "A patient whose appointment is in Asia/Kolkata and whose phone is currently in a time zone 5 hours behind",
+            "when": "the reminder is generated",
+            "then": "the reminder shows the appointment time in the clinic's time zone with its zone label",
+            "surface": null
+          },
+          {
+            "given": "A reminder that could not be sent before the appointment start time",
+            "when": "the send time passes the appointment start",
+            "then": "no reminder is sent to the patient",
+            "surface": "system"
+          },
+          {
+            "given": "A reminder that is still unsent 30 minutes after its scheduled time",
+            "when": "the 30 minute mark passes",
+            "then": "the reminder is listed as delayed on a front-desk staff report",
+            "surface": "screen"
+          },
+          {
+            "given": "A reminder scheduled for 02:00 local time",
+            "when": "the reminder is due",
+            "then": "it is held until 08:00 local time, unless the appointment starts before 10:00",
+            "surface": "message"
+          }
+        ]
+      },
+      {
+        "feature_id": "FT-5",
+        "title": "Waitlist with cancellation alerts for fully booked doctors",
+        "user_stories": [
+          {
+            "story": "As a patient wanting an earlier slot, I want to join a waitlist for a fully booked doctor for a date window such as the next two weeks, so that I get a cancelled slot instead of being too late after checking the app by hand.",
+            "evidence_ids": [
+              "M01-T028",
+              "M03-T024",
+              "T-011"
+            ],
+            "assumption": null
+          },
+          {
+            "story": "As a patient wanting an earlier slot, I want a push notification the moment a slot opens with my doctor, so that I can stop checking the app every morning or 10 times a day.",
+            "evidence_ids": [
+              "M01-T026",
+              "T-030",
+              "I05"
+            ],
+            "assumption": null
+          },
+          {
+            "story": "As front-desk staff, I want the waitlist for a fully booked doctor to be kept in the system instead of a paper notebook, so that cancellations don't depend on one person phoning the next name.",
+            "evidence_ids": [
+              "M04-T034",
+              "M04-T036",
+              "M07-T019"
+            ],
+            "assumption": null
+          },
+          {
+            "story": "As a patient who is told everything is booked out for the next month, I want to see a waitlist option on a fully booked doctor, so that I have something to do other than ask support for a list.",
+            "evidence_ids": [
+              "T-045",
+              "T-053",
+              "M08-T034"
+            ],
+            "assumption": "Assumes an in-app option cuts the chats to support (about 35 a month); no cited item says patients would stop asking once the option exists."
+          }
+        ],
+        "acceptance_criteria": [
+          {
+            "given": "A signed-in patient views Dr. Rao, who has no free slots in the next 30 days",
+            "when": "The patient taps 'Join waitlist' and selects the date window 'next 14 days'",
+            "then": "The patient's waitlist screen shows an entry for Dr. Rao with status 'Waiting' and the 14-day window.",
+            "surface": null
+          },
+          {
+            "given": "A signed-in patient views a doctor who has at least one free slot in the next 30 days",
+            "when": "The doctor's page loads",
+            "then": "No 'Join waitlist' button is shown.",
+            "surface": null
+          },
+          {
+            "given": "A patient is 'Waiting' for Dr. Rao with a window of the next 14 days, and no one else is on that waitlist",
+            "when": "Another patient cancels a Dr. Rao slot on day 5 of that window",
+            "then": "The waiting patient receives a push notification naming Dr. Rao and the slot time within 2 minutes.",
+            "surface": null
+          },
+          {
+            "given": "Patient A joined Dr. Iyer's waitlist at 09:00 and Patient B at 09:30, both with matching windows",
+            "when": "A slot with Dr. Iyer opens",
+            "then": "Only Patient A is notified first.",
+            "surface": "system"
+          },
+          {
+            "given": "Patient A was notified of an open slot and has not booked it",
+            "when": "30 minutes pass",
+            "then": "Patient B, the next matching name on the waitlist, receives a push notification for that slot.",
+            "surface": "message"
+          },
+          {
+            "given": "A patient has received a notification for an open slot",
+            "when": "The patient books that slot within the 30 minutes",
+            "then": "The waitlist entry's status changes to 'Fulfilled' and it no longer receives alerts.",
+            "surface": "screen"
+          },
+          {
+            "given": "A patient has a 'Waiting' entry for Dr. Rao",
+            "when": "The patient taps 'Leave waitlist'",
+            "then": "The entry is removed and no further notifications for Dr. Rao are sent to that patient.",
+            "surface": "system"
+          },
+          {
+            "given": "Three patients are 'Waiting' for Dr. Iyer",
+            "when": "Front-desk staff open Dr. Iyer's waitlist in the staff view",
+            "then": "The screen lists all 3 patient names in join order with the join date and time of each.",
+            "surface": null
+          }
+        ]
+      },
+      {
+        "feature_id": "FT-8",
+        "title": "Prevent duplicate charges on appointment payments",
+        "user_stories": [
+          {
+            "story": "As a patient paying for an appointment, I want the Pay button to stop accepting taps once my payment is submitted, so that a stuck spinner doesn't lead me to press Pay again and get billed twice.",
+            "evidence_ids": [
+              "T-022",
+              "T-002"
+            ],
+            "assumption": null
+          },
+          {
+            "story": "As a patient paying for an appointment, I want only one charge to be created for one copay or appointment, so that I don't have to call my bank or support to get the second charge reversed.",
+            "evidence_ids": [
+              "T-022",
+              "T-037",
+              "T-049"
+            ],
+            "assumption": null
+          },
+          {
+            "story": "As a patient who was charged twice for one appointment, I want the duplicate charge to be refunded automatically and to be told it happened, so that I don't have to chase my bank and the merchant while each says to ask the other.",
+            "evidence_ids": [
+              "T-037",
+              "T-049",
+              "T-022"
+            ],
+            "assumption": null
+          },
+          {
+            "story": "As a patient who was charged twice more than once, I want to see what happened to my payment on screen, so that I know whether it went through before I try again.",
+            "evidence_ids": [
+              "T-049",
+              "T-022"
+            ],
+            "assumption": "Assumes a visible payment status would answer the 'why does this keep happening' question; no cited item asks for a status screen directly."
+          }
+        ],
+        "acceptance_criteria": [
+          {
+            "given": "A patient on the payment page for a $30 copay on appointment A-100",
+            "when": "the patient taps Pay twice within 2 seconds",
+            "then": "exactly one charge of $30 is created for A-100",
+            "surface": null
+          },
+          {
+            "given": "A patient who tapped Pay once and the page has shown a spinner for 10 seconds",
+            "when": "the patient looks at the Pay button",
+            "then": "the Pay button is disabled",
+            "surface": null
+          },
+          {
+            "given": "A patient whose first payment attempt for appointment A-100 is still pending",
+            "when": "the patient submits a second payment for A-100 from a new page load",
+            "then": "the system rejects the second payment and creates no new charge",
+            "surface": null
+          },
+          {
+            "given": "A payment request that timed out after 30 seconds with no response from the payment provider",
+            "when": "the patient reopens the payment page for the same appointment",
+            "then": "the page shows the status of the earlier attempt (pending, paid or failed) before offering Pay",
+            "surface": null
+          },
+          {
+            "given": "Two successful charges exist for the same copay on appointment A-100",
+            "when": "the duplicate is detected",
+            "then": "a refund of the second charge is started within 1 business day without the patient asking",
+            "surface": null
+          },
+          {
+            "given": "A duplicate charge refund has been started for a patient",
+            "when": "the refund is created",
+            "then": "the patient receives a message within 15 minutes stating the refunded amount and the appointment it relates to",
+            "surface": null
+          },
+          {
+            "given": "A patient whose bank returns them to the merchant page after authorising a $30 payment",
+            "when": "the patient lands on the page and the payment is already recorded",
+            "then": "the page shows the payment as paid and offers no Pay button",
+            "surface": null
+          },
+          {
+            "given": "A patient whose first attempt failed with a declined card",
+            "when": "the patient taps Pay again with a different card",
+            "then": "one new charge of $30 is created",
+            "surface": "system"
+          }
+        ]
+      },
+      {
+        "feature_id": "FT-13",
+        "title": "Save insurance details and pre-fill billing screen",
+        "user_stories": [
+          {
+            "story": "As front-desk staff, I want to save a patient's insurance policy number and group once, so that I don't have to retype them at every visit.",
+            "evidence_ids": [
+              "D10-P009"
+            ],
+            "assumption": null
+          },
+          {
+            "story": "As front-desk staff, I want saved insurance details to appear on the billing screen automatically, so that I no longer type the policy number and group by hand.",
+            "evidence_ids": [
+              "D10-P009"
+            ],
+            "assumption": "Assumes pre-filling removes typing errors; the cited SOP step mentions the repeated work but not errors."
+          }
+        ],
+        "acceptance_criteria": [
+          {
+            "given": "A patient with no saved insurance and a front-desk user on the patient record",
+            "when": "the user enters policy number \"ABC123456\" and group \"G-7788\" and taps Save",
+            "then": "the patient record shows policy number \"ABC123456\" and group \"G-7788\" as saved insurance details",
+            "surface": null
+          },
+          {
+            "given": "A patient whose insurance was saved at a visit on 3 May",
+            "when": "front desk opens the billing screen for a new visit on 10 June",
+            "then": "the policy number field is pre-filled with the saved policy number",
+            "surface": null
+          },
+          {
+            "given": "A patient whose insurance was saved at a visit on 3 May",
+            "when": "front desk opens the billing screen for a new visit on 10 June",
+            "then": "the group field is pre-filled with the saved group",
+            "surface": null
+          },
+          {
+            "given": "A patient with saved policy number \"ABC123456\"",
+            "when": "front desk changes it to \"XYZ987654\" and saves",
+            "then": "the next billing screen opened for that patient pre-fills \"XYZ987654\"",
+            "surface": null
+          },
+          {
+            "given": "A patient with no saved insurance",
+            "when": "front desk opens the billing screen",
+            "then": "the policy number and group fields are empty and accept typed input",
+            "surface": null
+          },
+          {
+            "given": "A front-desk user on the insurance form with the policy number field blank",
+            "when": "the user taps Save",
+            "then": "an error message names the policy number field and no record is saved",
+            "surface": null
+          },
+          {
+            "given": "A patient with saved insurance and a billing screen pre-filled with it",
+            "when": "front desk overwrites the pre-filled group for this visit and completes billing",
+            "then": "the billing record for that visit stores the overwritten group",
+            "surface": null
+          }
+        ]
+      }
+    ],
+    "dependencies": [
+      {
+        "text": "Reminder timing depends on the SMS provider, which queues messages sent in one batch at the top of the hour.",
+        "kind": "fact",
+        "evidence_ids": [
+          "M07-T004"
+        ]
+      },
+      {
+        "text": "Reminder times depend on appointment times stored in UTC, which the reminder text formats with the server's time zone.",
+        "kind": "fact",
+        "evidence_ids": [
+          "M07-T006"
+        ]
+      },
+      {
+        "text": "Showing the booked patient's name needs the clinic's chart system to accept a patient name separate from the account holder.",
+        "kind": "choice",
+        "evidence_ids": [
+          "D10-P010"
+        ]
+      },
+      {
+        "text": "Waitlist alerts need push notifications to work in the patient app.",
+        "kind": "choice",
+        "evidence_ids": [
+          "I05"
+        ]
+      },
+      {
+        "text": "Refunding duplicate charges needs the payment provider to show the status of earlier attempts and to allow refunds.",
+        "kind": "choice",
+        "evidence_ids": [
+          "T-022",
+          "T-037"
+        ]
+      }
+    ],
+    "risks": [
+      {
+        "text": "Old bookings with the patient's name only in the notes box will still open the account holder's chart, so wrong-chart incidents may continue for them.",
+        "kind": "choice",
+        "evidence_ids": [
+          "M08-T031",
+          "D09-P002"
+        ]
+      },
+      {
+        "text": "Couples who already share one login may have records mixed together, and splitting them could expose or lose private records.",
+        "kind": "choice",
+        "evidence_ids": [
+          "T-050",
+          "D09-P004"
+        ]
+      },
+      {
+        "text": "If a push alert arrives after the SMS reminder, or the next morning, patients may get conflicting signals and trust reminders less.",
+        "kind": "choice",
+        "evidence_ids": [
+          "T-027",
+          "M01-T012"
+        ]
+      },
+      {
+        "text": "A patient with push turned off may never see a waitlist alert, so the paper notebook may stay in use beside the system.",
+        "kind": "choice",
+        "evidence_ids": [
+          "M04-T036"
+        ]
+      },
+      {
+        "text": "Blocking a second tap on Pay could stop a legitimate retry after a declined card, or after a charge that did not go through.",
+        "kind": "choice",
+        "evidence_ids": [
+          "T-022"
+        ]
+      }
+    ],
+    "open_questions": [
+      {
+        "text": "How many bookings are made for someone other than the account holder, since Priya says only 'a lot of mums'?",
+        "kind": "choice",
+        "evidence_ids": [
+          "M04-T020"
+        ],
+        "origin": "writer",
+        "feature_id": null,
+        "source_ref": null
+      },
+      {
+        "text": "How many duplicate charges happen each month, since the tickets give no count?",
+        "kind": "choice",
+        "evidence_ids": [
+          "T-002",
+          "T-049"
+        ],
+        "origin": "writer",
+        "feature_id": null,
+        "source_ref": null
+      },
+      {
+        "text": "Why do some reminders arrive at 2 am or the next morning, and does the batch queue explain them all?",
+        "kind": "choice",
+        "evidence_ids": [
+          "T-023",
+          "T-027",
+          "M07-T004"
+        ],
+        "origin": "writer",
+        "feature_id": null,
+        "source_ref": null
+      },
+      {
+        "text": "How often do patients have more than one insurance policy, and how many front-desk errors come from retyping?",
+        "kind": "choice",
+        "evidence_ids": [
+          "D10-P009"
+        ],
+        "origin": "writer",
+        "feature_id": null,
+        "source_ref": null
+      },
+      {
+        "text": "Do the 35 chats this month about joining a list come from many patients or a few who ask repeatedly?",
+        "kind": "choice",
+        "evidence_ids": [
+          "M08-T033",
+          "M08-T034"
+        ],
+        "origin": "writer",
+        "feature_id": null,
+        "source_ref": null
+      },
+      {
+        "text": "FT-1, story 2: Assumes a dependent's profile can be created without the dependent having their own phone number; Deepa says the kids and her mother-in-law have no phone.",
+        "kind": "choice",
+        "evidence_ids": [
+          "T-008",
+          "M03-T006",
+          "M03-T014",
+          "M03-T040"
+        ],
+        "origin": "assumption",
+        "feature_id": "FT-1",
+        "source_ref": null
+      },
+      {
+        "text": "FT-4, story 5: Assumes reliable reminders would remove the need for a personal calendar or diary; no cited item says patients would stop using them.",
+        "kind": "choice",
+        "evidence_ids": [
+          "M01-T012",
+          "M02-T020",
+          "M02-T018"
+        ],
+        "origin": "assumption",
+        "feature_id": "FT-4",
+        "source_ref": null
+      },
+      {
+        "text": "FT-5, story 4: Assumes an in-app option cuts the chats to support (about 35 a month); no cited item says patients would stop asking once the option exists.",
+        "kind": "choice",
+        "evidence_ids": [
+          "T-045",
+          "T-053",
+          "M08-T034"
+        ],
+        "origin": "assumption",
+        "feature_id": "FT-5",
+        "source_ref": null
+      },
+      {
+        "text": "FT-8, story 4: Assumes a visible payment status would answer the 'why does this keep happening' question; no cited item asks for a status screen directly.",
+        "kind": "choice",
+        "evidence_ids": [
+          "T-049",
+          "T-022"
+        ],
+        "origin": "assumption",
+        "feature_id": "FT-8",
+        "source_ref": null
+      },
+      {
+        "text": "FT-13, story 2: Assumes pre-filling removes typing errors; the cited SOP step mentions the repeated work but not errors.",
+        "kind": "choice",
+        "evidence_ids": [
+          "D10-P009"
+        ],
+        "origin": "assumption",
+        "feature_id": "FT-13",
+        "source_ref": null
+      },
+      {
+        "text": "Reminder times depend on a time zone for each patient or clinic.",
+        "kind": "choice",
+        "evidence_ids": [],
+        "origin": "removed",
+        "feature_id": null,
+        "source_ref": "dependencies.2"
+      },
+      {
+        "text": "This document proposes five fixes: family profiles under one login, reminders that arrive on time and in the patient's time zone, a waitlist with cancellation alerts, protection against duplicate payment charges, and saved insurance details.",
+        "kind": "choice",
+        "evidence_ids": [],
+        "origin": "choice",
+        "feature_id": null,
+        "source_ref": "summary.1"
+      },
+      {
+        "text": "Target: zero wrong-chart near-misses or complaints from family bookings in the first three months after release.",
+        "kind": "choice",
+        "evidence_ids": [],
+        "origin": "choice",
+        "feature_id": null,
+        "source_ref": "success_metrics.1.target"
+      },
+      {
+        "text": "Target: at least 99% of reminders delivered within 15 minutes of their scheduled time, and none after the appointment starts.",
+        "kind": "choice",
+        "evidence_ids": [],
+        "origin": "choice",
+        "feature_id": null,
+        "source_ref": "success_metrics.2.target"
+      },
+      {
+        "text": "Target: under 10 waitlist chats a month within three months of release.",
+        "kind": "choice",
+        "evidence_ids": [],
+        "origin": "choice",
+        "feature_id": null,
+        "source_ref": "success_metrics.3.target"
+      },
+      {
+        "text": "Count monthly support chats tagged waitlist, and count waitlist entries marked Fulfilled in the app database.",
+        "kind": "choice",
+        "evidence_ids": [],
+        "origin": "choice",
+        "feature_id": null,
+        "source_ref": "success_metrics.3.measurement"
+      },
+      {
+        "text": "Target: no appointment with two successful charges for one copay, and every duplicate refunded within 1 business day.",
+        "kind": "choice",
+        "evidence_ids": [],
+        "origin": "choice",
+        "feature_id": null,
+        "source_ref": "success_metrics.4.target"
+      },
+      {
+        "text": "Target: at least 90% of returning patients with saved insurance show pre-filled policy number and group within three months.",
+        "kind": "choice",
+        "evidence_ids": [],
+        "origin": "choice",
+        "feature_id": null,
+        "source_ref": "success_metrics.5.target"
+      }
+    ],
+    "evidence_appendix": [
+      {
+        "id": "D09-P002",
+        "source_type": "requirement",
+        "source": "09_requirements_family_accounts.md",
+        "speaker": null,
+        "text": "Today one phone number is one person. A parent who books for a child or an elderly relative has to type that person's name into the notes box, and the booking itself records only the account holder."
+      },
+      {
+        "id": "M07-T002",
+        "source_type": "transcript",
+        "source": "07_meeting_product_sync.md",
+        "speaker": "Dev",
+        "text": "Reminders first. I pulled the SMS provider logs. About one in five reminders is going out more than an hour after its scheduled time."
+      },
+      {
+        "id": "M08-T030",
+        "source_type": "transcript",
+        "source": "08_meeting_support_escalation.md",
+        "speaker": "Meera",
+        "text": "Next, parents booking for kids. We had two chart mix-ups reach the clinic's complaints desk."
+      },
+      {
+        "id": "D09-P003",
+        "source_type": "requirement",
+        "source": "09_requirements_family_accounts.md",
+        "speaker": null,
+        "text": "At the clinic this means the front desk opens the wrong chart. Two near-misses involving allergies have been logged."
+      },
+      {
+        "id": "M04-T020",
+        "source_type": "interview",
+        "source": "04_interview_priya.txt",
+        "speaker": "Priya",
+        "text": "A lot of mums. They book a child and the record says mum. I catch it about half the time."
+      },
+      {
+        "id": "D09-P004",
+        "source_type": "requirement",
+        "source": "09_requirements_family_accounts.md",
+        "speaker": null,
+        "text": "Couples who share a phone also share one login, which means each can see the other's appointments and records."
+      },
+      {
+        "id": "M07-T004",
+        "source_type": "transcript",
+        "source": "07_meeting_product_sync.md",
+        "speaker": "Dev",
+        "text": "We send them in one big batch at the top of the hour. The provider queues them and the tail end can take two hours on busy mornings."
+      },
+      {
+        "id": "M07-T006",
+        "source_type": "transcript",
+        "source": "07_meeting_product_sync.md",
+        "speaker": "Dev",
+        "text": "Yes. And separately we store times in UTC and the reminder text formats them with the server's time zone, not the patient's. That's the wrong-time ones."
+      },
+      {
+        "id": "M03-T024",
+        "source_type": "interview",
+        "source": "03_interview_deepa.txt",
+        "speaker": "Deepa",
+        "text": "I check the app during lunch, every day. If someone cancels I'm usually too late. I wish there was a list I could sit on."
+      },
+      {
+        "id": "M04-T036",
+        "source_type": "interview",
+        "source": "04_interview_priya.txt",
+        "speaker": "Priya",
+        "text": "A notebook. If someone cancels I ring the next name. It works but it's me, not the system."
+      },
+      {
+        "id": "M08-T034",
+        "source_type": "transcript",
+        "source": "08_meeting_support_escalation.md",
+        "speaker": "Karthik",
+        "text": "About 35 chats this month. And front desk staff say they keep a notebook."
+      },
+      {
+        "id": "T-022",
+        "source_type": "ticket",
+        "source": null,
+        "speaker": null,
+        "text": "Payment page was stuck on a spinner so I pressed Pay again. Now I've been billed twice, two pending charges on my statement. Do I have to call my bank or can you reverse one?"
+      },
+      {
+        "id": "T-037",
+        "source_type": "ticket",
+        "source": null,
+        "speaker": null,
+        "text": "paisa kat gaya do baar, ek hi appointment ke liye. refund kab milega? bank wale bol rahe hain merchant se baat karo"
+      },
+      {
+        "id": "D10-P009",
+        "source_type": "sop",
+        "source": "10_sop_front_desk.md",
+        "speaker": null,
+        "text": "8. Ask for the insurance card, photocopy it, and type the policy number and group into the billing screen. The app cannot save or send insurance details, so this is repeated at every visit."
+      },
+      {
+        "id": "M03-T016",
+        "source_type": "interview",
+        "source": "03_interview_deepa.txt",
+        "speaker": "Deepa",
+        "text": "One login, and a list of people under it. Pick who the visit is for. Like a streaming app with profiles."
+      },
+      {
+        "id": "D09-P005",
+        "source_type": "requirement",
+        "source": "09_requirements_family_accounts.md",
+        "speaker": null,
+        "text": "Let one login manage several people, each with their own profile, records and reminders."
+      },
+      {
+        "id": "M04-T022",
+        "source_type": "interview",
+        "source": "04_interview_priya.txt",
+        "speaker": "Priya",
+        "text": "Wrong chart gets opened. We've had two near-misses with allergies."
+      },
+      {
+        "id": "T-047",
+        "source_type": "ticket",
+        "source": null,
+        "speaker": null,
+        "text": "The reminder said Thursday, my appointment is on Wednesday. Luckily I double checked with the clinic. Not everyone would."
+      },
+      {
+        "id": "M01-T026",
+        "source_type": "interview",
+        "source": "01_interview_ananya.txt",
+        "speaker": "Ananya",
+        "text": "Check back every morning. I wish it would just tell me when something opens up with Dr. Rao."
+      },
+      {
+        "id": "I05",
+        "source_type": "idea",
+        "source": "05_idea_waitlist.txt",
+        "speaker": null,
+        "text": "What if a patient could join a waitlist for a fully booked doctor and get a push the moment a slot opens up?"
+      },
+      {
+        "id": "T-049",
+        "source_type": "ticket",
+        "source": null,
+        "speaker": null,
+        "text": "Charged twice AGAIN. Second time in two months. I've attached both bank messages. I want one refunded and I want to know why this keeps happening."
+      },
+      {
+        "id": "M08-T031",
+        "source_type": "transcript",
+        "source": "08_meeting_support_escalation.md",
+        "speaker": "Karthik",
+        "text": "Both were bookings made by a parent where the patient's name was only in a notes field."
+      },
+      {
+        "id": "M03-T014",
+        "source_type": "interview",
+        "source": "03_interview_deepa.txt",
+        "speaker": "Deepa",
+        "text": "The kids don't have phone numbers. And my mother-in-law doesn't use a phone. I'm using mine for all of them."
+      },
+      {
+        "id": "M01-T012",
+        "source_type": "interview",
+        "source": "01_interview_ananya.txt",
+        "speaker": "Ananya",
+        "text": "Honestly, I stopped trusting them. Now I put everything in my own calendar and ignore the app's reminders."
+      },
+      {
+        "id": "T-008",
+        "source_type": "ticket",
+        "source": null,
+        "speaker": null,
+        "text": "I book for my mother and my two kids from my own phone, but the app keeps asking for MY date of birth and I can't add them as separate people. I end up typing their names in the notes box and praying."
+      },
+      {
+        "id": "T-050",
+        "source_type": "ticket",
+        "source": null,
+        "speaker": null,
+        "text": "My husband and I share one login because there's no way to add a second person, so now I can see his records and he sees mine. Very awkward when it's a gynae visit. Is there a way to add family members?"
+      },
+      {
+        "id": "D10-P010",
+        "source_type": "sop",
+        "source": "10_sop_front_desk.md",
+        "speaker": null,
+        "text": "9. If the booking is for a child, check that the patient name matches the person present, because the app records only the account holder's name. Correct the record before the doctor opens the chart."
+      },
+      {
+        "id": "M01-T010",
+        "source_type": "interview",
+        "source": "01_interview_ananya.txt",
+        "speaker": "Ananya",
+        "text": "Yes, an SMS. Well, sometimes. Last month it arrived two hours after my appointment had started."
+      },
+      {
+        "id": "M02-T020",
+        "source_type": "interview",
+        "source": "02_interview_walter.txt",
+        "speaker": "Walter",
+        "text": "I write the date in my diary. I don't wait for the phone."
+      },
+      {
+        "id": "T-002",
+        "source_type": "ticket",
+        "source": null,
+        "speaker": null,
+        "text": "charged twice for the same copay. please fix"
+      },
+      {
+        "id": "M08-T018",
+        "source_type": "transcript",
+        "source": "08_meeting_support_escalation.md",
+        "speaker": "Karthik",
+        "text": "18 escalations, about half 'late', half 'wrong time'. We know why, engineering is on it."
+      },
+      {
+        "id": "T-027",
+        "source_type": "ticket",
+        "source": null,
+        "speaker": null,
+        "text": "Push notification for my appointment came the next morning. Useless."
+      },
+      {
+        "id": "T-023",
+        "source_type": "ticket",
+        "source": null,
+        "speaker": null,
+        "text": "remindr came at 2 am lol who sends reminders at 2am. woke up the whole house"
+      },
+      {
+        "id": "M03-T006",
+        "source_type": "interview",
+        "source": "03_interview_deepa.txt",
+        "speaker": "Deepa",
+        "text": "I have to put his name into a notes box. The booking itself says Deepa Nair, my date of birth."
+      },
+      {
+        "id": "M03-T040",
+        "source_type": "interview",
+        "source": "03_interview_deepa.txt",
+        "speaker": "Deepa",
+        "text": "Let me add my family. Everything else I can live with."
+      },
+      {
+        "id": "M02-T018",
+        "source_type": "interview",
+        "source": "02_interview_walter.txt",
+        "speaker": "Walter",
+        "text": "I get a message, sometimes. Once it came after the appointment. I only know because I'd already gone."
+      },
+      {
+        "id": "T-045",
+        "source_type": "ticket",
+        "source": null,
+        "speaker": null,
+        "text": "waiting list option please. every doctor is full until next month"
+      },
+      {
+        "id": "T-053",
+        "source_type": "ticket",
+        "source": null,
+        "speaker": null,
+        "text": "No earlier slots ever. Let us join a queue for cancellations or something, I've been waiting for a physio slot since February."
+      },
+      {
+        "id": "M03-T008",
+        "source_type": "interview",
+        "source": "03_interview_deepa.txt",
+        "speaker": "Deepa",
+        "text": "They call out Deepa. I stand up, then I say no, it's for Arjun. They've pulled up my records instead of his."
+      },
+      {
+        "id": "T-040",
+        "source_type": "ticket",
+        "source": null,
+        "speaker": null,
+        "text": "Booked for my daughter but when we reached the clinic they called out MY name and pulled up MY records. The receptionist was confused, I was confused, we lost 20 minutes. The booking has no field for who the patient is."
+      },
+      {
+        "id": "M03-T010",
+        "source_type": "interview",
+        "source": "03_interview_deepa.txt",
+        "speaker": "Deepa",
+        "text": "Maybe every third visit. Once the doctor started to prescribe for me, not him."
+      },
+      {
+        "id": "M03-T012",
+        "source_type": "interview",
+        "source": "03_interview_deepa.txt",
+        "speaker": "Deepa",
+        "text": "It's the records that worry me. Wrong history in front of a doctor, that's not a small thing."
+      },
+      {
+        "id": "M01-T038",
+        "source_type": "interview",
+        "source": "01_interview_ananya.txt",
+        "speaker": "Ananya",
+        "text": "Make the reminder arrive when it says it will."
+      },
+      {
+        "id": "M07-T005",
+        "source_type": "transcript",
+        "source": "07_meeting_product_sync.md",
+        "speaker": "Maya",
+        "text": "So the 10am appointment might get the reminder at 11:40."
+      },
+      {
+        "id": "T-009",
+        "source_type": "ticket",
+        "source": null,
+        "speaker": null,
+        "text": "reminder says 3pm app says 2:30 which one is right??"
+      },
+      {
+        "id": "T-038",
+        "source_type": "ticket",
+        "source": null,
+        "speaker": null,
+        "text": "I travel for work and since last month all my reminders arrive in some other time zone, like 5 hours off. I land, the reminder says 'your appointment is in 1 hour', and the appointment was this morning. I haven't changed any setting. Could you check?"
+      },
+      {
+        "id": "M03-T020",
+        "source_type": "interview",
+        "source": "03_interview_deepa.txt",
+        "speaker": "Deepa",
+        "text": "Not always. Arjun's vaccination reminder came the evening after. We had already missed the slot and the next one was in three weeks."
+      },
+      {
+        "id": "M04-T030",
+        "source_type": "interview",
+        "source": "04_interview_priya.txt",
+        "speaker": "Priya",
+        "text": "Patients say they didn't get them, or got them after. That's a no-show for us, which is money."
+      },
+      {
+        "id": "M04-T032",
+        "source_type": "interview",
+        "source": "04_interview_priya.txt",
+        "speaker": "Priya",
+        "text": "No idea. I just see the empty chair."
+      },
+      {
+        "id": "M01-T028",
+        "source_type": "interview",
+        "source": "01_interview_ananya.txt",
+        "speaker": "Ananya",
+        "text": "Yes. Exactly like a waitlist. I'd put my name down for any cancellation in the next two weeks."
+      },
+      {
+        "id": "T-011",
+        "source_type": "ticket",
+        "source": null,
+        "speaker": null,
+        "text": "Everything is booked out for the next month. Is there a waitlist or something? I'd happily take a cancellation, I keep refreshing the page every morning like a lunatic."
+      },
+      {
+        "id": "T-030",
+        "source_type": "ticket",
+        "source": null,
+        "speaker": null,
+        "text": "jab koi cancel kare toh mujhe notify karo please. I check the app 10 times a day for an earlier slot with Dr. Iyer."
+      },
+      {
+        "id": "M04-T034",
+        "source_type": "interview",
+        "source": "04_interview_priya.txt",
+        "speaker": "Priya",
+        "text": "All the time. We keep a paper list at the desk, honestly, because there's nothing in the app."
+      },
+      {
+        "id": "M07-T019",
+        "source_type": "transcript",
+        "source": "07_meeting_product_sync.md",
+        "speaker": "Sana",
+        "text": "Interviews, tickets, the front desk keeps a paper notebook."
+      }
+    ],
+    "respected_decisions": [],
+    "prompt": "prd_v1",
+    "model": "claude-sonnet-5-5"
+  }
+}

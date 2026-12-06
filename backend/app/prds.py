@@ -154,6 +154,13 @@ class PrdStore:
                 raise PrdNotFoundError(project_id)
             return self._record(s, row)
 
+    def latest_accepted(self, project_id: str) -> PrdRecord | None:
+        """The newest version a PM accepted, or None. The design stage (Session 23) starts from this one."""
+        with self.db.begin() as s:
+            version = s.scalar(select(func.max(PrdAcceptanceRow.version)).where(PrdAcceptanceRow.project_id == project_id))
+            row = s.get(PrdRow, (project_id, version)) if version is not None else None
+            return self._record(s, row) if row else None
+
     def get(self, project_id: str, version: int) -> PrdRecord:
         with self.db.begin() as s:
             row = s.get(PrdRow, (project_id, version))

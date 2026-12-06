@@ -6,6 +6,7 @@ evidence_id exists, and so on.
 """
 
 from enum import Enum
+from typing import Literal
 
 from pydantic import BaseModel, Field, computed_field, model_validator
 
@@ -123,12 +124,25 @@ class UserStory(BaseModel):
     )
 
 
+# Where a criterion's Then happens (Session 23, ADR 0032). The design stage builds a different thing for each:
+#   screen  - a user sees or does it on a screen of the product -> a screen state or a flow step
+#   message - the product sends the user an SMS, push or email  -> a message template (channel, trigger, timing, text)
+#   system  - it happens inside the product and no user sees it (timing, rates, ordering, hand-offs) -> "Behind the scenes", with how to test it
+Surface = Literal["screen", "message", "system"]
+
+
 class AcceptanceCriterion(BaseModel):
     """One Given/When/Then check. A tester should be able to pass or fail it without asking anyone."""
 
     given: str = Field(description="The starting state, with concrete values")
     when: str = Field(description="One action or event")
     then: str = Field(description="What an observer can see or measure afterwards, with numbers where they matter")
+    # Optional so features saved before Session 23 stay valid. define_v4 and later set it. The design stage
+    # classifies any criterion that has none, and the PM can edit it like any other field.
+    surface: Surface | None = Field(
+        default=None,
+        description="screen: a user sees or does it on a screen. message: the product sends the user an SMS, push or email. "
+                    "system: it happens inside the product and no user sees it")
 
 
 class RespectedDecision(BaseModel):

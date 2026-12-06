@@ -41,6 +41,8 @@ backend/app/
   features.py    editable features: status, edit history, stale, the approval gate
   prds.py        saved PRD versions, the write-check-fix pipeline, and accepting a version
   decisions.py   project memory: the decisions log (rejections, hand edits, accepted PRDs) read from history
+  designs.py     saved design versions, and the write-check-fix-review pipeline that needs an accepted PRD
+  design_system.py  the fixed set of UI components a design may use
   ingest/        one parser per input type; intake.py stores an upload (shared by API and MCP)
   stages/        one module per pipeline stage (synthesize.py, define.py, prd.py, prd_fix.py, ...)
   agents/        agents that run a tool loop (critic.py): Claude picks tools, our code runs them

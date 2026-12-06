@@ -1,0 +1,39 @@
+"""Session 23, ADR 0032: every acceptance criterion says where its Then happens: screen, message or system.
+
+No model calls: this is the schema, the prompt and the old-feature path.
+"""
+
+import pytest
+from pydantic import ValidationError
+
+from app.config import settings
+from app.llm import tool_schema
+from app.schemas import AcceptanceCriterion, FeatureDraft
+from app.stages import define
+
+
+def test_a_criterion_takes_one_of_three_surfaces_or_none():
+    for surface in ("screen", "message", "system"):
+        assert AcceptanceCriterion(given="g", when="w", then="t", surface=surface).surface == surface
+    assert AcceptanceCriterion(given="g", when="w", then="t").surface is None  # a feature saved before Session 23
+    with pytest.raises(ValidationError):
+        AcceptanceCriterion(given="g", when="w", then="t", surface="banner")
+
+
+def test_a_feature_saved_without_surfaces_still_loads_from_json():
+    old = {"given": "a booking", "when": "it is 08:00", "then": "an SMS arrives"}
+    assert AcceptanceCriterion.model_validate(old).surface is None
+
+
+def test_the_writer_is_shown_the_surface_as_a_closed_list():
+    schema = tool_schema(FeatureDraft)
+    criterion = schema["$defs"]["AcceptanceCriterion"]["properties"]["surface"]
+    values = {v for branch in criterion["anyOf"] for v in branch.get("enum", [])}
+    assert values == {"screen", "message", "system"}
+
+
+def test_define_v4_is_the_default_and_tells_the_writer_how_to_choose():
+    assert settings.define_prompt == "define_v4"
+    prompt = define.load_prompt("define_v4")
+    assert "Surface" in prompt and "message" in prompt and "system" in prompt
+    assert "Surface" not in define.load_prompt("define_v3")  # v3 is frozen: the eval results that used it stay reproducible

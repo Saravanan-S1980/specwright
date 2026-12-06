@@ -17,18 +17,19 @@ It is set by the evidence store when a file a feature cited is deleted or re-typ
 
 import re
 from datetime import datetime
-from typing import Any
+from typing import Any, get_args
 
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 
 from app.decisions import DecisionLog
 from app.db import Database, FeatureHistoryRow, FeatureRow, as_utc, database as default_database, utcnow
-from app.schemas import AcceptanceCriterion, FeatureStatus, UserStory
+from app.schemas import AcceptanceCriterion, FeatureStatus, Surface, UserStory
 from app.stages.define import Feature, FeatureResult, define_for_project
 from app.store import ProblemStore
 
 MAX_REASON_CHARS = 300
+SURFACES = get_args(Surface)  # ("screen", "message", "system")
 
 
 class FeatureNotFoundError(KeyError):
@@ -292,6 +293,37 @@ class FeatureStore:
                 s.add(FeatureHistoryRow(project_id=project_id, feature_id=feature_id, changed_at=now,
                                         changed_by=patch.changed_by, field=name, old_value=before, new_value=after))
             return new
+
+    def set_surfaces(self, project_id: str, rulings: dict[str, str], changed_by: str,
+                     known_evidence_ids: set[str] | None = None) -> list[Feature]:
+        """Save a person's rulings on where criteria happen. `rulings` maps a criterion ID like FT-4.AC6 to a surface.
+
+        This is a PATCH of `acceptance_criteria` made for you: it changes only the surface of the criteria you name
+        and goes through `edit`, so each feature gets a history row with who, when, the old list and the new one.
+        A criterion with a saved surface is never classified again by the design stage (stages/design.py).
+        Raises FeatureEditError for an ID that isn't a criterion of a feature in the project or a surface that isn't one of the three.
+        """
+        by_feature: dict[str, dict[int, str]] = {}
+        for criterion_id, surface in rulings.items():
+            match = re.fullmatch(r"(FT-\d+(?:-r\d+)?)\.AC(\d+)", criterion_id)
+            if match is None:
+                raise FeatureEditError(f"{criterion_id!r} isn't a criterion ID. Use the form FT-4.AC6.")
+            if surface not in SURFACES:
+                raise FeatureEditError(f"{criterion_id}: surface must be one of {', '.join(SURFACES)}, not {surface!r}.")
+            by_feature.setdefault(match.group(1), {})[int(match.group(2))] = surface
+        # Check every ID before changing anything, so a typo in the last ruling doesn't leave half of them saved.
+        features = {fid: self.get(project_id, fid) for fid in by_feature}
+        for fid, numbers in by_feature.items():
+            missing = [n for n in numbers if not 1 <= n <= len(features[fid].acceptance_criteria)]
+            if missing:
+                raise FeatureEditError(f"{fid} has {len(features[fid].acceptance_criteria)} criteria, so there is no "
+                                       + ", ".join(f"{fid}.AC{n}" for n in missing) + ".")
+        saved = []
+        for fid, numbers in by_feature.items():
+            criteria = [c.model_copy(update={"surface": numbers[n]}) if n in numbers else c
+                        for n, c in enumerate(features[fid].acceptance_criteria, start=1)]
+            saved.append(self.edit(project_id, fid, FeaturePatch(acceptance_criteria=criteria, changed_by=changed_by), known_evidence_ids))
+        return saved
 
 
 def define_and_save(
