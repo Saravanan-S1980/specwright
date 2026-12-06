@@ -94,14 +94,14 @@ class Settings:
 
     # The design stage (Session 23, ADR 0031 and 0032). Sonnet classifies any criterion that has no surface yet
     # (design_surface_vN.md), then writes the screens, message templates and behind-the-scenes notes once
-    # (design_vN.md) and then each feature's flows (design_flows_vN.md). A failed code check goes back to the writer
-    # for up to `design_fix_rounds` rounds (design_fix_vN.md). The design critic (Opus, same loop settings and cost
-    # cap as the critics above) reads each feature's screen and message criteria against its flows and templates
-    # (design_critic_vN.md). v2 of the three design prompts adds messages and surfaces to v1.
+    # (design_vN.md) and then each feature's flows (design_flows_vN.md). A failed code check, and each criterion
+    # the design critic flags, goes back to the writer for up to `design_fix_rounds` rounds (design_fix_vN.md). The
+    # design critic (Opus, same loop settings and cost cap as the critics above, one cap for every review in the loop)
+    # reads each feature's screen and message criteria against its flows and templates (design_critic_vN.md). v2 of the three design prompts adds messages and surfaces to v1.
     design_prompt: str = os.getenv("SPECWRIGHT_DESIGN_PROMPT", "design_v2")
     design_flows_prompt: str = os.getenv("SPECWRIGHT_DESIGN_FLOWS_PROMPT", "design_flows_v2")
     design_surface_prompt: str = os.getenv("SPECWRIGHT_DESIGN_SURFACE_PROMPT", "design_surface_v1")
-    design_fix_prompt: str = os.getenv("SPECWRIGHT_DESIGN_FIX_PROMPT", "design_fix_v1")
+    design_fix_prompt: str = os.getenv("SPECWRIGHT_DESIGN_FIX_PROMPT", "design_fix_v2")
     design_fix_rounds: int = int(os.getenv("SPECWRIGHT_DESIGN_FIX_ROUNDS", "2"))
     design_critic_prompt: str = os.getenv("SPECWRIGHT_DESIGN_CRITIC_PROMPT", "design_critic_v2")
 

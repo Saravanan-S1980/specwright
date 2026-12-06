@@ -138,6 +138,27 @@ def test_the_checks_are_reported_not_hidden_when_they_fail(monkeypatch, models):
     assert body["history"][0]["fix_rounds"] == 2
 
 
+def test_a_critic_flag_goes_back_to_the_writer_and_the_saved_report_is_of_the_fixed_design(monkeypatch, models):
+    from app.stages.design import Flow
+    from tests.test_design import step
+    # Review 1 flags AC2. The writer adds a step to FT-1.S2's flow. Review 2 (of the fixed design) is clean.
+    fixed_flow = Flow(story_id="FT-1.S2", steps=[step("SC-1", "Opens the reminder log", "SC-3"),
+                                                  step("SC-3", "Edits the phone number and saves", "SC-3", "success")])
+    seen = scripted(monkeypatch, fixes=DesignFixes(flows=[fixed_flow]))
+    flagged = [turn(READ_ALL), turn(submit(finding("FT-1.AC1"), finding("FT-1.AC2", ok=False, reason="No step edits the number."), msg_finding()))]
+    clean = [turn(READ_ALL), turn(submit(finding("FT-1.AC1"), finding("FT-1.AC2"), msg_finding()))]
+    monkeypatch.setattr(dc, "call_with_tools", FakeCritic(*flagged, *clean))
+    save_prd()
+    body = client.post("/projects/demo/design").json()
+    [round_] = body["spec"]["fix_rounds"]
+    assert (round_["outcome"], round_["flagged"], round_["critic_before"], round_["critic_after"]) == ("kept", ["FT-1.AC2"], 1, 0)
+    assert "<critic_flags>" in next(c["user"] for c in seen["calls"] if c["output_model"] is DesignFixes)
+    assert body["review"]["flagged"] == []  # what we saved is the critic's view of the design we saved
+    assert body["spec"]["flows"][-1]["steps"][-1]["action"] == "Edits the phone number and saves"
+    assert body["cost_usd"] == pytest.approx(0.024)  # both reviews are paid for, the first one too
+    assert body["review"]["other_reviews_cost_usd"] == pytest.approx(0.012)
+
+
 def test_screens_the_model_never_returns_is_a_502_and_nothing_is_saved(monkeypatch, models):
     def broken(model, system, user, output_model):
         raise StructuredOutputError("no valid ScreenInventory after 2 attempts")

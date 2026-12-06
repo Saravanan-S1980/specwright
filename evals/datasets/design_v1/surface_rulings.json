@@ -1,0 +1,13 @@
+{
+  "ruled_by": "owner",
+  "ruled_on": "2026-12-06",
+  "note": "The owner's rulings on the surfaces the design classifier wasn't sure of in the 2026-12-06T15-39-08Z eval. FT-4.AC8: message, with the quiet hours on the template. Every other criterion keeps the surface that define or the classifier gives it.",
+  "surfaces": {
+    "FT-4.AC6": "system",
+    "FT-4.AC7": "screen",
+    "FT-4.AC8": "message",
+    "FT-5.AC4": "system",
+    "FT-5.AC6": "screen",
+    "FT-5.AC7": "system"
+  }
+}

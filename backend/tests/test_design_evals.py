@@ -123,7 +123,26 @@ def test_the_fixed_prd_has_five_features_twenty_stories_and_thirty_nine_criteria
     prd = ev.load_prd("design_v1")
     assert [i.feature_id for i in prd.scope] == ["FT-1", "FT-4", "FT-5", "FT-8", "FT-13"]
     assert (len(story_refs(prd)), len(criterion_refs(prd))) == (20, 39)
-    assert all(c.surface_source == "assumed" for c in criterion_refs(prd))  # saved before surfaces existed: design classifies them
+
+
+def test_the_owners_six_rulings_are_saved_on_the_features_and_the_other_33_are_left_to_the_classifier():
+    rulings = json.loads((DATASET / "surface_rulings.json").read_text(encoding="utf-8"))["surfaces"]
+    refs = {c.id: c for c in criterion_refs(ev.load_prd("design_v1"))}
+    assert rulings == {"FT-4.AC6": "system", "FT-4.AC7": "screen", "FT-4.AC8": "message",
+                       "FT-5.AC4": "system", "FT-5.AC6": "screen", "FT-5.AC7": "system"}
+    for criterion_id, surface in rulings.items():  # a saved surface is kept, and certain, so nothing asks the classifier about it
+        assert (refs[criterion_id].surface, refs[criterion_id].surface_source, refs[criterion_id].surface_certain) == (surface, "feature", True)
+    assert sum(c.surface_source == "assumed" for c in refs.values()) == 33
+
+
+def test_the_edit_log_says_who_changed_what_and_matches_a_rebuild():
+    spec = importlib.util.spec_from_file_location("build_design_v1", DATASET / "build.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    log = json.loads((DATASET / "surface_edits.json").read_text(encoding="utf-8"))
+    assert module.save_rulings()[1] == log
+    assert [(e["feature"], e["changed_by"], e["field"]) for e in log] == [("FT-4", "owner", "acceptance_criteria"), ("FT-5", "owner", "acceptance_criteria")]
+    assert log[0]["criteria"]["FT-4.AC8"] == {"from": None, "to": "message"}
 
 
 def test_run_once_checks_before_and_after_the_fix_loop_and_reviews_with_scripted_models(monkeypatch, tmp_path):
@@ -134,14 +153,21 @@ def test_run_once_checks_before_and_after_the_fix_loop_and_reviews_with_scripted
     # The writer gives the message a channel that doesn't exist. The fix loop's writer gives it back right.
     inventory = ev_inventory_with_bad_channel()
     scripted(monkeypatch, inventory=inventory, fixes=DesignFixes(messages=[Message(id="MSG-1", **good_message().model_dump())]))
-    monkeypatch.setattr(dc, "call_with_tools", FakeCritic(
-        turn(READ_ALL), turn(submit(finding("FT-1.AC1"), finding("FT-1.AC2", ok=False, reason="No error text."), msg_finding()))))
-    args = Namespace(prompt="design_v2", flows_prompt="design_flows_v2", surface_prompt="design_surface_v1", fix_prompt="design_fix_v1",
+    def critic(model, system, messages, tools, effort="medium", max_tokens=8000):
+        """Reads the screens, then flags FT-1.AC2 every time it is asked. The fix loop can't make that flag go away."""
+        if len(messages) == 1:
+            return turn(READ_ALL)
+        return turn(submit(finding("FT-1.AC1"), finding("FT-1.AC2", ok=False, reason="No error text."), msg_finding()))
+
+    monkeypatch.setattr(dc, "call_with_tools", critic)
+    args = Namespace(prompt="design_v2", flows_prompt="design_flows_v2", surface_prompt="design_surface_v1", fix_prompt="design_fix_v2",
                      fix_rounds=2, critic_prompt="design_critic_v2", max_cost=4.0, workers=1)
     run = ev.run_once(prd_with(reminders_feature(surfaces=False)), args)
     sc = run["score"]
     assert (sc["code_checks_before"], sc["code_checks_passed"], sc["code_checks_total"]) == (7, 8, 8)
-    assert [(r["round"], r["outcome"]) for r in sc["fix_rounds"]] == [(1, "kept")] and (sc["problems_before"], sc["problems_after"]) == (1, 0)
+    # Round 1 fixes the channel (1 check problem and 1 flag become 1 flag) and is kept. Round 2 can't clear the flag and is reverted.
+    assert [(r["round"], r["outcome"]) for r in sc["fix_rounds"]] == [(1, "kept"), (2, "reverted")]
+    assert (sc["problems_before"], sc["problems_after"]) == (1, 0) and (sc["flags_before"], sc["criteria_flagged"]) == (1, 1)
     assert sc["flagged"] == ["FT-1.AC2"] and sc["surfaces"] == {"screen": 2, "message": 1, "system": 1}
     assert len(sc["uncertain_surfaces"]) == 0  # the scripted classifier was sure of every one
     assert "steps" not in run["review"]["reviews"][0]

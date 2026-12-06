@@ -38,4 +38,6 @@ The design is smaller to argue with: what is flagged is a real gap, not a criter
 
 The fix loop isn't proven on real data yet. Both eval runs passed all eight checks on the first write, so it never ran outside the tests. We'd revisit it once a run fails a check.
 
+ADR 0033 extends the loop to the critic's flags and saves surface rulings on the features.
+
 This supersedes ADR 0031 on three points: seven checks, "there is no fix loop", and the 11 unmappable criteria.

@@ -4,7 +4,9 @@ This dataset tests the design stage (`backend/app/stages/design.py`). Nobody wro
 
 **Input.** `prd.json` is the PRD that run 1 of the 2026-12-06 PRD eval wrote and fixed (94 of 94 sentences supported after two rounds) for the five features in `prd_v1/accepted_features.json`: FT-1, FT-4, FT-5, FT-8 and FT-13. That is 20 stories and 39 acceptance criteria on the synthetic clinic data. It is copied from the saved run, so a change in the PRD stage can't move the design numbers. `python evals/datasets/design_v1/build.py` rebuilds the file, and a test checks the committed copy matches. The design stage reads the PRD's scope, target users and non-goals, not its evidence.
 
-**Run.** `python evals/run_design_evals.py` (needs `SPECWRIGHT_API_KEY`, no Voyage key). It writes `--runs` designs (default 2), classifies each criterion's surface (the PRD predates surfaces), runs the code checks, the fix loop and the critic on each, and saves a report, the JSON, each design as Markdown with its Mermaid flows, and `*_flagged.md` in `evals/results/`.
+**Surfaces.** Six criteria carry a surface the owner ruled on (`surface_rulings.json`): FT-4.AC6 system, FT-4.AC7 screen, FT-4.AC8 message, FT-5.AC4 system, FT-5.AC6 screen, FT-5.AC7 system. `build.py` saves them on the features with `FeatureStore.set_surfaces` as "owner", and `surface_edits.json` is the edit log. The other 33 criteria have none, so the design stage classifies them and marks the uncertain ones.
+
+**Run.** `python evals/run_design_evals.py` (needs `SPECWRIGHT_API_KEY`, no Voyage key). It writes `--runs` designs (default 2), classifies each criterion's surface (the PRD predates surfaces), runs the code checks and the critic, then the fix loop (failed checks and critic flags go back to the writer, up to two rounds) on each, and saves a report, the JSON, each design as Markdown with its Mermaid flows, and `*_flagged.md` in `evals/results/`.
 
 ## The numbers
 

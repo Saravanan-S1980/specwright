@@ -220,9 +220,12 @@ class DesignFixRound(BaseModel):
 
     round: int
     failed_checks: list[str]
-    problems: list[str]  # every problem line the writer was sent, so a PM can read what it was asked to fix
-    problems_before: int
-    problems_after: int  # what the checks found on the writer's version, whether or not it was kept
+    problems: list[str]  # every problem line the writer was sent (failed checks, then critic flags), so a PM can read what it was asked to fix
+    problems_before: int  # check problems plus critic flags and unreviewed criteria
+    problems_after: int  # the same count on the writer's version, whether or not it was kept
+    flagged: list[str] = Field(default_factory=list)  # criteria the design critic flagged and the writer was sent
+    critic_before: int = 0  # critic flags and unreviewed criteria before the round (0 when no critic ran)
+    critic_after: int = 0
     outcome: Literal["kept", "reverted", "writer_error"]
     changed: dict[str, int] = Field(default_factory=dict)  # items replaced or added, by kind
     ignored: list[str] = Field(default_factory=list)  # items with an ID code won't accept

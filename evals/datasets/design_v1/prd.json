@@ -1,6 +1,7 @@
 {
   "source_run": "2026-12-06T14-29-56Z_prd_v1_prd_v1_claude-sonnet-5-5.json",
   "source_run_number": 1,
+  "surface_rulings": "surface_rulings.json",
   "prd": {
     "summary": [
       {
@@ -423,42 +424,50 @@
           {
             "given": "A logged-in account holder with 3 profiles: Deepa Nair, Arjun Nair (child) and a mother-in-law",
             "when": "She starts a new booking",
-            "then": "The booking screen shows a required 'Who is this visit for?' selector listing all 3 profiles."
+            "then": "The booking screen shows a required 'Who is this visit for?' selector listing all 3 profiles.",
+            "surface": null
           },
           {
             "given": "An account holder with one profile and no dependents",
             "when": "She taps 'Add family member' and submits a name and date of birth for a child with no phone number",
-            "then": "A new profile for the child appears in the profile list within 5 seconds."
+            "then": "A new profile for the child appears in the profile list within 5 seconds.",
+            "surface": null
           },
           {
             "given": "A booking made for the profile 'Arjun Nair', date of birth 4 Mar 2016, under Deepa's login",
             "when": "Front-desk staff open the booking in the clinic system",
-            "then": "The patient name field shows 'Arjun Nair' and the account holder is shown separately as 'Deepa Nair'."
+            "then": "The patient name field shows 'Arjun Nair' and the account holder is shown separately as 'Deepa Nair'.",
+            "surface": null
           },
           {
             "given": "A booking for Arjun Nair exists",
             "when": "Front-desk staff open the chart from that booking",
-            "then": "The chart that opens is Arjun Nair's, not the account holder's."
+            "then": "The chart that opens is Arjun Nair's, not the account holder's.",
+            "surface": null
           },
           {
             "given": "A login with two profiles, 'Asha' and 'Ravi', each with a booking",
             "when": "Asha's profile is selected",
-            "then": "Only Asha's appointments are listed, with none of Ravi's."
+            "then": "Only Asha's appointments are listed, with none of Ravi's.",
+            "surface": null
           },
           {
             "given": "A login with two profiles, Asha and Ravi, where Ravi has medical records on file",
             "when": "Asha's profile is selected and she opens the records view",
-            "then": "Ravi's records are not displayed."
+            "then": "Ravi's records are not displayed.",
+            "surface": null
           },
           {
             "given": "An account holder who has chosen to continue booking",
             "when": "She tries to submit a booking without selecting a profile",
-            "then": "The booking is blocked and an error message 'Select who the visit is for' is shown."
+            "then": "The booking is blocked and an error message 'Select who the visit is for' is shown.",
+            "surface": null
           },
           {
             "given": "An existing account with old bookings that have the patient's name only in the notes field",
             "when": "The account holder opens the app after release",
-            "then": "The account holder's own profile is the only profile and the old bookings remain visible under it, unchanged."
+            "then": "The account holder's own profile is the only profile and the old bookings remain visible under it, unchanged.",
+            "surface": null
           }
         ]
       },
@@ -514,42 +523,50 @@
           {
             "given": "A patient has a 10:00 appointment with a reminder scheduled for 08:00, and 500 other reminders are scheduled for the same hour",
             "when": "the scheduled time of 08:00 arrives",
-            "then": "the patient's reminder is handed to the SMS provider by 08:05"
+            "then": "the patient's reminder is handed to the SMS provider by 08:05",
+            "surface": null
           },
           {
             "given": "A busy morning with 1,000 reminders scheduled for the same hour",
             "when": "that hour's reminders are sent",
-            "then": "at least 99% of them are delivered within 15 minutes of their scheduled time"
+            "then": "at least 99% of them are delivered within 15 minutes of their scheduled time",
+            "surface": null
           },
           {
             "given": "A patient whose appointment is stored as 14:30 local time (UTC stored in the database) and whose profile time zone is Asia/Kolkata",
             "when": "the reminder text is generated",
-            "then": "the reminder shows 2:30 pm"
+            "then": "the reminder shows 2:30 pm",
+            "surface": null
           },
           {
             "given": "An appointment on Wednesday 14 May at 10:00 local time",
             "when": "the reminder is generated",
-            "then": "the reminder shows the weekday Wednesday and the date 14 May"
+            "then": "the reminder shows the weekday Wednesday and the date 14 May",
+            "surface": null
           },
           {
             "given": "A patient whose appointment is in Asia/Kolkata and whose phone is currently in a time zone 5 hours behind",
             "when": "the reminder is generated",
-            "then": "the reminder shows the appointment time in the clinic's time zone with its zone label"
+            "then": "the reminder shows the appointment time in the clinic's time zone with its zone label",
+            "surface": null
           },
           {
             "given": "A reminder that could not be sent before the appointment start time",
             "when": "the send time passes the appointment start",
-            "then": "no reminder is sent to the patient"
+            "then": "no reminder is sent to the patient",
+            "surface": "system"
           },
           {
             "given": "A reminder that is still unsent 30 minutes after its scheduled time",
             "when": "the 30 minute mark passes",
-            "then": "the reminder is listed as delayed on a front-desk staff report"
+            "then": "the reminder is listed as delayed on a front-desk staff report",
+            "surface": "screen"
           },
           {
             "given": "A reminder scheduled for 02:00 local time",
             "when": "the reminder is due",
-            "then": "it is held until 08:00 local time, unless the appointment starts before 10:00"
+            "then": "it is held until 08:00 local time, unless the appointment starts before 10:00",
+            "surface": "message"
           }
         ]
       },
@@ -598,42 +615,50 @@
           {
             "given": "A signed-in patient views Dr. Rao, who has no free slots in the next 30 days",
             "when": "The patient taps 'Join waitlist' and selects the date window 'next 14 days'",
-            "then": "The patient's waitlist screen shows an entry for Dr. Rao with status 'Waiting' and the 14-day window."
+            "then": "The patient's waitlist screen shows an entry for Dr. Rao with status 'Waiting' and the 14-day window.",
+            "surface": null
           },
           {
             "given": "A signed-in patient views a doctor who has at least one free slot in the next 30 days",
             "when": "The doctor's page loads",
-            "then": "No 'Join waitlist' button is shown."
+            "then": "No 'Join waitlist' button is shown.",
+            "surface": null
           },
           {
             "given": "A patient is 'Waiting' for Dr. Rao with a window of the next 14 days, and no one else is on that waitlist",
             "when": "Another patient cancels a Dr. Rao slot on day 5 of that window",
-            "then": "The waiting patient receives a push notification naming Dr. Rao and the slot time within 2 minutes."
+            "then": "The waiting patient receives a push notification naming Dr. Rao and the slot time within 2 minutes.",
+            "surface": null
           },
           {
             "given": "Patient A joined Dr. Iyer's waitlist at 09:00 and Patient B at 09:30, both with matching windows",
             "when": "A slot with Dr. Iyer opens",
-            "then": "Only Patient A is notified first."
+            "then": "Only Patient A is notified first.",
+            "surface": "system"
           },
           {
             "given": "Patient A was notified of an open slot and has not booked it",
             "when": "30 minutes pass",
-            "then": "Patient B, the next matching name on the waitlist, receives a push notification for that slot."
+            "then": "Patient B, the next matching name on the waitlist, receives a push notification for that slot.",
+            "surface": null
           },
           {
             "given": "A patient has received a notification for an open slot",
             "when": "The patient books that slot within the 30 minutes",
-            "then": "The waitlist entry's status changes to 'Fulfilled' and it no longer receives alerts."
+            "then": "The waitlist entry's status changes to 'Fulfilled' and it no longer receives alerts.",
+            "surface": "screen"
           },
           {
             "given": "A patient has a 'Waiting' entry for Dr. Rao",
             "when": "The patient taps 'Leave waitlist'",
-            "then": "The entry is removed and no further notifications for Dr. Rao are sent to that patient."
+            "then": "The entry is removed and no further notifications for Dr. Rao are sent to that patient.",
+            "surface": "system"
           },
           {
             "given": "Three patients are 'Waiting' for Dr. Iyer",
             "when": "Front-desk staff open Dr. Iyer's waitlist in the staff view",
-            "then": "The screen lists all 3 patient names in join order with the join date and time of each."
+            "then": "The screen lists all 3 patient names in join order with the join date and time of each.",
+            "surface": null
           }
         ]
       },
@@ -680,42 +705,50 @@
           {
             "given": "A patient on the payment page for a $30 copay on appointment A-100",
             "when": "the patient taps Pay twice within 2 seconds",
-            "then": "exactly one charge of $30 is created for A-100"
+            "then": "exactly one charge of $30 is created for A-100",
+            "surface": null
           },
           {
             "given": "A patient who tapped Pay once and the page has shown a spinner for 10 seconds",
             "when": "the patient looks at the Pay button",
-            "then": "the Pay button is disabled"
+            "then": "the Pay button is disabled",
+            "surface": null
           },
           {
             "given": "A patient whose first payment attempt for appointment A-100 is still pending",
             "when": "the patient submits a second payment for A-100 from a new page load",
-            "then": "the system rejects the second payment and creates no new charge"
+            "then": "the system rejects the second payment and creates no new charge",
+            "surface": null
           },
           {
             "given": "A payment request that timed out after 30 seconds with no response from the payment provider",
             "when": "the patient reopens the payment page for the same appointment",
-            "then": "the page shows the status of the earlier attempt (pending, paid or failed) before offering Pay"
+            "then": "the page shows the status of the earlier attempt (pending, paid or failed) before offering Pay",
+            "surface": null
           },
           {
             "given": "Two successful charges exist for the same copay on appointment A-100",
             "when": "the duplicate is detected",
-            "then": "a refund of the second charge is started within 1 business day without the patient asking"
+            "then": "a refund of the second charge is started within 1 business day without the patient asking",
+            "surface": null
           },
           {
             "given": "A duplicate charge refund has been started for a patient",
             "when": "the refund is created",
-            "then": "the patient receives a message within 15 minutes stating the refunded amount and the appointment it relates to"
+            "then": "the patient receives a message within 15 minutes stating the refunded amount and the appointment it relates to",
+            "surface": null
           },
           {
             "given": "A patient whose bank returns them to the merchant page after authorising a $30 payment",
             "when": "the patient lands on the page and the payment is already recorded",
-            "then": "the page shows the payment as paid and offers no Pay button"
+            "then": "the page shows the payment as paid and offers no Pay button",
+            "surface": null
           },
           {
             "given": "A patient whose first attempt failed with a declined card",
             "when": "the patient taps Pay again with a different card",
-            "then": "one new charge of $30 is created"
+            "then": "one new charge of $30 is created",
+            "surface": null
           }
         ]
       },
@@ -742,37 +775,44 @@
           {
             "given": "A patient with no saved insurance and a front-desk user on the patient record",
             "when": "the user enters policy number \"ABC123456\" and group \"G-7788\" and taps Save",
-            "then": "the patient record shows policy number \"ABC123456\" and group \"G-7788\" as saved insurance details"
+            "then": "the patient record shows policy number \"ABC123456\" and group \"G-7788\" as saved insurance details",
+            "surface": null
           },
           {
             "given": "A patient whose insurance was saved at a visit on 3 May",
             "when": "front desk opens the billing screen for a new visit on 10 June",
-            "then": "the policy number field is pre-filled with the saved policy number"
+            "then": "the policy number field is pre-filled with the saved policy number",
+            "surface": null
           },
           {
             "given": "A patient whose insurance was saved at a visit on 3 May",
             "when": "front desk opens the billing screen for a new visit on 10 June",
-            "then": "the group field is pre-filled with the saved group"
+            "then": "the group field is pre-filled with the saved group",
+            "surface": null
           },
           {
             "given": "A patient with saved policy number \"ABC123456\"",
             "when": "front desk changes it to \"XYZ987654\" and saves",
-            "then": "the next billing screen opened for that patient pre-fills \"XYZ987654\""
+            "then": "the next billing screen opened for that patient pre-fills \"XYZ987654\"",
+            "surface": null
           },
           {
             "given": "A patient with no saved insurance",
             "when": "front desk opens the billing screen",
-            "then": "the policy number and group fields are empty and accept typed input"
+            "then": "the policy number and group fields are empty and accept typed input",
+            "surface": null
           },
           {
             "given": "A front-desk user on the insurance form with the policy number field blank",
             "when": "the user taps Save",
-            "then": "an error message names the policy number field and no record is saved"
+            "then": "an error message names the policy number field and no record is saved",
+            "surface": null
           },
           {
             "given": "A patient with saved insurance and a billing screen pre-filled with it",
             "when": "front desk overwrites the pre-filled group for this visit and completes billing",
-            "then": "the billing record for that visit stores the overwritten group"
+            "then": "the billing record for that visit stores the overwritten group",
+            "surface": null
           }
         ]
       }

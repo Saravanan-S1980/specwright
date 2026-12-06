@@ -1,28 +1,36 @@
-"""The design fix loop: failed code checks go back to the writer, then the checks run again. Session 23, ADR 0032.
+"""The design fix loop: failed code checks and design-critic flags go back to the writer, then both run again. Session 23, ADR 0032.
 
-    design ──► code checks ──► all pass? ──yes──► done
-                  │ no
-                  ▼
-        send the failed checks and the whole design to the writer (Sonnet)
-                  │  it answers with ONLY the items it changed
-                  ▼
-        apply them in code ──► code checks again ──► fewer problems? keep it : throw it away
+    design ──► code checks + design critic ──► nothing flagged? ──yes──► done
+                     │ something is
+                     ▼
+        send the failed checks and the critic's flags, with the whole design, to the writer (Sonnet)
+                     │  it answers with ONLY the items it changed
+                     ▼
+        apply them in code ──► code checks + critic again ──► fewer problems? keep it : throw it away
 
 It runs at most `settings.design_fix_rounds` times (two). This is the same shape as the PRD's fix loop
-(prd_fix.py), with one difference that matters: the writer isn't judged by a model afterwards. The code checks
-that failed are the judge, so "did it help?" has a number. A round is KEPT only if it leaves fewer problems than
-it started with. A round that makes things worse, or no better, is reverted, and that is recorded.
+(prd_fix.py). A critic flag is treated exactly like a failed check: a line of text saying what is wrong,
+sent to the writer, and counted afterwards. "Did it help?" has a number: check problems plus critic flags and
+criteria nobody reviewed. A round is KEPT only if that number goes down and the code checks don't get worse.
+A round that makes things worse, or no better, is reverted, and that is recorded.
+
+The critic is a function passed in (`review`), not an import, so this module has no idea which model judges.
+Its answer is a model's opinion, so the number can move between runs for reasons that have nothing to do with the
+fix. That is why the code checks may never get worse: a structural fault is a fact, a flag is a claim.
 
 What the loop can't do, on purpose: change a story or a criterion, change a criterion's surface, or invent a way
-to satisfy a criterion. A criterion that no screen can show stays uncovered, and the design critic and the PM
-see that. A loop that tagged it anyway would turn an honest gap into a hidden one.
+to satisfy a criterion. A flag means no flow lets a user do the Then. The writer may add the steps that do it, such
+as an edit-and-save step in a story's flow. A criterion no screen or template can honestly show stays flagged, and
+the PM sees that. A loop that tagged it anyway would turn an honest gap into a hidden one.
 """
 
 import re
 from pathlib import Path
+from typing import Callable
 
 from pydantic import BaseModel, Field
 
+from app.agents.design_critic import DesignReport, Finding
 from app.config import settings
 from app.design_system import describe, describe_channels
 from app.llm import StructuredOutputError, call_structured
@@ -32,6 +40,7 @@ from app.stages.design import (
 from app.stages.prd import CheckResult
 
 PROMPT_DIR = Path(__file__).parent.parent / "prompts"
+Review = Callable[[DesignSpec], DesignReport]  # reads a design and flags criteria it doesn't satisfy (agents/design_critic.py)
 SCREEN_ID = re.compile(r"^SC-\d+$")
 MESSAGE_ID = re.compile(r"^MSG-\d+$")
 
@@ -56,9 +65,11 @@ class DesignFixes(BaseModel):
     behind_the_scenes: list[SystemCheck] = Field(default_factory=list, description="An entry with its criterion. Replaces that entry, or adds it")
 
 
-def build_brief(spec: DesignSpec, failed: list[CheckResult]) -> str:
-    """The writer's input: the failed checks first, then everything it may need to fix them."""
+def build_brief(spec: DesignSpec, failed: list[CheckResult], flags: list[Finding] | None = None) -> str:
+    """The writer's input: the failed checks and the critic's flags first, then everything it may need to fix them."""
     checks = [{"check": c.name, "problems": c.problems} for c in failed]
+    flagged = [{"criterion": f.criterion, "surface": next((c.surface for c in spec.criteria if c.id == f.criterion), None),
+                "text": f.text, "why_flagged": f.reason} for f in flags or []]
     stories = [{"id": s.id, "story": s.text} for s in spec.stories]
     criteria = [{"id": c.id, "surface": c.surface, "given": c.given, "when": c.when, "then": c.then} for c in spec.criteria]
     design = {
@@ -67,7 +78,8 @@ def build_brief(spec: DesignSpec, failed: list[CheckResult]) -> str:
         "messages": [m.model_dump(mode="json") for m in spec.messages],
         "behind_the_scenes": [n.model_dump(mode="json") for n in spec.behind_the_scenes],
     }
-    return (f"<failed_checks>\n{_json(checks)}\n</failed_checks>\n\n<stories>\n{_json(stories)}\n</stories>\n\n"
+    return (f"<failed_checks>\n{_json(checks)}\n</failed_checks>\n\n<critic_flags>\n{_json(flagged)}\n</critic_flags>\n\n"
+            f"<stories>\n{_json(stories)}\n</stories>\n\n"
             f"<criteria>\n{_json(criteria)}\n</criteria>\n\n<design>\n{_json(design)}\n</design>\n\n"
             f"<design_system>\n{describe()}\n</design_system>\n\n<channels>\n{describe_channels()}\n</channels>")
 
@@ -115,11 +127,19 @@ def count_problems(checks: list[CheckResult]) -> int:
     return sum(len(c.problems) for c in checks)
 
 
-def run_fix_loop(
-    spec: DesignSpec, *, model: str | None = None, prompt_version: str | None = None, max_rounds: int | None = None,
-) -> DesignSpec:
-    """Fix failed code checks, at most `max_rounds` times. Returns the design (a copy) with `fix_rounds` filled in.
+def count_critic(report: DesignReport | None) -> int:
+    """Flags plus criteria nobody judged. An unreviewed criterion counts, so a review that fails can't look like a win."""
+    return len(report.flagged) + len(report.unreviewed) if report else 0
 
+
+def run_fix_loop(
+    spec: DesignSpec, *, review: Review | None = None, model: str | None = None, prompt_version: str | None = None,
+    max_rounds: int | None = None,
+) -> tuple[DesignSpec, DesignReport | None]:
+    """Fix failed checks and critic flags, at most `max_rounds` times.
+
+    Returns (the design as a copy with `fix_rounds` filled in, the critic's report on THAT design, or None if no `review`
+    was given). The report is of the kept design, never of a candidate that was thrown away.
     Never raises. A writer call that fails ends the loop and is recorded as `writer_error`.
     """
     model = model or settings.model_main
@@ -128,31 +148,43 @@ def run_fix_loop(
     current = spec.model_copy(deep=True)
     current.fix_rounds = []
     checks = run_code_checks(current)
+    report = review(current) if review else None
 
     for n in range(1, max_rounds + 1):
         failed = [c for c in checks if not c.passed]
-        if not failed:
+        flags = report.flagged if report else []
+        if not failed and not flags:
             break
-        before = count_problems(checks)
-        round_ = DesignFixRound(round=n, failed_checks=[c.name for c in failed],
-                                problems=[p for c in failed for p in c.problems], problems_before=before,
-                                problems_after=before, outcome="writer_error")
+        before = count_problems(checks) + count_critic(report)
+        round_ = DesignFixRound(
+            round=n, failed_checks=[c.name for c in failed], flagged=[f.criterion for f in flags],
+            problems=[p for c in failed for p in c.problems] + [f"{f.criterion} (critic): {f.reason}" for f in flags],
+            problems_before=before, problems_after=before, critic_before=count_critic(report), critic_after=count_critic(report),
+            outcome="writer_error")
         try:
-            fixes = call_structured(model=model, system=system, user=build_brief(current, failed), output_model=DesignFixes)
+            fixes = call_structured(model=model, system=system, user=build_brief(current, failed, flags), output_model=DesignFixes)
         except StructuredOutputError as exc:
             round_.error = str(exc)
             current.fix_rounds.append(round_)
             break
         candidate, changed, ignored = apply_fixes(current, fixes)
+        round_.changed, round_.ignored = changed, ignored
         candidate_checks = run_code_checks(candidate)
-        after = count_problems(candidate_checks)
-        round_.changed, round_.ignored, round_.problems_after = changed, ignored, after
-        if after < before:  # only a real improvement is kept
+        checks_after = count_problems(candidate_checks)
+        checks_ok = checks_after <= count_problems(checks)  # a fix may never make the structure worse
+        candidate_report, critic_after = report, round_.critic_before
+        if changed and checks_ok and review:
+            # Only worth an Opus review if the writer changed something and kept the structure sound.
+            candidate_report = review(candidate)
+            critic_after = count_critic(candidate_report)
+        after = checks_after + critic_after
+        round_.problems_after, round_.critic_after = after, critic_after
+        if changed and checks_ok and after < before:  # only a real improvement is kept
             round_.outcome = "kept"
             rounds = current.fix_rounds + [round_]
-            current, checks = candidate, candidate_checks
+            current, checks, report = candidate, candidate_checks, candidate_report
             current.fix_rounds = rounds
         else:
             round_.outcome = "reverted"
             current.fix_rounds.append(round_)
-    return current
+    return current, report

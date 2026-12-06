@@ -1,6 +1,7 @@
 """Saved designs, and the one function the API route and the MCP tool call. Session 23, ADR 0031.
 
-    accepted PRD ──► screens, messages, flows (Sonnet) ──► code checks ──► fix loop, up to 2 rounds ──► code checks ──► design critic (Opus) ──► saved as version N
+    accepted PRD ──► screens, messages, flows (Sonnet) ──► code checks + design critic (Opus)
+                          ──► fix loop: failed checks and critic flags go back to the writer, up to 2 rounds ──► saved as version N
 
 Like the PRD, every run is saved as a new version with its checks attached, even one that fails some:
 a PM reads the report and decides. Nothing edits a saved design. Writing again makes the next version.
@@ -150,7 +151,10 @@ def write_and_save(prds: PrdStore, designs: DesignStore, project_id: str) -> Des
         raise NoAcceptedPrdError(
             f"Project {project_id!r} has no accepted PRD. Write one (POST /projects/{project_id}/prd), "
             f"then accept a version (POST /projects/{project_id}/prd/{{version}}/accept).")
-    spec = run_fix_loop(write_design(accepted.prd))  # failed code checks go back to the writer, up to two rounds
+    budget = CostBudget(settings.critic_max_cost_usd)  # one cap for every review in the loop, not one per review
+    # Failed code checks AND the critic's flags go back to the writer, up to two rounds. The report we save is the
+    # critic's view of the design we save, never of a round that was thrown away.
+    spec, review = run_fix_loop(write_design(accepted.prd), review=lambda s: review_design(s, budget))
     checks = run_code_checks(spec)  # on the design as it will be saved
-    review = review_design(spec, CostBudget(settings.critic_max_cost_usd))
+    review.other_reviews_cost_usd = max(0.0, round(budget.spent_usd - review.cost_usd, 6))  # reviews of designs we didn't keep
     return designs.save(project_id, accepted.version, spec, checks, review)

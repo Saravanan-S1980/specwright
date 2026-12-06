@@ -335,8 +335,9 @@ Sonnet writes the **screens** once, with their states (`empty`, `loading`, `erro
 | `GET /projects/{id}/design` | The latest version: the spec, the rendered `markdown` (screens, messages, behind the scenes, and a Mermaid diagram per flow), the checks, the fix rounds, the uncertain surfaces and `history` (every version) |
 
 - **Eight code checks, no model.** Every story is served by a screen and has one flow. Every criterion is where its surface says: on a state or step (screen), in a template (message), or with a test note (system). Every message has a real channel, trigger, timing and text. Steps point at real screens, components come from the design system, every screen has the four standard states, and every screen can be reached from home.
-- **A fix loop.** Failed checks go back to the writer with the whole design. It answers with only the items it changed, code re-runs the checks, and a round is kept only if the problems drop. At most two rounds. It can't change a story, a criterion or a surface, so a criterion no screen can show stays visibly uncovered.
-- **The design critic** (`agents/design_critic.py`, Opus) reads each feature's screen and message criteria against its flows and templates. It has to read the screens with `get_screen` before it can say a user can do something. System criteria never go to it.
+- **A fix loop** (ADR 0032 and 0033). Failed checks and the critic's flags go back to the writer with the whole design. It answers with only the items it changed, code re-runs the checks and asks the critic again, and a round is kept only if the problems drop and the checks don't get worse. At most two rounds. It can't change a story, a criterion or a surface, so a criterion no screen can show stays visibly flagged.
+- **The design critic** (`agents/design_critic.py`, Opus) reads each feature's screen and message criteria against its flows and templates. It has to read the screens with `get_screen` before it can say a user can do something. System criteria never go to it. The report saved is the critic's view of the design saved.
+- **Surface rulings are saved on the feature.** `FeatureStore.set_surfaces` (or a `PATCH` on `acceptance_criteria`) writes a surface with who and when in the edit history, and design never classifies a criterion that has one.
 - **Saved, with the report.** Every run is a new version with its checks and fix rounds attached, even one that still fails a check.
 
 **Eval.** `design_v1` designs the PRD from the last PRD eval: five features, 20 stories, 39 criteria, none with a surface yet. A separate `*_flagged.md` lists only what is still flagged after the fix loop: remaining check problems, critic flags and uncertain surfaces.
@@ -345,13 +346,14 @@ Sonnet writes the **screens** once, with their states (`empty`, `loading`, `erro
 | --- | --- | --- | --- | --- | --- | --- |
 | `design_v1` (2 runs, v1 prompts) | 10 of 14 (71%) | 56 of 78 (72%), 11 criteria no screen could show | not separated | 28 of 78 | $1.50 | 2026-12-06 |
 | `design_v1` (2 runs, v2 prompts) | 16 of 16 (100%) before and after the fix loop | 55 of 55 (100%) | 23, each with a test note | 1 of 55 | $1.59 | 2026-12-06 |
+| `design_v1` (1 run, with saved rulings and critic flags in the fix loop) | 8 of 8 before and after | 29 of 29 (100%) | 10, each with a test note | 2 before the loop, 0 after | $1.28 | 2026-12-06 |
 
 - **The 11 criteria with no screen are now system criteria with a test note.** The v1 flags were right and the stage was wrong. FT-8.AC6 (the patient gets a message within 15 minutes) now has a message template.
-- **The fix loop never ran.** Both runs passed all eight checks on the first write, so it is tested only with scripted writers.
-- **Surfaces differ by run.** The same criterion came back as `message` in one run and `system` in the other. Ten classifications were uncertain, and they are the ones to rule on.
+- **The fix loop ran once the critic's flags joined it.** The first two runs passed every check, so nothing was fixed. In the third run the critic flagged FT-8.AC7 and FT-13.AC4, one round fixed both (the FT-13 flow gained a branch that edits and saves the policy number), and the critic's second look found no flags. It is one run, and the same critic judged the fix.
+- **Surfaces differ by run.** The same criterion came back as `message` in one run and `system` in the other. The owner ruled on six criteria and they are saved on the features (`evals/datasets/design_v1/surface_rulings.json`). The third run left two uncertain: FT-5.AC5 and FT-8.AC8.
 - **Not checked.** Whether each flag is right, and whether a design that passes every check is a good design. The 40 Mermaid diagrams of the v2 runs all parsed with Mermaid 11 in a browser (not in the test suite).
 
-Run it with `python evals/run_design_evals.py` (needs `SPECWRIGHT_API_KEY` only, about $0.80 a run). Settings: `SPECWRIGHT_DESIGN_PROMPT`, `SPECWRIGHT_DESIGN_FLOWS_PROMPT`, `SPECWRIGHT_DESIGN_SURFACE_PROMPT`, `SPECWRIGHT_DESIGN_FIX_PROMPT`, `SPECWRIGHT_DESIGN_FIX_ROUNDS`, `SPECWRIGHT_DESIGN_CRITIC_PROMPT`, and the critic settings above.
+Run it with `python evals/run_design_evals.py` (needs `SPECWRIGHT_API_KEY` only, about $0.80 a run). Settings: `SPECWRIGHT_DESIGN_PROMPT`, `SPECWRIGHT_DESIGN_FLOWS_PROMPT`, `SPECWRIGHT_DESIGN_SURFACE_PROMPT`, `SPECWRIGHT_DESIGN_FIX_PROMPT` (now `design_fix_v2`), `SPECWRIGHT_DESIGN_FIX_ROUNDS`, `SPECWRIGHT_DESIGN_CRITIC_PROMPT`, and the critic settings above.
 
 ## Use Specwright from Claude (MCP server)
 

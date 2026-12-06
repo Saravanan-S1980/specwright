@@ -117,11 +117,14 @@ class DesignReport(BaseModel):
     """Every feature's review."""
 
     reviews: list[DesignReview] = Field(default_factory=list)
+    # Opus spend on reviews that aren't this report: the first look at the design before the fix loop, and rounds that
+    # were thrown away. The loop sets it so the saved cost is what the run really cost, not just the last review.
+    other_reviews_cost_usd: float = 0.0
 
     @computed_field
     @property
     def cost_usd(self) -> float:
-        return round(sum(r.cost_usd for r in self.reviews), 6)
+        return round(sum(r.cost_usd for r in self.reviews) + self.other_reviews_cost_usd, 6)
 
     @computed_field
     @property

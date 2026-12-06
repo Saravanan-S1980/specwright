@@ -2,13 +2,15 @@
 
 Run from the repo root:
   python evals/run_design_evals.py [--dataset design_v1] [--runs 2] [--prompt design_v2] [--flows-prompt design_flows_v2]
-                                   [--surface-prompt design_surface_v1] [--fix-prompt design_fix_v1] [--fix-rounds 2]
+                                   [--surface-prompt design_surface_v1] [--fix-prompt design_fix_v2] [--fix-rounds 2]
                                    [--critic-prompt design_critic_v2] [--max-cost 4.0]
 It takes the fixed PRD in `datasets/design_v1/prd.json` (the PRD the last PRD eval wrote for the five accepted
-features: 20 stories, 39 acceptance criteria, none with a surface yet). It writes a design with the real stage, which
+features: 20 stories, 39 acceptance criteria). Six of the criteria carry a surface the owner ruled on and saved on the
+feature (`surface_rulings.json`), so the design stage uses those and classifies the other 33. It writes a design with the real stage, which
 classifies each criterion as a screen, message or system criterion first. It runs the eight code checks, sends failed
-checks back to the writer (the fix loop, up to two rounds), runs the checks again, then runs the design critic (Opus),
-which reads each feature's screen and message criteria against its flows and templates. It needs SPECWRIGHT_API_KEY and
+checks and the design critic's flags back to the writer (the fix loop, up to two rounds), and re-checks. The critic
+(Opus) reads each feature's screen and message criteria against its flows and templates, before the loop and after
+each round that changed something. It needs SPECWRIGHT_API_KEY and
 costs a few dollars a run. It needs no Voyage key and no evidence: the design stage reads the PRD only.
 
 Numbers the brief asks for:
@@ -16,7 +18,8 @@ Numbers the brief asks for:
 - Criteria covered: screen criteria named by a state or step, plus message criteria named by a template, of all
   of those. System criteria are counted apart: they have no screen to show them, they are tested behind the scenes,
   and they don't count as uncovered.
-- Design critic flags: screen and message criteria the critic says the design doesn't let a user satisfy, each with its reason.
+- Design critic flags: screen and message criteria the critic says the design doesn't let a user satisfy, each with its reason,
+  before the fix loop and after it.
 - Uncertain surfaces: criteria the classifier wasn't sure of. The owner rules on those.
 - Cost: every model call of the run (surfaces, screens, flows, fixes, critic), from the trace, and the critic's share.
 
@@ -60,10 +63,12 @@ def with_ext(stem: Path, ext: str) -> Path:
 
 # ---- scoring (pure functions, no API calls) --------------------------------------
 
-def score_run(spec: dict, code_checks: list[dict], review: dict, checks_before: list[dict] | None = None) -> dict:
+def score_run(spec: dict, code_checks: list[dict], review: dict, checks_before: list[dict] | None = None,
+              flags_before: int | None = None) -> dict:
     """One run's numbers, from the saved spec, the code checks (after the fix loop) and the critic's report, all as plain dicts.
 
-    `checks_before` is the checks as they stood before the fix loop. Without it, before and after are the same.
+    `checks_before` and `flags_before` are what the code checks and the critic found before the fix loop. Without them,
+    before and after are the same.
     """
     spec_model = DesignSpec.model_validate(spec)
     checks_before = checks_before or code_checks
@@ -89,6 +94,7 @@ def score_run(spec: dict, code_checks: list[dict], review: dict, checks_before: 
         "system_criteria": len(system), "system_noted": sum(c.id in covered for c in system),  # not counted as uncovered
         "criteria_reviewed": len(findings), "criteria_satisfiable": sum(f["satisfiable"] for f in findings),
         "criteria_flagged": sum(not f["satisfiable"] for f in findings),
+        "flags_before": sum(not f["satisfiable"] for f in findings) if flags_before is None else flags_before,
         "criteria_unreviewed": sum(len(r["unreviewed"]) for r in review["reviews"]),
         "flagged": [f["criterion"] for f in findings if not f["satisfiable"]],
         "flows_errors": len(spec_model.errors),
@@ -116,6 +122,7 @@ def summarize(runs: list[dict]) -> dict:
         "criteria_reviewed": sum(s["criteria_reviewed"] for s in scores),
         "criteria_satisfiable": sum(s["criteria_satisfiable"] for s in scores),
         "criteria_flagged": sum(s["criteria_flagged"] for s in scores),
+        "flags_before": sum(s["flags_before"] for s in scores),
         "criteria_unreviewed": sum(s["criteria_unreviewed"] for s in scores),
         "mean_screens": round(statistics.mean(s["screens"] for s in scores), 1) if scores else None,
         "mean_messages": round(statistics.mean(s["messages"] for s in scores), 1) if scores else None,
@@ -199,17 +206,18 @@ def render(result: dict) -> str:
         f"- Run at: {result['timestamp']}. Features: {', '.join(result['features'])}. Runs: {s['runs']}",
         f"- **Code checks passed: {s['code_checks_passed']} of {s['code_checks_total']} ({pct(s['code_check_pass_rate'])}) after the fix loop**, "
         f"{s['code_checks_before']} of {s['code_checks_total']} ({pct(s['code_check_pass_rate_before'])}) before. "
-        f"Problems found: {s['problems_before']} before, {s['problems_after']} after",
+        f"Check problems: {s['problems_before']} before, {s['problems_after']} after",
         f"- **Screen and message criteria covered: {s['designed_covered']} of {s['designed_criteria']} ({pct(s['designed_covered_share'])})**",
         f"- **System criteria: {s['system_criteria']}, with a test approach in Behind the scenes: {s['system_noted']}.** Not counted as uncovered",
-        f"- **Design critic: {s['criteria_satisfiable']} satisfiable, {s['criteria_flagged']} flagged**, "
+        f"- **Design critic after the fix loop: {s['criteria_satisfiable']} satisfiable, {s['criteria_flagged']} flagged** "
+        f"({s['flags_before']} flagged before it), "
         f"{s['criteria_unreviewed']} not reviewed (of {s['criteria_reviewed'] + s['criteria_unreviewed']})",
         f"- Uncertain surfaces for the owner: {s['uncertain_surfaces']}",
         f"- Mean {s['mean_screens']} screens, {s['mean_messages']} messages and {s['mean_flows']} flows per design",
         f"- **Cost: ${s['cost_usd']:.4f}** (surfaces, screens, flows, fixes and critic), of which the critic ${s['critic_cost_usd']:.4f}", ""]
     for n, r in enumerate(result["runs"], start=1):
         sc = r["score"]
-        rounds = ", ".join(f"round {x['round']} {x['outcome']} ({x['before']} to {x['after']})" for x in sc["fix_rounds"]) or "none needed"
+        rounds = ", ".join(f"round {x['round']} {x['outcome']} ({x['before']} to {x['after']} problems)" for x in sc["fix_rounds"]) or "none needed"
         lines += [f"## Run {n}", "",
                   f"- {sc['screens']} screens, {sc['messages']} messages, {sc['flows']} flows, {sc['branches']} branches, "
                   f"for {sc['stories']} stories and {sc['criteria']} criteria "
@@ -218,7 +226,8 @@ def render(result: dict) -> str:
                   + (f", still failing: {', '.join(sc['failed_checks'])}" if sc["failed_checks"] else ""),
                   f"- Fix loop: {rounds}",
                   f"- Covered {sc['designed_covered']} of {sc['designed_criteria']} screen and message criteria. Critic: "
-                  f"{sc['criteria_satisfiable']} satisfiable, {sc['criteria_flagged']} flagged, {sc['criteria_unreviewed']} not reviewed",
+                  f"{sc['criteria_satisfiable']} satisfiable, {sc['criteria_flagged']} flagged ({sc['flags_before']} before the fix loop), "
+                  f"{sc['criteria_unreviewed']} not reviewed",
                   f"- Cost ${r['usage']['cost_usd']:.4f}, critic ${r['critic_usage']['cost_usd']:.4f}", ""]
     lines += ["The flags still standing are in `*_flagged.md` next to this file, with a line for each ruling.", ""]
     return "\n".join(lines)
@@ -236,18 +245,30 @@ def run_once(prd: Prd, args) -> dict:
     written = write_design(prd, prompt_version=args.prompt, flows_prompt_version=args.flows_prompt,
                            surface_prompt_version=args.surface_prompt, workers=args.workers)
     before = [c.model_dump(mode="json") for c in run_code_checks(written)]
-    spec = run_fix_loop(written, prompt_version=args.fix_prompt, max_rounds=args.fix_rounds)  # the same step the pipeline runs
+
+    # The loop asks the critic before it starts and again after each round that changed something. One cost cap covers
+    # them all, and each call's trace lines are collected so the critic's share of the cost can be reported.
+    budget = CostBudget(args.max_cost)
+    critic_calls: list[dict] = []
+    first_flags: list[int] = []  # the critic's flags on the design as first written
+
+    def review(spec):
+        start = llm.TRACE_PATH.stat().st_size if llm.TRACE_PATH.exists() else 0
+        report = design_critic.review_design(spec, budget, workers=args.workers, prompt_version=args.critic_prompt)
+        critic_calls.extend(read_trace_since(start))
+        if not first_flags:  # only the very first review, of the design as written
+            first_flags.append(len(report.flagged))
+        return report
+
+    spec, report = run_fix_loop(written, review=review, prompt_version=args.fix_prompt, max_rounds=args.fix_rounds)
     code_checks = [c.model_dump(mode="json") for c in run_code_checks(spec)]
-    critic_offset = llm.TRACE_PATH.stat().st_size if llm.TRACE_PATH.exists() else 0
-    review = design_critic.review_design(spec, CostBudget(args.max_cost), workers=args.workers, prompt_version=args.critic_prompt)
-    critic_usage = usage_and_cost(read_trace_since(critic_offset))  # the critic's calls, nothing else
-    review_json = review.model_dump(mode="json", exclude={"reviews": {"__all__": {"steps"}}})
+    review_json = report.model_dump(mode="json", exclude={"reviews": {"__all__": {"steps"}}})
     spec_json = spec.model_dump(mode="json")
     return {
         "spec": spec_json, "code_checks_before": before, "code_checks": code_checks, "review": review_json,
         "usage": usage_and_cost(read_trace_since(offset)),  # every model call of this run, from the trace
-        "critic_usage": critic_usage,
-        "score": score_run(spec_json, code_checks, review_json, before),
+        "critic_usage": usage_and_cost(critic_calls),  # the critic's calls, nothing else (including rounds that were reverted)
+        "score": score_run(spec_json, code_checks, review_json, before, flags_before=first_flags[0]),
     }
 
 
@@ -261,7 +282,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--fix-prompt", default=settings.design_fix_prompt, choices=design_fix.available_prompts())
     p.add_argument("--fix-rounds", type=int, default=settings.design_fix_rounds)
     p.add_argument("--critic-prompt", default=settings.design_critic_prompt, choices=design_critic.available_prompts())
-    p.add_argument("--max-cost", type=float, default=settings.critic_max_cost_usd, help="cap for the design critic, per run, in dollars")
+    p.add_argument("--max-cost", type=float, default=settings.critic_max_cost_usd, help="cap for every design critic review in a run, in dollars")
     p.add_argument("--workers", type=int, default=settings.critic_workers)
     return p
 
@@ -283,7 +304,7 @@ def main() -> None:
         sc = run["score"]
         print(f"  run {n}: {sc['screens']} screens, {sc['messages']} messages, {sc['flows']} flows, "
               f"checks {sc['code_checks_before']}/{sc['code_checks_total']} before fixes, {sc['code_checks_passed']}/{sc['code_checks_total']} after, "
-              f"covered {sc['designed_covered']}/{sc['designed_criteria']}, critic flagged {sc['criteria_flagged']}, ${run['usage']['cost_usd']:.2f}")
+              f"covered {sc['designed_covered']}/{sc['designed_criteria']}, critic flagged {sc['flags_before']} before, {sc['criteria_flagged']} after, ${run['usage']['cost_usd']:.2f}")
     result = {
         "dataset": args.dataset, "prompt": args.prompt, "flows_prompt": args.flows_prompt, "surface_prompt": args.surface_prompt,
         "fix_prompt": args.fix_prompt, "fix_rounds": args.fix_rounds, "critic_prompt": args.critic_prompt,
