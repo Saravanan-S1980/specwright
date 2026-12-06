@@ -25,17 +25,20 @@ from itertools import groupby
 from typing import Literal
 
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.db import (
-    Database, FeatureHistoryRow, FeatureRow, PrdAcceptanceRow, PrdRow, ProblemRow, as_utc, database as default_database,
+    Database, FeatureHistoryRow, FeatureRow, PrdAcceptanceRow, PrdRow, ProblemListRow, ProblemRow, ProblemSelectionRow, as_utc,
+    database as default_database,
 )
 
 MAX_PAST_DECISIONS = 25  # the newest this many are shown to the model, so the prompt stays short
 MAX_LINE_CHARS = 400
 CONTENT_FIELDS = ("title", "user_stories", "acceptance_criteria", "effort")  # what counts as a manual edit
 
-Kind = Literal["feature_rejected", "feature_edited", "prd_accepted"]
+Kind = Literal["feature_rejected", "feature_edited", "prd_accepted", "problems_selected"]
+# Kinds that are shown in the log but never to a model: a selection says what a person looked at, not what to keep to.
+LOG_ONLY = {"problems_selected"}
 
 
 class Decision(BaseModel):
@@ -45,6 +48,8 @@ class Decision(BaseModel):
     by: str
     feature_id: str | None = None
     prd_version: int | None = None
+    problem_ids: list[str] | None = None  # for problems_selected
+    list_version: int | None = None  # for problems_selected: the problem list those IDs belong to
     text: str = Field(description="One line saying what was decided, built by code from the PM's own words")
     in_force: bool = True  # False for a rejection that was undone, or one a later rejection replaced
 
@@ -134,6 +139,7 @@ class DecisionLog:
             raw.append(Decision(id="", kind="prd_accepted", at=as_utc(acc.accepted_at), by=acc.accepted_by,
                                 prd_version=acc.version, text=f"PRD version {acc.version} was accepted{used}."))
 
+        raw += self._selection_events(s, project_id)
         raw.sort(key=lambda d: d.at)
         events = [d.model_copy(update={"id": f"D-{n}"}) for n, d in enumerate(raw, start=1)]
 
@@ -146,7 +152,39 @@ class DecisionLog:
             if d.kind == "feature_rejected":
                 row = features.get(d.feature_id)
                 d.in_force = bool(row and row.status == "rejected" and latest_rejection[d.feature_id] == d.id)
+
+        # Only the newest selection holds, and only while its problem list is the current one.
+        newest = max((d for d in events if d.kind == "problems_selected"), key=lambda d: d.at, default=None)
+        current_list = s.scalar(select(func.max(ProblemListRow.list_version)).where(ProblemListRow.project_id == project_id)) or 0
+        for d in events:
+            if d.kind == "problems_selected":
+                d.in_force = d is newest and d.list_version == current_list
         return events
+
+    @staticmethod
+    def _selection_events(s, project_id: str) -> list[Decision]:
+        """One decision per run of ticks. Ticking five boxes saves five times, and only the last one says what was chosen."""
+        rows = list(s.scalars(select(ProblemSelectionRow).where(ProblemSelectionRow.project_id == project_id)
+                              .order_by(ProblemSelectionRow.seq)))
+        others = sorted(as_utc(r.changed_at) for r in s.scalars(select(FeatureHistoryRow).where(
+            FeatureHistoryRow.project_id == project_id, FeatureHistoryRow.changed_by != "system"))) + sorted(
+            as_utc(a.accepted_at) for a in s.scalars(select(PrdAcceptanceRow).where(PrdAcceptanceRow.project_id == project_id)))
+        out: list[Decision] = []
+        for n, r in enumerate(rows):
+            at = as_utc(r.changed_at)
+            nxt = rows[n + 1] if n + 1 < len(rows) else None
+            # Skip a row if the next selection comes before any other decision: that later row replaces it.
+            if nxt is not None and not any(at < o <= as_utc(nxt.changed_at) for o in others):
+                continue
+            titles = {p.id: p.data.get("title", p.id) for p in s.scalars(select(ProblemRow).where(
+                ProblemRow.project_id == project_id, ProblemRow.list_version == r.list_version))}
+            shown = "; ".join(f"{pid} {_quoted(titles.get(pid, pid))}" for pid in r.problem_ids[:5])
+            more = f" and {len(r.problem_ids) - 5} more" if len(r.problem_ids) > 5 else ""
+            text = (f"{len(r.problem_ids)} {'problem' if len(r.problem_ids) == 1 else 'problems'} selected for features: {shown}{more}."
+                    if r.problem_ids else "The problem selection was cleared.")
+            out.append(Decision(id="", kind="problems_selected", at=at, by=r.changed_by, problem_ids=list(r.problem_ids),
+                                list_version=r.list_version, text=_one_line(text, 700)))
+        return out
 
     @staticmethod
     def _edit_text(feature_id: str, edited: list[str], fields: dict, row: FeatureRow | None) -> str:
@@ -169,7 +207,7 @@ class DecisionLog:
         None when there is nothing to tell the model, so a stage can leave the block out entirely.
         """
         with self.db.begin() as s:
-            events = [d for d in self._events(s, project_id) if d.in_force]
+            events = [d for d in self._events(s, project_id) if d.in_force and d.kind not in LOG_ONLY]
             shown = events[-limit:]
             for d in shown:
                 if d.kind == "feature_rejected":

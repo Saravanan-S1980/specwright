@@ -23,7 +23,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 
 from app.decisions import DecisionLog
-from app.db import Database, FeatureHistoryRow, FeatureRow, as_utc, database as default_database, utcnow
+from app.db import Database, FeatureHistoryRow, FeatureRow, as_utc, database as default_database, touch_project, utcnow
 from app.schemas import AcceptanceCriterion, FeatureStatus, Surface, UserStory
 from app.stages.define import Feature, FeatureResult, define_for_project
 from app.store import ProblemStore
@@ -209,6 +209,7 @@ class FeatureStore:
                     row.data, row.status, row.reject_reason = fresh.model_dump(mode="json"), "draft", None
                     row.stale, row.stale_reason, row.updated_at = False, None, utcnow()
                 saved.append(fresh)
+            touch_project(s, project_id)
         return saved
 
     # ---- editing ----
@@ -292,6 +293,7 @@ class FeatureStore:
             for name, before, after in changes:
                 s.add(FeatureHistoryRow(project_id=project_id, feature_id=feature_id, changed_at=now,
                                         changed_by=patch.changed_by, field=name, old_value=before, new_value=after))
+            touch_project(s, project_id)
             return new
 
     def set_surfaces(self, project_id: str, rulings: dict[str, str], changed_by: str,

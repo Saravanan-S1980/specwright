@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Iterator
 
 from sqlalchemy import (
-    JSON, Boolean, DateTime, ForeignKeyConstraint, Integer, LargeBinary, String, Text, create_engine, event,
+    JSON, Boolean, DateTime, Float, ForeignKeyConstraint, Integer, LargeBinary, String, Text, create_engine, event,
 )
 from sqlalchemy.engine import Engine, make_url
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
@@ -49,6 +49,32 @@ class ProjectRow(Base):
     last_file_index: Mapped[int] = mapped_column(Integer, default=0)
 
 
+class ProjectInfoRow(Base):
+    """A project's display name and when it last changed. A separate table, not new columns on `projects`,
+    so an existing database gets it from create_all without a migration (ADR 0026 has none), like
+    `prd_acceptances`. A project with no row here is shown under its ID."""
+
+    __tablename__ = "project_info"
+
+    project_id: Mapped[str] = mapped_column(String, primary_key=True)
+    name: Mapped[str] = mapped_column(String)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+def touch_project(session: Session, project_id: str) -> None:
+    """Say "this project just changed". Stores call it inside the transaction that made the change.
+
+    It makes the row if the project has none (a project made by uploading, not by POST /projects),
+    named after its ID.
+    """
+    info = session.get(ProjectInfoRow, project_id)
+    if info is None:
+        session.add(ProjectInfoRow(project_id=project_id, name=project_id, created_at=utcnow(), updated_at=utcnow()))
+    else:
+        info.updated_at = utcnow()
+
+
 class FileRow(Base):
     __tablename__ = "files"
 
@@ -63,6 +89,23 @@ class FileRow(Base):
     # "active", or "deleted". A deleted file keeps its row, so its number stays used.
     # (The search index's own "indexing / ready / failed" state is live, not saved: ADR 0026.)
     status: Mapped[str] = mapped_column(String, default="active")
+
+
+class DuplicatePairRow(Base):
+    """One near-duplicate found at upload: a new item and the existing item it matches best.
+
+    No foreign key to `files`: re-typing a file changes its evidence IDs, so its pairs are deleted
+    with the old IDs and aren't recomputed (the check needs the search index, which runs at upload).
+    """
+
+    __tablename__ = "duplicate_pairs"
+
+    seq: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    project_id: Mapped[str] = mapped_column(String, index=True)
+    file_index: Mapped[int] = mapped_column(Integer)
+    new_id: Mapped[str] = mapped_column(String)  # the item in the uploaded file
+    existing_id: Mapped[str] = mapped_column(String)  # the item already stored that it matches
+    similarity: Mapped[float] = mapped_column(Float)
 
 
 class EvidenceRow(Base):
@@ -114,6 +157,21 @@ class CritiqueRow(Base):
     list_version: Mapped[int] = mapped_column(Integer, primary_key=True)
     problem_id: Mapped[str] = mapped_column(String, primary_key=True)
     data: Mapped[dict] = mapped_column(JSON)  # a Critique: the verdict and the whole trajectory
+
+
+class ProblemSelectionRow(Base):
+    """Each time a person changed which problems are ticked for features. The newest row (for the newest problem
+    list) is the current selection. Older rows are the history, and the decisions log reads them (decisions.py)."""
+
+    __tablename__ = "problem_selections"
+
+    seq: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    project_id: Mapped[str] = mapped_column(String, index=True)
+    # The problem list the IDs belong to. A new synthesize run starts PR-1 again, so an old selection means nothing there.
+    list_version: Mapped[int] = mapped_column(Integer)
+    problem_ids: Mapped[list] = mapped_column(JSON)
+    changed_by: Mapped[str] = mapped_column(String)
+    changed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
 class FeatureRow(Base):

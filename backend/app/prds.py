@@ -19,7 +19,7 @@ from sqlalchemy import func, select
 from app.agents.citation_checker import CitationReport, check_prd
 from app.agents.critic import CostBudget
 from app.config import settings
-from app.db import Database, PrdAcceptanceRow, PrdRow, as_utc, database as default_database, utcnow
+from app.db import Database, PrdAcceptanceRow, PrdRow, as_utc, database as default_database, touch_project, utcnow
 from app.decisions import DecisionLog
 from app.features import FeatureStore, list_version_of
 from app.schemas import Evidence
@@ -144,6 +144,7 @@ class PrdStore:
                          code_checks=[c.model_dump(mode="json") for c in code_checks],
                          citations=citations.model_dump(mode="json"), feature_ids=feature_ids)
             s.add(row)
+            touch_project(s, project_id)
             s.flush()  # fills created_at
             return self._record(s, row)
 
@@ -185,6 +186,7 @@ class PrdStore:
                     f"PRD version {version} can't be accepted yet. " + " ".join(f"({n}) {b}" for n, b in enumerate(record.blockers, start=1))
                     + " Write the PRD again for a new version, or edit the features and write again.")
             s.add(PrdAcceptanceRow(project_id=project_id, version=version, accepted_at=utcnow(), accepted_by=accepted_by))
+            touch_project(s, project_id)
             s.flush()
             return self._record(s, row)
 
