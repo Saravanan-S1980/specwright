@@ -32,6 +32,7 @@ from app.ingest.preview import text_head
 from app.ingest.router import SUPPORTED_EXTENSIONS, _ext
 from app.ingest.spreadsheet import OLD_XLS_MESSAGE
 from app.llm import StructuredOutputError
+from app.decisions import Decision, DecisionLog
 from app.prds import PrdNotAcceptableError, PrdNotFoundError, PrdRecord, PrdStore, write_and_save
 from app.retrieval.projects import ProjectSearch, SearchUnavailableError, UnknownProjectError
 from pydantic import BaseModel, Field
@@ -70,6 +71,8 @@ FEATURES = FeatureStore()
 
 # Written PRDs, one row per version (Session 21).
 PRDS = PrdStore()
+# The project's memory (Session 22): read from the feature history and the PRD acceptances.
+DECISIONS = DecisionLog()
 
 # One search index per project, built from EVIDENCE. Nothing calls Voyage until
 # the first upload, so the app starts without a key.
@@ -379,6 +382,15 @@ def get_project_prd(project_id: str) -> dict:
         return _prd_json(PRDS.latest(project_id))
     except PrdNotFoundError as exc:
         raise HTTPException(404, f"No PRD for project {project_id!r} yet. POST /projects/{project_id}/prd first.") from exc
+
+
+@app.get("/projects/{project_id}/decisions")
+def list_project_decisions(project_id: str) -> list[Decision]:
+    """The project's decisions log, oldest first: every feature rejection with its reason, every hand edit, every accepted PRD.
+
+    `in_force` is false for a rejection that was undone or replaced. Define and the PRD writer are shown the ones in force.
+    """
+    return DECISIONS.events(project_id)
 
 
 class AcceptPrdRequest(BaseModel):

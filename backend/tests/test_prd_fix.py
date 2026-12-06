@@ -338,10 +338,16 @@ def test_the_brief_has_the_reason_the_cited_ids_and_the_evidence_escaped(checker
 
 
 def test_the_fix_prompt_is_a_shipped_file_only():
-    assert prd_fix.available_prompts() == ["prd_fix_v1"]
+    assert prd_fix.available_prompts() == ["prd_fix_v1", "prd_fix_v2"]
     with pytest.raises(ValueError):
         prd_fix.load_prompt("../../etc/passwd")
     assert "Every clause of a fact" in prd_fix.load_prompt()
+
+
+def test_the_default_fixer_must_read_as_naturally_as_the_original_and_v1_is_untouched():
+    assert prd_fix.settings.prd_fix_prompt == "prd_fix_v2"
+    assert "as naturally as the sentence it replaces" in prd_fix.load_prompt("prd_fix_v2")
+    assert "naturally" not in prd_fix.load_prompt("prd_fix_v1")
 
 
 def test_iter_sentences_still_finds_every_sentence_after_a_removal(checker, monkeypatch):

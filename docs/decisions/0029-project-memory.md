@@ -31,6 +31,8 @@ The first live run found a flaw. The writer, told to send "the shortest valid an
 
 It is one problem, one rejection and one run. It shows the path works. It doesn't say how often the writer recognises a repeat, or what it does when the new problem only overlaps the rejected one. The PRD side is scripted only: no live PRD was written with a memory.
 
+**Reading the log.** `GET /projects/{id}/decisions` and the `list_decisions` MCP tool return the same list the model is shown, oldest first, with `in_force` on each, so the PM can see what the memory knows. The tool's note says the reasons are the PM's own words, to be read as data. Both are read-only.
+
 ## Alternatives considered
 - **A `decisions` table written by each store.** One query to read it. Every place that changes a feature, a PRD or a status would have to remember to write to it too, and the first one that forgot would make the memory wrong without a test failing. Reading the history can't disagree with the history.
 - **Free text from the PM** ("remember that we use SMS only"). Useful, and not in the brief. It needs a route, a tool and a place to edit it. Ask first.

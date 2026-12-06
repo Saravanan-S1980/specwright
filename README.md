@@ -265,7 +265,8 @@ Stage 4 writes a PRD from the accepted features (`backend/app/stages/prd.py`, `p
 | --- | --- |
 | `POST /projects/{id}/prd` | Write a new version. `409` with a clear message if no feature is accepted, before any model call |
 | `GET /projects/{id}/prd` | The latest version: sections, the rendered `markdown`, both kinds of check and `history` (every version) |
-| `POST /projects/{id}/prd/{version}/accept` | Accept a version (Session 22). `409` naming every failed code check and every open checker flag. Also the `accept_prd` MCP tool |
+| `POST /projects/{id}/prd/{version}/accept` | Accept a version (Session 22). `409` naming every failed code check, every open checker flag and every fact the checker never read. Also the `accept_prd` MCP tool |
+| `GET /projects/{id}/decisions` | The decisions log (Session 22): rejections with reasons, hand edits, accepted PRDs, oldest first, each with `in_force`. Also the `list_decisions` MCP tool |
 
 Every run is saved as the next version with its checks attached, even when a check fails: you read the report and decide. Two layers of checks run:
 - **Seven code checks, no model.** Sections present, every cited ID exists and the writer was shown it, nothing stale, scope unchanged from the accepted features, every number in a fact is in its cited items, every assumption listed, and (Session 22) every uncited choice listed under open questions.
@@ -289,7 +290,7 @@ What the numbers show, and don't:
 Three additions to stage 4 (ADR 0028).
 - **Choices to confirm.** A `choice` sentence that cites nothing can't be checked against evidence, so code copies it into the open questions, in its own group beside the evidence gaps. Nothing blocks on it: it is a list for the PM to confirm by reading.
 - **The fix loop** (`stages/prd_fix.py`). After the citation checker runs, each flagged sentence goes back to the writer with the checker's reason and the evidence. The writer drops the unsupported clause, cites an item that does say it, or turns the sentence into a question. Code only applies a fix that is allowed: only flagged sentences, only IDs the writer was shown, and a fact stays a fact. Only the rewritten sentences are read again. It stops after two rounds or when nothing is flagged, and every round is saved with the PRD version (`citations.rounds`, and `supported_by_round` in the history).
-- **Accepting.** `POST /projects/{id}/prd/{version}/accept` records the PM's sign-off. It refuses, and says which, while a saved code check failed or a sentence is still flagged after the loop.
+- **Accepting.** `POST /projects/{id}/prd/{version}/accept` records the PM's sign-off. It refuses, and says which, while a saved code check failed, a sentence is still flagged after the loop, or a fact sentence was never read by the checker (a choice nobody read doesn't block).
 
 `prd_v1` with the loop, 2 runs, five features each, same fixed features as before:
 
@@ -319,7 +320,7 @@ Run the PRD eval with `python evals/run_prd_evals.py` (needs `SPECWRIGHT_API_KEY
 
 **How it differs from the FastAPI route.** FastAPI is built for a program you wrote, such as a future web UI. That caller knows the URL and the JSON shape in advance. MCP is built for a model. The server describes each tool in words, and Claude decides when to call it from what you say. Same pipeline underneath, different door.
 
-Eleven tools:
+Twelve tools:
 
 - `synthesize_tickets(csv_text)`: runs ingest and synthesize, returns the ranked problem list as JSON.
 - `list_datasets()`: lists the golden datasets and their planted problems.
@@ -332,7 +333,8 @@ Eleven tools:
 - `list_features()`: shows the saved features with status, stale flag, stories, criteria and RICE, so you can review them in Claude Desktop.
 - `review_feature(fid, status, reason, effort)`: accepts or rejects a feature (rejecting needs a one-line reason) and sets its Effort. The change is kept in the history as made by `mcp`.
 - `write_prd()`: writes the PRD from the accepted features, every factual sentence cited, runs the citation checker, sends flagged sentences back to the writer for up to two rounds, runs the seven code checks, and saves it as the next version. It refuses with a clear message if no feature is accepted. It takes a few minutes and costs a dollar or two.
-- `accept_prd(version)`: accepts a saved PRD version as your sign-off (the latest if you leave the version out). It refuses, and says which, if a code check failed or a checker flag is still open.
+- `accept_prd(version)`: accepts a saved PRD version as your sign-off (the latest if you leave the version out). It refuses, and says which, if a code check failed or a checker flag is still open, or a fact sentence was never read.
+- `list_decisions()`: the project's decisions log, oldest first: rejections with reasons, hand edits and accepted PRDs, each marked in force or not.
 
 Evidence you load through the MCP server is saved in the same database the API uses, so it is still there when Claude Desktop restarts. Loading the same text again is refused as a repeat.
 

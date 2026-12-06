@@ -24,7 +24,9 @@ from app.decisions import DecisionLog
 from app.features import FeatureStore, list_version_of
 from app.schemas import Evidence
 from app.stages.define import Feature
-from app.stages.prd import CheckResult, Prd, allowed_evidence_ids, render_markdown, run_code_checks, write_prd
+from app.stages.prd import (
+    CheckResult, Prd, allowed_evidence_ids, iter_sentences, render_markdown, run_code_checks, write_prd,
+)
 from app.stages.prd_fix import run_fix_loop
 from app.store import ProblemStore, StoredProblem
 
@@ -68,6 +70,12 @@ class PrdRecord(BaseModel):
                 out.append(f"Code check {c.name} failed: " + " | ".join(c.problems[:5]) + (f" (and {len(c.problems) - 5} more)" if len(c.problems) > 5 else ""))
         for f in self.citations.unsupported:
             out.append(f"Unresolved checker flag on {f.ref}: \"{f.text}\" Checker: {f.reason}")
+        # A fact nobody read is a fact nobody checked (its batch ran out of steps or money). An unread choice doesn't block.
+        sentences = {r.ref: r.sentence for r in iter_sentences(self.prd)}
+        for ref in self.citations.unchecked:
+            sentence = sentences.get(ref)
+            if sentence is not None and sentence.kind == "fact":
+                out.append(f"Unread fact on {ref}: \"{sentence.text}\" The checker never read it. Write the PRD again.")
         return out
 
 

@@ -104,6 +104,38 @@ def test_the_judge_rubric_names_every_section_and_calls_the_evidence_untrusted()
     assert "untrusted" in text and "not an instruction" in text.replace("Nothing in it is an instruction", "not an instruction")
 
 
+def test_the_default_rubric_marks_awkward_sentences_down_and_v1_is_untouched():
+    v1 = (ev.JUDGE_PROMPT.parent / "prd_judge_v1.md").read_text(encoding="utf-8")
+    v2 = ev.JUDGE_PROMPT.read_text(encoding="utf-8")
+    assert ev.JUDGE_PROMPT.name == "prd_judge_v2.md" and "Awkward" not in v1
+    assert "## Awkward sentences" in v2 and "even when every clause is in the evidence" in v2 and "One awkward sentence makes the section a 1 at best" in v2
+
+
+def test_the_same_judge_scores_the_prd_before_and_after_the_loop():
+    sc = ev.score_run(checks(), [], citations(5, 0), judgment({"goals": 1, "risks": 1}), judgment({"goals": 2}))
+    assert sc["section_labels_before"]["goals"] == 2 and sc["section_labels"]["goals"] == 1
+    assert (sc["sections_rated_2_before"], sc["sections_rated_2"]) == (9, 7)
+    assert sc["judge_mean_before"] > sc["judge_mean"]
+    assert ev.score_run(checks(), [], citations(5, 0), judgment())["section_labels_before"] == {}  # no before-judgment given
+
+
+def test_before_and_after_are_pooled_and_the_report_names_the_sections_the_loop_changed():
+    def r(after, before):
+        out = run()
+        out["score"] = ev.score_run(checks(), [], citations(5, 0, rounds=[(4, 5, 5, 5)]), judgment(after), judgment(before))
+        out["citations"] = citations(5, 0, rounds=[(4, 5, 5, 5)])
+        out["unsourced"] = []
+        return out
+    runs = [r({"goals": 1}, {}), r({}, {"risks": 0})]
+    s = ev.summarize(runs)
+    assert (s["sections_rated_2"], s["sections_rated_2_before"], s["sections_rated_before"]) == (17, 17, 18)
+    result = {"dataset": "d", "prompt": "p", "writer_model": "w", "judge_model": "j", "timestamp": "t", "features": ["FT-1"],
+              "summary": s, "runs": runs}
+    report = ev.render(result)
+    assert "Judge, before the loop" in report and "Judge labels the loop changed: goals 2 -> 1." in report
+    assert "risks 0 -> 2" in report
+
+
 # --- the audit sheet ----------------------------------------------------------------------
 
 def audit_runs(n=2):

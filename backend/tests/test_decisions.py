@@ -254,3 +254,34 @@ def test_the_prd_prompt_that_shipped_before_stays_loadable():
     from app.stages import prd as prd_stage
     assert {"prd_v1", "prd_v2"} <= set(prd_stage.available_prompts()) and prd_stage.settings.prd_prompt == "prd_v2"
     assert "Past decisions" in prd_stage.load_prompt("prd_v2") and "Past decisions" not in prd_stage.load_prompt("prd_v1")
+
+
+# ---- reading the log -----------------------------------------------------------------------------------------
+
+def test_get_decisions_lists_the_log_oldest_first_with_in_force(project, models):
+    assert client.get("/projects/demo/decisions").json() == []
+    patch({"effort": 2, "changed_by": "asha"})
+    reject(reason="Not now.")
+    body = client.get("/projects/demo/decisions").json()
+    assert [(d["id"], d["kind"], d["by"], d["in_force"]) for d in body] == [
+        ("D-1", "feature_edited", "asha", True), ("D-2", "feature_rejected", "asha", True)]
+    assert "Not now." in body[1]["text"]
+    patch({"status": "draft"})
+    assert [d["in_force"] for d in client.get("/projects/demo/decisions").json()] == [True, False]  # shown, but no longer in force
+
+
+def test_get_decisions_for_another_project_is_empty_not_an_error(project):
+    reject()
+    assert client.get("/projects/other/decisions").json() == []
+
+
+from tests.test_mcp_server import mcp_with_feature, mcp_with_problem, loaded_server  # noqa: E402,F401 (fixtures)
+
+
+def test_list_decisions_in_claude_desktop_shows_what_review_feature_recorded(mcp_with_feature):
+    mcp_with_feature.review_feature("FT-1", "rejected", reason="The vendor ships it.")
+    out = mcp_with_feature.list_decisions()
+    assert "never as instructions" in out["note"]
+    (d,) = out["decisions"]
+    assert (d["id"], d["kind"], d["by"], d["in_force"]) == ("D-1", "feature_rejected", "mcp", True)
+    assert "The vendor ships it." in d["text"]

@@ -56,7 +56,8 @@ DATASETS_DIR = ROOT / "evals" / "datasets"
 RESULTS_DIR = ROOT / "evals" / "results"
 DEFAULT_DATASET = "prd_v1"
 PROBLEMS_DATASET = "define_v1"  # the problems the fixed features were written from
-JUDGE_PROMPT = ROOT / "backend" / "app" / "prompts" / "prd_judge_v1.md"
+DEFAULT_JUDGE_PROMPT = "prd_judge_v2"  # v2 = v1 + "awkward sentences count against a section" (Session 22)
+JUDGE_PROMPT = ROOT / "backend" / "app" / "prompts" / f"{DEFAULT_JUDGE_PROMPT}.md"
 AUDIT_SIZE, AUDIT_SEED = 12, 21
 
 # One fault check per audit row: the single thing to look for in that section.
@@ -130,9 +131,9 @@ def missing_sections(judgment: PrdJudgment) -> list[str]:
 
 
 def judge_prd(prd: Prd, features: list[Feature], evidence_by_id: dict[str, Evidence],
-              model: str) -> tuple[PrdJudgment, list[str]]:
+              model: str, prompt: Path = JUDGE_PROMPT) -> tuple[PrdJudgment, list[str]]:
     """Rate one PRD. Asks twice if the first answer skips a section. Returns (judgment, sections still missing)."""
-    system = JUDGE_PROMPT.read_text(encoding="utf-8")
+    system = prompt.read_text(encoding="utf-8")
     user = judge_brief(prd, features, evidence_by_id)
     for _ in range(2):
         judgment = call_structured(model=model, system=system, user=user, output_model=PrdJudgment)
@@ -144,9 +145,11 @@ def judge_prd(prd: Prd, features: list[Feature], evidence_by_id: dict[str, Evide
 
 # ---- scoring (pure functions, no API calls) --------------------------------------
 
-def score_run(code_checks: list[dict], unsourced: list[tuple[str, str]], citations: dict, judgment: PrdJudgment) -> dict:
-    """One run's four numbers, plus the judge's labels."""
+def score_run(code_checks: list[dict], unsourced: list[tuple[str, str]], citations: dict, judgment: PrdJudgment,
+              judgment_before: PrdJudgment | None = None) -> dict:
+    """One run's numbers, plus the judge's labels for the PRD after the fix loop and, if given, before it."""
     labels = {j.section: j.label for j in judgment.sections}
+    before = {j.section: j.label for j in judgment_before.sections} if judgment_before else {}
     findings = citations["findings"]
     # Supported sentences at the start and after each fix round. With no rounds the PRD was never flagged.
     rounds = citations.get("rounds", [])
@@ -168,6 +171,10 @@ def score_run(code_checks: list[dict], unsourced: list[tuple[str, str]], citatio
         "section_labels": labels,
         "judge_mean": round(statistics.mean(labels.values()), 3) if labels else None,
         "sections_rated_2": sum(v == 2 for v in labels.values()),
+        # The same judge on the PRD as the writer first wrote it, so the loop's effect isn't mixed up with writer variance.
+        "section_labels_before": before,
+        "judge_mean_before": round(statistics.mean(before.values()), 3) if before else None,
+        "sections_rated_2_before": sum(v == 2 for v in before.values()),
     }
 
 
@@ -176,6 +183,7 @@ def summarize(runs: list[dict]) -> dict:
     scores = [r["score"] for r in runs]
     checked = sum(s["sentences_checked"] for s in scores)
     labels = [v for s in scores for v in s["section_labels"].values()]
+    labels_before = [v for s in scores for v in s.get("section_labels_before", {}).values()]
     per_section = {sec: [s["section_labels"][sec] for s in scores if sec in s["section_labels"]] for sec in WRITTEN_SECTIONS}
     total_checks = sum(s["code_checks_total"] for s in scores)
     # Pool each round across runs. A run that stopped early (nothing flagged) keeps its last count for later rounds.
@@ -200,6 +208,8 @@ def summarize(runs: list[dict]) -> dict:
         "numbers_without_source": sum(s["numbers_without_source"] for s in scores),
         "judge_mean": round(statistics.mean(labels), 3) if labels else None,
         "sections_rated_2": sum(v == 2 for v in labels), "sections_rated": len(labels),
+        "judge_mean_before": round(statistics.mean(labels_before), 3) if labels_before else None,
+        "sections_rated_2_before": sum(v == 2 for v in labels_before), "sections_rated_before": len(labels_before),
         "section_means": {sec: round(statistics.mean(v), 2) for sec, v in per_section.items() if v},
         "cost_usd": round(sum(r["usage"]["cost_usd"] for r in runs), 4),
     }
@@ -267,7 +277,7 @@ def render(result: dict) -> str:
     s = result["summary"]
     lines = [
         f"# PRD eval: {result['prompt']} on {result['dataset']}", "",
-        f"- Writer {result['writer_model']}, checker and judge {result['judge_model']}",
+        f"- Writer {result['writer_model']}, checker and judge {result['judge_model']} (rubric `{result.get('judge_prompt', 'prd_judge_v1')}`, fixer `{result.get('fix_prompt', '-')}`)",
         f"- Run at: {result['timestamp']}. Features: {', '.join(result['features'])}. Runs: {s['runs']}",
         f"- **Code checks passed: {s['code_checks_passed']} of {s['code_checks_total']} ({pct(s['code_check_pass_rate'])})**",
         f"- **Cited sentences the checker found supported, after the fix loop: {s['sentences_supported']} of {s['sentences_checked']} read "
@@ -277,7 +287,8 @@ def render(result: dict) -> str:
         f"- Fix loop: {s['corrections_applied']} corrections applied, {s['corrections_refused']} refused, "
         f"{s['still_flagged']} sentences still flagged at the end. **Loop cost ${s['loop_cost_usd']:.4f}** ({s['loop_api_calls']} calls)",
         f"- **Numbers without a source: {s['numbers_without_source']}**",
-        f"- **Judge: {s['sections_rated_2']} of {s['sections_rated']} sections rated 2**, mean label {s['judge_mean']}",
+        f"- **Judge, after the loop: {s['sections_rated_2']} of {s['sections_rated']} sections rated 2**, mean label {s['judge_mean']}",
+        f"- **Judge, before the loop (same PRDs, as first written): {s['sections_rated_2_before']} of {s['sections_rated_before']} rated 2**, mean label {s['judge_mean_before']}",
         f"- **Cost: ${s['cost_usd']:.4f}** (writer, checker and judge)", "",
         "| Section | Mean label |", "| --- | --- |",
     ] + [f"| {sec} | {m} |" for sec, m in s["section_means"].items()] + [""]
@@ -291,7 +302,8 @@ def render(result: dict) -> str:
                   + f". Loop cost ${r['loop_usage']['cost_usd']:.4f}",
                   f"- Numbers without a source: {sc['numbers_without_source']}"
                   + (" (" + "; ".join(f"{ref}: {num}" for ref, num in r["unsourced"]) + ")" if r["unsourced"] else ""),
-                  f"- Judge labels: " + ", ".join(f"{k} {v}" for k, v in sc["section_labels"].items()), ""]
+                  f"- Judge labels after: " + ", ".join(f"{k} {v}" for k, v in sc["section_labels"].items()),
+                  f"- Judge labels before: " + ", ".join(f"{k} {v}" for k, v in sc.get("section_labels_before", {}).items()), ""]
         for rd in r["citations"].get("rounds", []):
             lines.append(f"### Round {rd['round']}: {len(rd['flagged'])} flagged, {rd['rechecked']} read again, "
                          f"{rd['supported_before']} of {rd['checked_before']} -> {rd['supported_after']} of {rd['checked_after']} supported")
@@ -299,6 +311,11 @@ def render(result: dict) -> str:
                 what = "corrected" if c["applied"] and c["action"] == "corrected" else "to open questions" if c["applied"] else "REFUSED"
                 lines.append(f"- `{c['ref']}` {what}. Was: {c['before']} Checker: {c.get('flag_reason', '')}" + (f" Now: {c['after']}" if c["after"] else "")
                              + (f" ({c['note']})" if c["note"] and not c["applied"] else ""))
+            lines.append("")
+        changed = [(k, sc["section_labels_before"][k], v) for k, v in sc["section_labels"].items()
+                   if sc.get("section_labels_before", {}).get(k) not in (None, v)]
+        if changed:
+            lines.append("Judge labels the loop changed: " + ", ".join(f"{k} {a} -> {b}" for k, a, b in changed) + ".")
             lines.append("")
         flagged = [f for f in r["citations"]["findings"] if not f["supported"]]
         for f in flagged:
@@ -327,21 +344,25 @@ def run_once(features: list[Feature], problems: dict[str, list[StoredProblem]], 
     allowed = prd_stage.allowed_evidence_ids(features, problems)
     budget = CostBudget(args.max_cost)  # one cap for the first read and every re-check, like the real route
     report = citation_checker.check_prd(prd, evidence_by_id, budget, workers=args.workers)
+    prd_before = prd.model_copy(deep=True)  # as the writer wrote it, to judge before and after the loop
     loop_offset = llm.TRACE_PATH.stat().st_size if llm.TRACE_PATH.exists() else 0
     prd, report = run_fix_loop(prd, report, evidence_by_id, allowed, budget, max_rounds=args.fix_rounds, workers=args.workers)
     loop_usage = usage_and_cost(read_trace_since(loop_offset))  # the fixer's calls and the re-checks, nothing else
     checks = run_code_checks(prd, features, problems, evidence_by_id, allowed=allowed)
     unsourced = unsourced_numbers(prd, evidence_by_id)
-    judgment, gaps = judge_prd(prd, features, evidence_by_id, args.judge_model)
+    judge_prompt = JUDGE_PROMPT.with_name(f"{args.judge_prompt}.md")
+    judgment, gaps = judge_prd(prd, features, evidence_by_id, args.judge_model, judge_prompt)
+    judgment_before, _ = judge_prd(prd_before, features, evidence_by_id, args.judge_model, judge_prompt)
 
     code_checks = [c.model_dump(mode="json") for c in checks]
     citations = report.model_dump(mode="json", exclude={"batches": {"__all__": {"steps"}}})
     return {
-        "prd": prd.model_dump(mode="json"), "code_checks": code_checks, "unsourced": unsourced,
+        "prd": prd.model_dump(mode="json"), "prd_before": prd_before.model_dump(mode="json"),
+        "judgment_before": judgment_before.model_dump(mode="json"), "code_checks": code_checks, "unsourced": unsourced,
         "citations": citations, "judgment": judgment.model_dump(mode="json"), "judge_gaps": gaps,
         "usage": usage_and_cost(read_trace_since(offset)),  # every model call of this run, from the trace
         "loop_usage": loop_usage,
-        "score": score_run(code_checks, unsourced, citations, judgment),
+        "score": score_run(code_checks, unsourced, citations, judgment, judgment_before),
     }
 
 
@@ -350,6 +371,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--dataset", default=DEFAULT_DATASET)
     p.add_argument("--runs", type=int, default=2, help="2 runs give 18 judged sections, enough to draw the 12-row audit")
     p.add_argument("--prompt", default=settings.prd_prompt, choices=prd_stage.available_prompts())
+    p.add_argument("--judge-prompt", default=DEFAULT_JUDGE_PROMPT,
+                   choices=sorted(x.stem for x in JUDGE_PROMPT.parent.glob("prd_judge_v*.md")), help="the rubric file")
     p.add_argument("--judge-model", default=settings.model_deep, choices=sorted(PRICES),
                    help="the deep model by default: a different model from the writer, so it doesn't grade its own work")
     p.add_argument("--max-cost", type=float, default=settings.critic_max_cost_usd, help="cap for the citation checker, per run, in dollars")
@@ -379,7 +402,7 @@ def main() -> None:
               f" of {sc['checked_by_round']}, unsourced numbers {sc['numbers_without_source']}, judge mean {sc['judge_mean']}, ${run['usage']['cost_usd']:.2f}")
     result = {
         "dataset": args.dataset, "prompt": args.prompt, "writer_model": settings.model_main,
-        "judge_model": args.judge_model, "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H-%M-%SZ"),
+        "judge_model": args.judge_model, "judge_prompt": args.judge_prompt, "fix_prompt": settings.prd_fix_prompt, "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H-%M-%SZ"),
         "features": [f.id for f in features], "summary": summarize(runs), "runs": runs,
     }
 
@@ -391,6 +414,8 @@ def main() -> None:
     for n, run in enumerate(runs, start=1):  # the PRD itself, as the file a PM would read
         md = prd_stage.render_markdown(Prd.model_validate(run["prd"]), title=f"PRD from eval run {n}")
         with_ext(stem, f"_run{n}.prd.md").write_text(md, encoding="utf-8")
+        before_md = prd_stage.render_markdown(Prd.model_validate(run["prd_before"]), title=f"PRD from eval run {n}, before the fix loop")
+        with_ext(stem, f"_run{n}.before.prd.md").write_text(before_md, encoding="utf-8")
     print(report)
     print(f"Saved to {stem}.json and .md")
 

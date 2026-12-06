@@ -7,7 +7,7 @@ Both models are scripted, like tests/test_prd_api.py, whose fixtures this file r
 import pytest
 from fastapi.testclient import TestClient
 
-from app.db import Database, database
+from app.db import Database, PrdRow, database
 from app.main import PRDS, app
 from app.prds import PrdNotAcceptableError, PrdNotFoundError, PrdStore
 from app.stages.prd import Sentence
@@ -102,6 +102,27 @@ def test_a_flag_the_fix_loop_did_not_resolve_blocks_acceptance_and_names_the_sen
     assert r.status_code == 409
     assert "Unresolved checker flag on problem_statement.2" in r.json()["detail"]
     assert "A claim with a made-up source." in r.json()["detail"] and "checked 3" in r.json()["detail"]
+
+
+def mark_unchecked(version: int, *refs: str) -> None:
+    """Pretend the checker ran out of steps before reading these sentences."""
+    with database.begin() as session:
+        row = session.get(PrdRow, ("demo", version))
+        row.citations = {**row.citations, "unchecked": list(refs)}
+
+
+def test_an_unread_fact_blocks_acceptance_and_says_so(project, models):
+    write()
+    mark_unchecked(1, "summary.1")  # a fact sentence
+    r = client.post("/projects/demo/prd/1/accept")
+    assert r.status_code == 409
+    assert "Unread fact on summary.1" in r.json()["detail"] and "never read it" in r.json()["detail"]
+
+
+def test_an_unread_choice_does_not_block_acceptance(project, models):
+    write()
+    mark_unchecked(1, "goals.1")  # a choice: nothing in it claims to be in the evidence
+    assert client.post("/projects/demo/prd/1/accept").status_code == 200
 
 
 def test_every_failed_check_and_every_flag_is_listed_not_just_the_first(project, models):
