@@ -38,6 +38,18 @@ Every agent so far runs in a loop we wrote (critic, citation checker, design cri
 >
 > Add the prototype tab to the Playwright path test and screenshots, and README rows for the click-through and vision results.
 
+## Session 28: the prototype repair loop, and the vision results
+
+Session 27 baseline: two builds from the same accepted design failed in opposite ways. Run 1 passed all 5 code checks but had 3 dead links (buttons under a modal open on load). Run 2 completed 20 of 20 flows but left 7 of 29 criteria untagged. Each check caught what the other missed.
+
+> **0. Vision results first.** Confirm the API key works with one tiny call, then run `python evals/run_vision_evals.py` on both Session 27 builds and show me only the flags, worst first.
+>
+> **1. Repair loop.** After the builder agent stops, run the code checks and the click-through. If either fails, resume the same agent in the harness with the exact failures: each dead step with its covering element, each untagged story or criterion, each failed code check. The agent fixes the code and rebuilds; then the checks and click-through run again. Up to 2 repair rounds. Keep a round only if total failures drop and nothing that passed now fails; otherwise restore the previous build. Record every round (failures before and after, turns, cost) on the build and show it on the Prototype tab.
+>
+> **2. The gate.** A build is `ready` only when the build passes, all code checks pass and the click-through has 0 dead links. Otherwise it is `needs_review` with the remaining failures listed.
+>
+> **3. Eval.** Build twice from the same accepted design with the loop on. Report per round: code checks, dead links, flows completed, turns and cost, and how many builds reach `ready`. Same harness limits as Session 26; the loop must stay inside the cost cap. ADR and README rows. Tests use the scripted harness and the planted-problem page from Session 27.
+
 ## Backlog
 
 - Define criteria testable dropped from 92% (v2) to 83% (v4) and 87% (v5), with "testable with a question" up from 7 to 17. The drop came in with v3 or v4, before the neutral examples. Find which change caused it.
