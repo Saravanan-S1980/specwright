@@ -222,3 +222,48 @@ test("6. design: generate and read the screens and Mermaid flows", async () => {
   await expect(page.getByRole("button", { name: "Accept version 1" })).toHaveCount(0);
   await shot("08-design");
 });
+
+test("6b. prototype: the Build button is off, with the reason, until a design is accepted", async () => {
+  // "Inputs demo" (test 2b) has files but no design.
+  await page.goto("/projects/inputs-demo/prototype");
+  await expect(page.getByRole("button", { name: "Build prototype" })).toBeDisabled();
+  await expect(page.getByText("There is no design yet. Write one on the Design tab, then accept it.")).toBeVisible();
+  await expect(page.locator("iframe")).toHaveCount(0);
+});
+
+test("7. prototype: build, read the report, click a tagged button and follow it back to the evidence", async () => {
+  await page.goto(`${projectUrl}/prototype`);
+  await expect(page.getByText("No prototype yet")).toBeVisible();
+  await page.getByRole("button", { name: "Build prototype" }).click();
+
+  // The report sits above the iframe: the build's numbers and the five code checks. (The scripted server copies a saved real
+  // build, run 2 of the prototype eval. Its traceability check really failed, and the page says so.)
+  await expect(page.getByText("Code checks 4 of 5 passed")).toBeVisible();
+  await expect(page.getByLabel("Build numbers")).toContainText("17 turns");
+  await expect(page.getByLabel("Build numbers")).toContainText("$0.66");
+  const checks = page.getByLabel("Prototype code checks");
+  await expect(checks).toContainText("no_external_calls");
+  await expect(checks.getByRole("listitem").filter({ hasText: "traceability" })).toContainText("fail");
+
+  // The prototype is in a sandboxed iframe: scripts may run, and nothing else is allowed.
+  const frame = page.locator("iframe[title='Prototype']");
+  await expect(frame).toHaveAttribute("sandbox", "allow-scripts");
+  const proto = page.frameLocator("iframe[title='Prototype']");
+  await expect(proto.getByText("Messages", { exact: true }).first()).toBeVisible(); // the built app drew itself
+  await shot("09-prototype", { fullPage: false });
+
+  // A click on a tagged button opens the traceability panel: the story, the criterion and the evidence behind it.
+  await proto.locator('[data-step="FT-1.S1:1"]').first().click();
+  const panel = page.getByRole("dialog");
+  await expect(panel.getByLabel("Stories")).toContainText("FT-1.S1");
+  await expect(panel.getByLabel("Acceptance criteria")).toContainText("Given");
+  const evidence = panel.getByLabel("Evidence behind it");
+  await expect(evidence).toBeVisible();
+  await expect(evidence.locator("[data-testid^='trace-evidence-']").first()).toContainText(/\S{20}/); // a real line from an upload
+  await shot("10-prototype-trace", { fullPage: false });
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+
+  // The prototype still works as a prototype: the click also moved it on to the next screen.
+  await expect(proto.locator("[data-screen]").first()).toBeVisible();
+});

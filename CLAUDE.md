@@ -45,6 +45,7 @@ backend/app/
   designs.py     saved design versions, accepting one, and the write-check-fix-review pipeline that needs an accepted PRD
   prototypes.py  prototype builds: the background job, its saved status and report, and the folder each one lives in
   design_system.py  the fixed set of UI components a design may use
+  traceability.py  a tag on a prototype element back to its story, criterion and evidence; the click-reporting script the prototype is served with
   ingest/        one parser per input type; intake.py stores an upload (shared by API and MCP)
   stages/        one module per pipeline stage (synthesize.py, define.py, prd.py, prd_fix.py, ...)
   agents/        agents that run a tool loop (critic.py): Claude picks tools, our code runs them. prototype_builder.py is the exception: it runs inside the Claude Agent SDK harness

@@ -14,6 +14,7 @@ const TABS = [
   ["features", "Features"],
   ["prd", "PRD"],
   ["design", "Design"],
+  ["prototype", "Prototype"],
 ] as const;
 
 export default function ProjectLayout({ children }: { children: ReactNode }) {

@@ -119,3 +119,33 @@ export type DesignRecord = {
   accepted_by: string | null;
   history: { version: number; prd_version: number; screens: number; checks_passed: number; criteria_flagged: number; accepted: boolean }[];
 };
+
+// Session 26 and 27: the prototype build, and the trace behind a tagged element of it (ADR 0038, ADR 0040).
+export type PrototypeRecord = {
+  project_id: string;
+  design_version: number;
+  status: "running" | "built" | "failed";
+  started_at: string;
+  finished_at: string | null;
+  error: string | null;
+  url: string | null;
+  report: {
+    outcome: string;
+    turns: number;
+    cost_usd: number;
+    duration_s: number;
+    max_turns: number;
+    max_cost_usd: number;
+    checks: CheckResult[];
+    denied: { tool: string; reason: string; detail: string }[];
+  } | null;
+};
+
+export type Trace = {
+  design_version: number;
+  stories: { id: string; feature_id: string; feature_title: string; text: string; evidence_ids: string[]; assumption: string | null }[];
+  criteria: { id: string; feature_id: string; feature_title: string; given: string; when: string; then: string; surface: string }[];
+  evidence_ids: string[];
+  evidence_note: string;
+  unknown: string[];
+};
