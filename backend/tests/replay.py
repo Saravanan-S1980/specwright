@@ -22,7 +22,9 @@ answers `call_with_tools` with a tool call, then a submit. So the code that chec
 
 **Flagged mode.** `replay.flag_prd = True` makes the next PRDs come out as the saved run wrote them *before* its fix
 loop, and makes the checker flag the first sentence it really flagged ("The support log shows about one in five
-reminders...", with its real reason). The fixer answers with no correction, so the flag stays: that PRD can't be accepted.
+reminders...", with its real reason). The fix loop is switched off while the mode is on, which is what
+`SPECWRIGHT_PRD_FIX_ROUNDS=0` does in the real product, so the flag stays: that PRD can't be accepted. (With the loop on, the
+last pass would move that sentence to Choices to confirm, ADR 0037, and nothing would be left to block on.)
 
 Use `install(setattr)`: pass `monkeypatch.setattr` in a test, or plain `setattr` in the launcher.
 """
@@ -185,7 +187,7 @@ class Replay:
         return _turn(_use("c", "submit_check", findings=[finding(s) for s in sentences]))
 
     def prd_fixer(self, *, model, system, user, output_model):
-        # The writer has no answer for the flagged sentence, so nothing changes and the flag stays.
+        # No answer for any flagged sentence. In flagged mode the loop is off and this is never called (see FlaggedModeSettings).
         return CorrectionSet(corrections=[])
 
     def design_critic(self, model, system, messages, tools, effort="medium", max_tokens=8000):
@@ -200,6 +202,18 @@ class Replay:
         return _turn(_use("r", "submit_review", summary="Replayed from the saved design run.", criteria=findings))
 
 
+class FlaggedModeSettings:
+    """The real settings, except that the PRD fix loop is off while flagged mode is on (like SPECWRIGHT_PRD_FIX_ROUNDS=0)."""
+
+    def __init__(self, real, replay: Replay) -> None:
+        self._real, self._replay = real, replay
+
+    def __getattr__(self, name: str):
+        if name == "prd_fix_rounds" and self._replay.flag_prd:
+            return 0
+        return getattr(self._real, name)
+
+
 def install(setattr: Callable) -> Replay:
     """Put the replay in place of every model call. `setattr` is monkeypatch.setattr (tests) or the builtin (the launcher)."""
     from app.agents import citation_checker, critic, design_critic, feature_critic
@@ -211,6 +225,7 @@ def install(setattr: Callable) -> Replay:
     setattr(define, "call_structured", r.define)
     setattr(prd, "call_structured", r.prd)
     setattr(prd_fix, "call_structured", r.prd_fixer)
+    setattr(prd_fix, "settings", FlaggedModeSettings(prd_fix.settings, r))
     setattr(design, "call_structured", r.design_writer)
     setattr(critic, "call_with_tools", r.problem_critic)
     setattr(feature_critic, "call_with_tools", r.feature_critic)

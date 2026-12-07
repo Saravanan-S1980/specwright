@@ -3,6 +3,8 @@
 Both models are scripted (the writer with `call_structured`, the checker with `call_with_tools`).
 """
 
+from dataclasses import replace
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -126,7 +128,9 @@ def test_a_prd_survives_a_restart(project, models):
         fresh.latest("other-project")
 
 
-def test_the_checks_are_reported_not_hidden_when_they_fail(project, models):
+def test_the_checks_are_reported_not_hidden_when_they_fail(project, models, monkeypatch):
+    # Loop off, so this reads the raw report. With the loop on, the made-up source would leave with its sentence (next test).
+    monkeypatch.setattr(prd_fix, "settings", replace(prd_fix.settings, prd_fix_rounds=0))
     models["draft"] = make_draft(problem_statement=[
         Sentence(text="Reminders arrive about 9 hours late.", kind="fact", evidence_ids=["T-1"]),
         Sentence(text="A claim with a made-up source.", kind="fact", evidence_ids=["T-999"])])
@@ -139,6 +143,24 @@ def test_the_checks_are_reported_not_hidden_when_they_fail(project, models):
     assert "T-999" in failed["citations_exist"][0] and "the number 9" in failed["numbers_sourced"][0]
     assert body["citations"]["supported_share"] < 1.0
     assert any(not f["supported"] for f in body["citations"]["findings"])
+
+
+def test_a_flag_left_after_the_last_round_moves_to_choices_to_confirm(project, models):
+    """ADR 0037: the PM is not handed the sentence the checker kept rejecting. It moves, whole, under Choices to confirm."""
+    models["draft"] = make_draft(problem_statement=[
+        Sentence(text="Reminders arrive about 9 hours late.", kind="fact", evidence_ids=["T-1"]),
+        Sentence(text="A claim with a made-up source.", kind="fact", evidence_ids=["T-999"])])
+    models["checker"].supported = lambda n: n != 3  # problem_statement.2, and the default fixer fixes nothing
+    accept()
+    body = client.post("/projects/demo/prd").json()
+    assert [r["final"] for r in body["citations"]["rounds"]] == [False, False, True]
+    assert body["citations"]["rounds"][-1]["corrections"][-1]["action"] == "moved_to_confirm"
+    assert all(f["supported"] for f in body["citations"]["findings"])  # nothing is left flagged
+    # The made-up source left with its sentence, so only the real problem (the number 9) still fails a code check.
+    assert {c["name"] for c in body["code_checks"] if not c["passed"]} == {"numbers_sourced"}
+    md = body["markdown"]
+    assert md.index("### Choices to confirm") < md.index("A claim with a made-up source. *(taken out of problem_statement.2")
+    assert models["fix_calls"] and len(models["fix_calls"]) == 3  # two rounds, then the last pass
 
 
 def test_a_model_that_never_returns_a_valid_prd_is_a_502_and_saves_nothing(project, models, monkeypatch):

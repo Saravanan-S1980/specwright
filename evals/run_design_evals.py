@@ -89,6 +89,7 @@ def score_run(spec: dict, code_checks: list[dict], review: dict, checks_before: 
         "failed_checks": [c["name"] for c in code_checks if not c["passed"]],
         "fix_rounds": [{"round": r.round, "outcome": r.outcome, "before": r.problems_before, "after": r.problems_after}
                        for r in spec_model.fix_rounds],
+        "write_retry": spec_model.write_retry.model_dump(mode="json") if spec_model.write_retry else None,  # the first write was thrown away
         "designed_criteria": len(designed), "designed_covered": designed_covered,
         "designed_covered_share": round(designed_covered / len(designed), 4) if designed else None,
         "system_criteria": len(system), "system_noted": sum(c.id in covered for c in system),  # not counted as uncovered
@@ -222,6 +223,11 @@ def render(result: dict) -> str:
                   f"- {sc['screens']} screens, {sc['messages']} messages, {sc['flows']} flows, {sc['branches']} branches, "
                   f"for {sc['stories']} stories and {sc['criteria']} criteria "
                   f"({sc['surfaces']['screen']} screen, {sc['surfaces']['message']} message, {sc['surfaces']['system']} system)",
+                  *([f"- **First write discarded and written again** ({sc['write_retry']['reason']}): "
+                     f"{sc['write_retry']['first_screens']} screens and {sc['write_retry']['first_covered']} of {sc['write_retry']['first_total']} "
+                     f"criteria covered the first time"
+                     + (f", {sc['write_retry']['second_screens']} screens and {sc['write_retry']['second_covered']} the second. The cost above includes both writes"
+                        if sc["write_retry"]["outcome"] == "rewritten" else ". The second write failed, so the first stands")] if sc.get("write_retry") else []),
                   f"- Code checks {sc['code_checks_before']} of {sc['code_checks_total']} before the fix loop, {sc['code_checks_passed']} after"
                   + (f", still failing: {', '.join(sc['failed_checks'])}" if sc["failed_checks"] else ""),
                   f"- Fix loop: {rounds}",

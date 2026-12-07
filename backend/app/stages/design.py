@@ -232,6 +232,24 @@ class DesignFixRound(BaseModel):
     error: str | None = None
 
 
+class DesignWriteRetry(BaseModel):
+    """The first write was too thin to keep, so it was thrown away and the design was written once more (Session 25, ADR 0037).
+
+    Recorded with the saved design so a PM can see that it happened and why. The counts are over screen and message
+    criteria only: a system criterion has no screen to show.
+    """
+
+    reason: str  # in words, e.g. "1 screen for 5 accepted features"
+    first_screens: int
+    first_messages: int
+    first_covered: int  # screen and message criteria the first write covered
+    first_total: int  # screen and message criteria in the PRD
+    outcome: Literal["rewritten", "kept_first"]  # "kept_first": the second write failed, so the first one stands
+    second_screens: int | None = None
+    second_covered: int | None = None
+    error: str | None = None
+
+
 class DesignSpec(BaseModel):
     """The design: screens, messages, behind-the-scenes notes and one flow per story. Stories and criteria are copied in for reading."""
 
@@ -245,6 +263,7 @@ class DesignSpec(BaseModel):
     # A model call that never returned a valid answer: "FT-1: ..." for a feature's flows, "surfaces: ..." for the classifier.
     errors: list[str] = Field(default_factory=list)
     fix_rounds: list[DesignFixRound] = Field(default_factory=list)
+    write_retry: DesignWriteRetry | None = None  # set when the first write was discarded and written again
     prompt: str = ""
     flows_prompt: str = ""
     model: str = ""
@@ -352,11 +371,11 @@ def _write_flows(item: ScopeItem, screens: list[Screen], criteria: list[Criterio
     return call_structured(model=model, system=system, user=build_flows_brief(item, screens, criteria), output_model=FlowSet).flows
 
 
-def write_design(
+def _write_once(
     prd: Prd, *, prompt_version: str | None = None, flows_prompt_version: str | None = None,
     surface_prompt_version: str | None = None, model: str | None = None, workers: int | None = None,
 ) -> DesignSpec:
-    """Classify surfaces if needed, ask Sonnet for the screens, messages and notes, then each feature's flows (in parallel).
+    """One write: classify surfaces if needed, ask Sonnet for the screens, messages and notes, then each feature's flows (in parallel).
 
     Raises StructuredOutputError if the screens never come back valid: there is no design without them.
     A feature whose flows call fails does NOT raise. It is listed in `errors`, and its stories show up
@@ -395,6 +414,63 @@ def write_design(
         stories=story_refs(prd), criteria=criteria, screens=screens, messages=messages,
         behind_the_scenes=inventory.behind_the_scenes, flows=[f for flows in per_feature for f in flows],
         errors=sorted(errors), prompt=prompt_version, flows_prompt=flows_prompt_version, model=model)
+
+
+MIN_COVERED_SHARE = 0.5  # a first write that covers less than this share of screen and message criteria is thrown away
+
+
+def _coverage(spec: DesignSpec) -> tuple[int, int]:
+    """(screen and message criteria the design covers, screen and message criteria there are)."""
+    wanted = {c.id for c in spec.criteria if c.surface in ("screen", "message")}
+    return len(covered_criteria(spec) & wanted), len(wanted)
+
+
+def weak_write_reason(spec: DesignSpec, accepted_features: int) -> str:
+    """Why a first write is too thin to keep, or "" if it is fine. Plain code, no model.
+
+    Two signs of a writer that gave up halfway (a real run once returned one screen with no components for
+    five features): under half of the screen and message criteria covered, or fewer screens than accepted
+    features. Every accepted feature needs somewhere to live, so one screen per feature is the least a design can have.
+    A design with no screen or message criteria has nothing to cover, so only the screen count can fail it.
+    """
+    covered, total = _coverage(spec)
+    reasons = []
+    if total and covered / total < MIN_COVERED_SHARE:
+        reasons.append(f"it covers {covered} of {total} screen and message criteria, under half")
+    if len(spec.screens) < accepted_features:
+        reasons.append(f"it has {len(spec.screens)} screen{'s' if len(spec.screens) != 1 else ''} for {accepted_features} accepted features")
+    return "; ".join(reasons)
+
+
+def write_design(
+    prd: Prd, *, prompt_version: str | None = None, flows_prompt_version: str | None = None,
+    surface_prompt_version: str | None = None, model: str | None = None, workers: int | None = None,
+) -> DesignSpec:
+    """Write the design. If the first write is too thin (see `weak_write_reason`), throw it away and write once more.
+
+    At most one retry, and the second write is kept whatever it covers: the fix loop and the checks take it from there.
+    The retry is recorded in `spec.write_retry`. If the second write raises, the first stands (a thin design beats none).
+    Raises StructuredOutputError only if the first write's screens never come back valid.
+    """
+    options = dict(prompt_version=prompt_version, flows_prompt_version=flows_prompt_version,
+                   surface_prompt_version=surface_prompt_version, model=model, workers=workers)
+    first = _write_once(prd, **options)
+    reason = weak_write_reason(first, len(prd.scope))
+    if not reason:
+        return first
+    covered, total = _coverage(first)
+    retry = DesignWriteRetry(reason=reason, first_screens=len(first.screens), first_messages=len(first.messages),
+                             first_covered=covered, first_total=total, outcome="kept_first")
+    try:
+        second = _write_once(prd, **options)
+    except StructuredOutputError as exc:
+        retry.error = str(exc)
+        first.write_retry = retry
+        return first
+    retry.outcome = "rewritten"
+    retry.second_screens, retry.second_covered = len(second.screens), _coverage(second)[0]
+    second.write_retry = retry
+    return second
 
 
 # ---- the code checks (no model) ------------------------------------------------------
@@ -617,7 +693,12 @@ def mermaid_for(flow: Flow, spec: DesignSpec) -> str:
 def render_markdown(spec: DesignSpec, title: str = "Design spec") -> str:
     """The design as Markdown: screens, message templates, behind the scenes, then each story's flow as a Mermaid diagram and a plain list."""
     stories = {s.id: s for s in spec.stories}
-    out = [f"# {title}", "", "## Screens", ""]
+    out = [f"# {title}", ""]
+    if spec.write_retry:
+        r = spec.write_retry
+        out += [f"_The first write was discarded and written again: {r.reason}. "
+                f"{'This is the second write.' if r.outcome == 'rewritten' else 'The second write failed, so this is the first.'}_", ""]
+    out += ["## Screens", ""]
     for sc in spec.screens:
         out += [f"### {sc.id}: {sc.name}" + (" (home)" if sc.id == spec.entry_screen else ""), "",
                 f"**Purpose.** {sc.purpose}", "", f"**Used by.** {sc.persona}", ""]

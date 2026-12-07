@@ -88,7 +88,7 @@ def test_flagged_mode_gives_one_unresolved_flag_that_blocks_accepting(scripted):
     assert [f["ref"] for f in flagged] == ["summary.3"]
     assert flagged[0]["text"].startswith("The support log shows about one in five reminders")
     assert "SMS provider logs, not a support log" in flagged[0]["reason"]  # the real checker's words
-    assert body["history"][0]["sentences_unsupported"] == 1 and body["history"][0]["fix_rounds"] == 2
+    assert body["history"][0]["sentences_unsupported"] == 1 and body["history"][0]["fix_rounds"] == 0  # loop off in this mode
     refused = client.post(f"/projects/{P}/prd/1/accept")
     assert refused.status_code == 409 and "Unresolved checker flag on summary.3" in refused.json()["detail"]
 

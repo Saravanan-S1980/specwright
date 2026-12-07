@@ -180,7 +180,7 @@ class AppliedCorrection(BaseModel):
     """What happened to one flagged sentence in a fix round: what it said, what replaced it, or why nothing changed."""
 
     ref: str  # the ref in the PRD as it stood when the round began
-    action: Literal["corrected", "open_question"]
+    action: Literal["corrected", "open_question", "moved_to_confirm"]  # "moved_to_confirm": code moved a whole sentence (the last pass, ADR 0037)
     applied: bool
     before: str
     flag_reason: str = ""  # the checker's reason for flagging it, kept so a PM can judge the flag and the fix together
@@ -197,6 +197,7 @@ class FixRound(BaseModel):
     """
 
     round: int
+    final: bool = False  # the extra pass after the last round: take the unsupported clause out (ADR 0037)
     flagged: list[str]
     corrections: list[AppliedCorrection] = Field(default_factory=list)
     rechecked: int = 0  # rewritten sentences the checker read again (only those)
