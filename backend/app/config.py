@@ -108,6 +108,21 @@ class Settings:
     design_fix_rounds: int = int(os.getenv("SPECWRIGHT_DESIGN_FIX_ROUNDS", "2"))
     design_critic_prompt: str = os.getenv("SPECWRIGHT_DESIGN_CRITIC_PROMPT", "design_critic_v3")
 
+    # The prototype builder (Session 26, ADR 0038). It runs in the Claude Agent SDK harness, not in a loop we wrote:
+    # Claude gets file tools and a shell limited to three npm commands, and works until the build passes or a limit below stops it.
+    # The prompt file is named prototype_builder_vN.md in app/prompts/. Sonnet writes the code (model_main, ADR 0006).
+    prototype_prompt: str = os.getenv("SPECWRIGHT_PROTOTYPE_PROMPT", "prototype_builder_v1")
+    # A "turn" is one model response, which may call several tools. Past this the agent is stopped, built or not.
+    # The eval's builds took 15 to 17 turns, so 40 leaves room for a few rounds of fixing build errors (ADR 0038).
+    prototype_max_turns: int = int(os.getenv("SPECWRIGHT_PROTOTYPE_MAX_TURNS", "40"))
+    # Hard stop for one build, in US dollars. The harness checks it as it goes, so a build can overshoot by one turn.
+    # The eval's builds cost $0.65 each. Forty turns of a long, cached conversation cost about $3, so that is the cap.
+    prototype_max_cost_usd: float = float(os.getenv("SPECWRIGHT_PROTOTYPE_MAX_COST", "3.00"))
+    # Our own build check, run after the agent stops, gets this long. A build takes seconds; this only stops a hang.
+    prototype_check_timeout_s: int = int(os.getenv("SPECWRIGHT_PROTOTYPE_CHECK_TIMEOUT", "300"))
+    # Where built prototypes go: prototypes/{project_id}/design-v{n}/. In the repo root, gitignored.
+    prototypes_dir: str = os.getenv("SPECWRIGHT_PROTOTYPES_DIR", str(Path(__file__).resolve().parents[2] / "prototypes"))
+
 
 # USD per million tokens, (input, output). Prices live here so cost tracking in
 # llm.py and the evals read one table. Update it when Anthropic changes prices.

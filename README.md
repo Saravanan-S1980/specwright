@@ -17,7 +17,7 @@ Feed it support tickets, interview notes, SOPs or a one-line idea. It finds the 
 | 3. Define | Chosen problems | Features, user stories, acceptance criteria, RICE |
 | 4. Specify | Accepted features | PRD with citations, checked in code and by an agent |
 | 5. Design | Accepted PRD | Screens, states, components, message templates and a flow per story, checked in code, fixed by a loop and read by an agent |
-| 6. Prototype | Screen specs | Clickable React prototype |
+| 6. Prototype | Accepted design | Clickable Vite + React prototype, built by an agent in the Claude Agent SDK harness and checked in code |
 
 A human approves the output of every stage before the next one runs.
 
@@ -351,7 +351,8 @@ Sonnet writes the **screens** once, with their states (`empty`, `loading`, `erro
 | Route | What it does |
 | --- | --- |
 | `POST /projects/{id}/design` | Design from the latest accepted PRD and save a new version. `409` with a clear message if no PRD version is accepted, before any model call |
-| `GET /projects/{id}/design` | The latest version: the spec, the rendered `markdown` (screens, messages, behind the scenes, and a Mermaid diagram per flow), the checks, the fix rounds, the uncertain surfaces and `history` (every version) |
+| `GET /projects/{id}/design` | The latest version: the spec, the rendered `markdown` (screens, messages, behind the scenes, and a Mermaid diagram per flow), the checks, the fix rounds, the uncertain surfaces, whether it is accepted and `history` (every version) |
+| `POST /projects/{id}/design/{version}/accept` | Accept a version as the PM's sign-off (Session 26, ADR 0039). `409`, naming every blocker, if a code check failed or the critic flagged (or never read) a criterion. The Design tab has an Accept button. The prototype builder starts only from an accepted design |
 
 - **Eight code checks, no model.** Every story is served by a screen and has one flow. Every criterion is where its surface says: on a state or step (screen), in a template (message), or with a test note (system). Every message has a real channel, trigger, timing and text. Steps point at real screens, components come from the design system, every screen has the four standard states, and every screen can be reached from home.
 - **A thin first write is thrown away once** (Session 25, ADR 0037). If the first write covers under half of the screen and message criteria, or has fewer screens than accepted features, code discards it and writes again, at most once. The second write is kept whatever it covers, and the fix loop takes it from there. The retry is saved on the design (`spec.write_retry`: the reason, the first write's counts, the outcome), printed in the Markdown, and the eval report says its cost includes both writes. If the second write fails, the first stands.
@@ -392,7 +393,7 @@ Run it with `python evals/run_design_evals.py` (needs `SPECWRIGHT_API_KEY` only,
 | **PRD citation:** click any citation. An answer comes with the question asked before it. | ![Citation](docs/screenshots/06-prd-citation.jpg) |
 | **PRD:** code checks, checker flags, accept a version. | ![PRD](docs/screenshots/07-prd.jpg) |
 | **PRD flag:** a sentence the checker flagged shows with its reason, and the version can't be accepted. | ![Flagged PRD](docs/screenshots/07b-prd-flagged.jpg) |
-| **Design:** screens, messages and one Mermaid flow per story. | ![Design](docs/screenshots/08-design.jpg) |
+| **Design:** screens, messages and one Mermaid flow per story, and an Accept button (Session 26). | ![Design](docs/screenshots/08-design.jpg) |
 
 Run the browser tests (no API key needed):
 
@@ -403,13 +404,44 @@ cd ../frontend && npm install && npm run e2e
 
 They start the scripted API (`backend/tests/scripted_server.py`, localhost only, refuses to start without `SPECWRIGHT_TEST_ONLY_SCRIPTED_MODELS=1`) and the built web app, and rewrite the screenshots in `docs/screenshots/`.
 
+### The prototype builder (Session 26)
+
+Stage 6 builds a clickable prototype from an accepted design. `backend/app/agents/prototype_builder.py` runs Claude inside the Claude Agent SDK harness (ADR 0038), not in a loop we wrote. The agent writes a Vite + React + TypeScript + Tailwind project in `prototypes/{project_id}/design-v{n}/` and runs `npm install` and `npm run build`. Code then checks the result with no model. The design has to be accepted first (ADR 0039).
+
+| Route | What it does |
+| --- | --- |
+| `POST /projects/{id}/prototype` | Start a build from the latest accepted design. Returns `202` and the job. `409` if no design is accepted or a build is already running |
+| `GET /projects/{id}/prototype` | Status (`running`, `built`, `failed`), the check report, the turns and cost, and a `url` that serves the built files |
+| `GET /projects/{id}/prototype/files/{path}` | The built prototype (`dist/` only), with a policy that blocks every network call |
+
+The MCP server has `accept_design` and `build_prototype`.
+
+- **The harness settings.** The agent has Read, Write, Edit and a shell that runs only `npm install`, `npm run build` and `npm run lint`. It can write only under `src/`, and read only inside its folder. A hook of ours refuses anything else, because `cwd` alone doesn't stop a write to `../` (ADR 0038 has the test). Limits live in `config.py`: 40 turns and $3.00.
+- **What the prototype has.** One route per screen, every design-system component with sample data (no evidence text), a state switcher on each screen, every flow step as a clickable element, a Messages drawer, and `data-screen`, `data-step`, `data-story` and `data-ac` tags.
+- **Five code checks.** The build passes. Every screen has a route. Every flow step has a `data-step` element. Every story and every screen or message criterion is in a tag. The source has no `fetch` or external URL. They read source text, so they can't see a modal covering a button. Session 27's click-through is the check for that.
+- **The trace.** Every turn, tool call, refusal and cost goes to `traces/prototype_builder.jsonl`.
+
+**Eval.** `design_v1/accepted_design.json` is the design from the design eval (11 screens, 4 messages, 95 flow steps), accepted through the real gate in a throwaway database.
+
+| Run | Build | Checks | Turns | Cost | Wall time | Date |
+| --- | --- | --- | --- | --- | --- | --- |
+| Tuning run (first prompt draft) | pass | 4 of 5 | 17 | $0.65 | 3.0 min | 2026-12-07 |
+| Run 1 (prompt v1) | pass | 5 of 5 | 15 | $0.65 | 2.9 min | 2026-12-07 |
+| Run 2 (prompt v1) | pass | 5 of 5 | 16 | $0.65 | 3.2 min | 2026-12-07 |
+
+- **5 of 5 isn't a working prototype.** In a browser spot-check, run 2 sent all 95 step clicks to the right screen. Run 1 sent 89. Six steps on screen SC-4 sit behind a modal that is open when the screen loads. Only a click-through finds that.
+- **Prompt v1 was edited once** after the tuning run, and the final runs used limits of 60 turns and $6.00. I lowered the config to 40 and $3.00 afterwards. No run came near either.
+- **No OS sandbox.** This container has no bubblewrap, so the network limit rests on the hook, the pinned `.npmrc`, a locked `package.json` and no web tools.
+
+Run it with `python evals/run_prototype_evals.py` (needs `SPECWRIGHT_API_KEY` and `npm`, about $0.65 a run). Settings: `SPECWRIGHT_PROTOTYPE_PROMPT`, `SPECWRIGHT_PROTOTYPE_MAX_TURNS`, `SPECWRIGHT_PROTOTYPE_MAX_COST`, `SPECWRIGHT_PROTOTYPE_CHECK_TIMEOUT` and `SPECWRIGHT_PROTOTYPES_DIR`.
+
 ## Use Specwright from Claude (MCP server)
 
 **What MCP is.** The Model Context Protocol is a standard plug for AI tools. A client such as Claude Desktop or Claude Code asks a server "what tools do you have?", shows them to Claude, and runs one when Claude picks it. Think USB-C for tools: write the server once and every MCP client can use it.
 
 **How it differs from the FastAPI route.** FastAPI is built for a program you wrote, such as a future web UI. That caller knows the URL and the JSON shape in advance. MCP is built for a model. The server describes each tool in words, and Claude decides when to call it from what you say. Same pipeline underneath, different door.
 
-Thirteen tools:
+Fifteen tools:
 
 - `synthesize_tickets(csv_text)`: runs ingest and synthesize, returns the ranked problem list as JSON.
 - `list_datasets()`: lists the golden datasets and their planted problems.
@@ -423,8 +455,10 @@ Thirteen tools:
 - `review_feature(fid, status, reason, effort)`: accepts or rejects a feature (rejecting needs a one-line reason) and sets its Effort. The change is kept in the history as made by `mcp`.
 - `write_prd()`: writes the PRD from the accepted features, every factual sentence cited, runs the citation checker, sends flagged sentences back to the writer for up to two rounds, runs the seven code checks, and saves it as the next version. It refuses with a clear message if no feature is accepted. It takes a few minutes and costs a dollar or two.
 - `accept_prd(version)`: accepts a saved PRD version as your sign-off (the latest if you leave the version out). It refuses, and says which, if a code check failed or a checker flag is still open, or a fact sentence was never read.
-- `list_decisions()`: the project's decisions log, oldest first: rejections with reasons, hand edits and accepted PRDs, each marked in force or not.
+- `list_decisions()`: the project's decisions log, oldest first: rejections with reasons, hand edits, accepted PRDs and accepted designs, each marked in force or not.
 - `design_screens()`: designs the product from the latest accepted PRD: screens with states and components, message templates, a Behind the scenes section for system criteria, one flow per story, eight code checks, a fix loop and a critic that flags the screen and message criteria no flow or template lets a user satisfy. It refuses with a clear message if no PRD is accepted. The answer includes the Markdown with a Mermaid diagram for each flow. It takes a few minutes and costs a dollar or two.
+- `accept_design(version)`: accepts a saved design version as your sign-off (the latest if you leave the version out). It refuses, and says which, if a code check failed or the design critic flagged a criterion (or never read it).
+- `build_prototype(rebuild)`: builds the clickable prototype from the latest accepted design. The build runs in the background for a few minutes (an agent in the Claude Agent SDK harness, about a dollar), so the call returns the job. Call it again to see the status and the check report.
 
 Evidence you load through the MCP server is saved in the same database the API uses, so it is still there when Claude Desktop restarts. Loading the same text again is refused as a repeat.
 

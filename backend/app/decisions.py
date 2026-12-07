@@ -28,7 +28,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 
 from app.db import (
-    Database, FeatureHistoryRow, FeatureRow, PrdAcceptanceRow, PrdRow, ProblemListRow, ProblemRow, ProblemSelectionRow, as_utc,
+    Database, DesignAcceptanceRow, FeatureHistoryRow, FeatureRow, PrdAcceptanceRow, PrdRow, ProblemListRow, ProblemRow, ProblemSelectionRow, as_utc,
     database as default_database,
 )
 
@@ -36,9 +36,10 @@ MAX_PAST_DECISIONS = 25  # the newest this many are shown to the model, so the p
 MAX_LINE_CHARS = 400
 CONTENT_FIELDS = ("title", "user_stories", "acceptance_criteria", "effort")  # what counts as a manual edit
 
-Kind = Literal["feature_rejected", "feature_edited", "prd_accepted", "problems_selected"]
-# Kinds that are shown in the log but never to a model: a selection says what a person looked at, not what to keep to.
-LOG_ONLY = {"problems_selected"}
+Kind = Literal["feature_rejected", "feature_edited", "prd_accepted", "design_accepted", "problems_selected"]
+# Kinds that are shown in the log but never to a model: a selection says what a person looked at, not what to keep to,
+# and an accepted design (Session 26) is a sign-off that no writer needs to read.
+LOG_ONLY = {"problems_selected", "design_accepted"}
 
 
 class Decision(BaseModel):
@@ -48,6 +49,7 @@ class Decision(BaseModel):
     by: str
     feature_id: str | None = None
     prd_version: int | None = None
+    design_version: int | None = None
     problem_ids: list[str] | None = None  # for problems_selected
     list_version: int | None = None  # for problems_selected: the problem list those IDs belong to
     text: str = Field(description="One line saying what was decided, built by code from the PM's own words")
@@ -139,6 +141,10 @@ class DecisionLog:
             raw.append(Decision(id="", kind="prd_accepted", at=as_utc(acc.accepted_at), by=acc.accepted_by,
                                 prd_version=acc.version, text=f"PRD version {acc.version} was accepted{used}."))
 
+        for acc in s.scalars(select(DesignAcceptanceRow).where(DesignAcceptanceRow.project_id == project_id)):
+            raw.append(Decision(id="", kind="design_accepted", at=as_utc(acc.accepted_at), by=acc.accepted_by,
+                                design_version=acc.version, text=f"Design version {acc.version} was accepted."))
+
         raw += self._selection_events(s, project_id)
         raw.sort(key=lambda d: d.at)
         events = [d.model_copy(update={"id": f"D-{n}"}) for n, d in enumerate(raw, start=1)]
@@ -168,7 +174,8 @@ class DecisionLog:
                               .order_by(ProblemSelectionRow.seq)))
         others = sorted(as_utc(r.changed_at) for r in s.scalars(select(FeatureHistoryRow).where(
             FeatureHistoryRow.project_id == project_id, FeatureHistoryRow.changed_by != "system"))) + sorted(
-            as_utc(a.accepted_at) for a in s.scalars(select(PrdAcceptanceRow).where(PrdAcceptanceRow.project_id == project_id)))
+            as_utc(a.accepted_at) for a in s.scalars(select(PrdAcceptanceRow).where(PrdAcceptanceRow.project_id == project_id))
+        ) + sorted(as_utc(a.accepted_at) for a in s.scalars(select(DesignAcceptanceRow).where(DesignAcceptanceRow.project_id == project_id)))
         out: list[Decision] = []
         for n, r in enumerate(rows):
             at = as_utc(r.changed_at)

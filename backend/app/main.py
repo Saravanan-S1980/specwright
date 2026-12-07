@@ -18,6 +18,7 @@ import threading
 from contextlib import asynccontextmanager
 
 from fastapi import BackgroundTasks, FastAPI, Form, HTTPException, Query, UploadFile
+from fastapi.responses import FileResponse
 
 from app.agents.critic import Critique, critique_problems
 from app.config import settings
@@ -35,9 +36,15 @@ from app.ingest.router import SUPPORTED_EXTENSIONS, _ext
 from app.ingest.spreadsheet import OLD_XLS_MESSAGE
 from app.llm import StructuredOutputError
 from app.decisions import Decision, DecisionLog
-from app.designs import DesignNotFoundError, DesignRecord, DesignStore, NoAcceptedPrdError, write_and_save as design_and_save
+from app.designs import (
+    DesignNotAcceptableError, DesignNotFoundError, DesignRecord, DesignStore, NoAcceptedPrdError, write_and_save as design_and_save,
+)
 from app.projects import ProjectInfo, ProjectNameError, ProjectStore
 from app.prds import PrdNotAcceptableError, PrdNotFoundError, PrdRecord, PrdStore, write_and_save
+from app.prototypes import (
+    BuildRunningError, NoAcceptedDesignError, PrototypeNotFoundError, PrototypeRecord, PrototypeStore, UnsafeProjectIdError, prototype_dir,
+    run_build, start_build,
+)
 from app.retrieval.projects import ProjectSearch, SearchUnavailableError, UnknownProjectError
 from pydantic import BaseModel, Field
 
@@ -77,6 +84,7 @@ FEATURES = FeatureStore()
 PRDS = PrdStore()
 # Written designs, one row per version (Session 23).
 DESIGNS = DesignStore()
+PROTOTYPES = PrototypeStore()  # the prototype builds, one per design version
 # Project names and last-changed times (Session 24).
 PROJECTS = ProjectStore()
 # The project's memory (Session 22): read from the feature history and the PRD acceptances.
@@ -592,6 +600,83 @@ def get_project_design(project_id: str) -> dict:
         return _design_json(DESIGNS.latest(project_id))
     except DesignNotFoundError as exc:
         raise HTTPException(404, f"No design for project {project_id!r} yet. POST /projects/{project_id}/design first.") from exc
+
+
+def _prototype_json(record: PrototypeRecord) -> dict:
+    """The job and, once it has stopped, its report. `url` serves the built files, and only exists if the build check passed."""
+    url = f"/projects/{record.project_id}/prototype/files/" if record.status == "built" else None
+    return {**record.model_dump(mode="json"), "url": url}
+
+
+@app.post("/projects/{project_id}/prototype", status_code=202)
+def start_project_prototype(project_id: str, background: BackgroundTasks) -> dict:
+    """Start building the clickable prototype from the latest ACCEPTED design, and return the job at once.
+
+    The build runs in the background and takes several minutes: an agent in the Claude Agent SDK harness writes a
+    Vite + React + Tailwind app, runs the build, reads the errors and fixes them (ADR 0038). Poll
+    GET /projects/{id}/prototype until `status` is built or failed. Building again replaces the earlier build of the
+    same design version. Refuses with 409 if no design is accepted (POST .../design/{version}/accept first) or a build is
+    already running.
+    """
+    try:
+        job = start_build(DESIGNS, PROTOTYPES, project_id)
+    except UnsafeProjectIdError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    except (NoAcceptedDesignError, BuildRunningError) as exc:
+        raise HTTPException(409, str(exc)) from exc
+    background.add_task(run_build, DESIGNS, PRDS, PROTOTYPES, project_id, job.design_version)
+    return _prototype_json(job)
+
+
+@app.get("/projects/{project_id}/prototype")
+def get_project_prototype(project_id: str) -> dict:
+    """The newest prototype build: `status` (running, built or failed), the check report with cost, turns and the tool
+    calls the guard refused, and `url`, which serves the built files once the build check passed."""
+    try:
+        return _prototype_json(PROTOTYPES.latest(project_id))
+    except PrototypeNotFoundError as exc:
+        raise HTTPException(404, f"No prototype for project {project_id!r} yet. POST /projects/{project_id}/prototype first.") from exc
+
+
+# What the browser may do with a prototype's files. A prototype never calls out, so the page may not either, even if a build slipped a call in.
+_PROTOTYPE_HEADERS = {
+    "Content-Security-Policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; form-action 'none'",
+    "X-Content-Type-Options": "nosniff",
+}
+
+
+@app.get("/projects/{project_id}/prototype/files/{file_path:path}")
+def get_project_prototype_file(project_id: str, file_path: str = "") -> FileResponse:
+    """A file of the built prototype (index.html by default). Only files inside the build's dist/ folder are served."""
+    built = PROTOTYPES.latest_built(project_id)
+    if built is None:
+        raise HTTPException(404, f"No built prototype for project {project_id!r}. POST /projects/{project_id}/prototype first.")
+    dist = (prototype_dir(project_id, built.design_version) / "dist").resolve()
+    target = (dist / (file_path or "index.html")).resolve()
+    if not target.is_relative_to(dist) or not target.is_file():
+        raise HTTPException(404, "No such file in the prototype.")
+    return FileResponse(target, headers=_PROTOTYPE_HEADERS)
+
+
+class AcceptDesignRequest(BaseModel):
+    accepted_by: str = Field(default="api", min_length=1, max_length=80)
+
+
+@app.post("/projects/{project_id}/design/{version}/accept")
+def accept_project_design(project_id: str, version: int, body: AcceptDesignRequest | None = None) -> dict:
+    """Accept one saved design version, as the PM's sign-off. It goes in the project's decisions log (ADR 0039).
+
+    Refuses with 409, and says which, if the version has a failed code check or a criterion the design critic flagged
+    (or never read). Write the design again for a new version in that case. Accepting an already accepted version
+    changes nothing. The prototype builder starts only from an accepted design.
+    """
+    try:
+        record = DESIGNS.accept(project_id, version, (body or AcceptDesignRequest()).accepted_by)
+    except DesignNotFoundError as exc:
+        raise HTTPException(404, f"No design version {version} for project {project_id!r}. GET /projects/{project_id}/design lists them.") from exc
+    except DesignNotAcceptableError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    return _design_json(record)
 
 
 @app.get("/projects/{project_id}/decisions")

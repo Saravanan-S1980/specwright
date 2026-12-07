@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Markdown } from "@/components/markdown";
-import { ErrorNote, PageTitle, Pill } from "@/components/ui-bits";
+import { ErrorNote, PageTitle, Pill, when } from "@/components/ui-bits";
 import { api, errorText } from "@/lib/api";
 import type { DesignRecord } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
@@ -13,19 +13,23 @@ import { useApi } from "@/lib/use-api";
 export default function DesignPage() {
   const { id } = useParams<{ id: string }>();
   const design = useApi<DesignRecord>(`/projects/${id}/design`);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"write" | "accept" | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
 
-  async function write() {
-    setBusy(true);
+  async function run(kind: "write" | "accept") {
+    setBusy(kind);
     setProblem(null);
     try {
-      await api(`/projects/${id}/design`, { method: "POST" });
+      // Accepting is the PM's sign-off. The server refuses, and says why, if a check failed or the critic flagged a criterion.
+      await api(kind === "write" ? `/projects/${id}/design` : `/projects/${id}/design/${design.data!.version}/accept`, {
+        method: "POST",
+        json: kind === "accept" ? { accepted_by: "web" } : undefined,
+      });
       await design.reload();
     } catch (e) {
       setProblem(errorText(e));
     }
-    setBusy(false);
+    setBusy(null);
   }
 
   const d = design.data;
@@ -33,9 +37,14 @@ export default function DesignPage() {
   return (
     <section className="space-y-4">
       <PageTitle title="Design">
-        <Button variant="outline" onClick={write} disabled={busy}>
-          {busy ? "Designing and reviewing, this takes a few minutes..." : d ? "Write a new version" : "Generate design"}
+        <Button variant="outline" onClick={() => run("write")} disabled={busy !== null}>
+          {busy === "write" ? "Designing and reviewing, this takes a few minutes..." : d ? "Write a new version" : "Generate design"}
         </Button>
+        {d && !d.accepted && (
+          <Button onClick={() => run("accept")} disabled={busy !== null}>
+            Accept version {d.version}
+          </Button>
+        )}
       </PageTitle>
       <ErrorNote error={problem ?? (none ? null : design.error?.message)} />
       {none && <p className="text-sm text-muted-foreground">No design yet. It is written from the latest accepted PRD.</p>}
@@ -44,6 +53,7 @@ export default function DesignPage() {
         <>
           <div className="flex flex-wrap items-center gap-3 text-sm">
             <b>Version {d.version}</b>
+            {d.accepted ? <Pill tone="accepted">accepted by {d.accepted_by}, {when(d.accepted_at!)}</Pill> : <Pill tone="draft">not accepted</Pill>}
             <span className="text-muted-foreground">From PRD version {d.prd_version}</span>
             <span className="text-muted-foreground">
               {d.spec.screens.length} screens, {d.spec.flows.length} flows

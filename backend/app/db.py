@@ -249,6 +249,32 @@ class DesignRow(Base):
     review: Mapped[dict] = mapped_column(JSON)  # a DesignReport, trajectories included
 
 
+class DesignAcceptanceRow(Base):
+    """A PM accepted this design version (Session 26, ADR 0039). Like `prd_acceptances`: a separate table, so an
+    existing database gets it from create_all without a migration. No row means not accepted."""
+
+    __tablename__ = "design_acceptances"
+
+    project_id: Mapped[str] = mapped_column(String, primary_key=True)
+    version: Mapped[int] = mapped_column(Integer, primary_key=True)
+    accepted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    accepted_by: Mapped[str] = mapped_column(String)
+
+
+class PrototypeBuildRow(Base):
+    """One prototype build per design version (Session 26). Building again replaces the row, like its folder."""
+
+    __tablename__ = "prototype_builds"
+
+    project_id: Mapped[str] = mapped_column(String, primary_key=True)
+    design_version: Mapped[int] = mapped_column(Integer, primary_key=True)
+    status: Mapped[str] = mapped_column(String)  # running, built (the build check passed) or failed
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    report: Mapped[dict | None] = mapped_column(JSON, nullable=True)  # a BuildReport, once the agent stopped
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)  # why the job itself failed (no key, a crash)
+
+
 # ---- connecting ----------------------------------------------------------------------
 
 def make_engine(url: str) -> Engine:

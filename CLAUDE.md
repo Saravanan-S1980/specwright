@@ -42,11 +42,12 @@ backend/app/
   prds.py        saved PRD versions, the write-check-fix pipeline, and accepting a version
   decisions.py   project memory: the decisions log (rejections, hand edits, accepted PRDs, problem selections) read from history
   projects.py    project names, file counts and last-changed times (GET/POST /projects)
-  designs.py     saved design versions, and the write-check-fix-review pipeline that needs an accepted PRD
+  designs.py     saved design versions, accepting one, and the write-check-fix-review pipeline that needs an accepted PRD
+  prototypes.py  prototype builds: the background job, its saved status and report, and the folder each one lives in
   design_system.py  the fixed set of UI components a design may use
   ingest/        one parser per input type; intake.py stores an upload (shared by API and MCP)
   stages/        one module per pipeline stage (synthesize.py, define.py, prd.py, prd_fix.py, ...)
-  agents/        agents that run a tool loop (critic.py): Claude picks tools, our code runs them
+  agents/        agents that run a tool loop (critic.py): Claude picks tools, our code runs them. prototype_builder.py is the exception: it runs inside the Claude Agent SDK harness
   prompts/       versioned prompt files, e.g. synthesize_v1.md
   retrieval/     search: chunks, embed (the only Voyage caller), keyword, index, projects, duplicates
   llm.py         the only place that calls the Anthropic API

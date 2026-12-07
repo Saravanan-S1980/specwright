@@ -113,5 +113,9 @@ export type DesignRecord = {
   spec: { screens: { id: string; name: string; purpose: string; persona: string; states: unknown[] }[]; flows: unknown[]; messages: unknown[] };
   review: { flagged: { criterion: string; text?: string; reason: string }[]; criteria_reviewed?: number; cost_usd: number };
   cost_usd: number;
-  history: { version: number; prd_version: number; screens: number; checks_passed: number; criteria_flagged: number }[];
+  // Session 26 (ADR 0039): a PM accepts a design version. The prototype builder needs an accepted one.
+  accepted: boolean;
+  accepted_at: string | null;
+  accepted_by: string | null;
+  history: { version: number; prd_version: number; screens: number; checks_passed: number; criteria_flagged: number; accepted: boolean }[];
 };
