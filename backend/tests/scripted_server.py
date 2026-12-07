@@ -10,6 +10,7 @@ fresh temporary file. That makes this server unfit for real use, so it is fenced
 """
 
 import argparse
+import dataclasses
 import os
 import sys
 import tempfile
@@ -47,6 +48,10 @@ def build_app(workdir: Path, setattr=setattr):
                          (citation_checker, "TRACE_PATH"), (design_critic, "TRACE_PATH")):
         setattr(module, name, workdir / f"{module.__name__}.jsonl")
     scripted = replay.install(setattr)
+    # Built prototypes go in the work folder too, never in the repo's prototypes/.
+    from app import prototypes
+
+    setattr(prototypes, "settings", dataclasses.replace(prototypes.settings, prototypes_dir=str(workdir / "prototypes")))
     voyage = FakeVoyage()
     scripted_search = ProjectSearch(
         main.EVIDENCE,

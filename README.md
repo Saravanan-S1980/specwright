@@ -381,7 +381,7 @@ Run it with `python evals/run_design_evals.py` (needs `SPECWRIGHT_API_KEY` only,
 
 ### The web app (Session 24)
 
-`frontend/` is a Next.js app (TypeScript, Tailwind, shadcn/ui) that calls the API. It has six screens, one per step: projects, inputs, problems, features, PRD and design. Every number and status on screen is read from the API. The browser tests click through the whole path in a real browser against the real API, with the models scripted by replaying saved CareSlot eval runs (ADR 0034), so the pictures below show real model output, not filler.
+`frontend/` is a Next.js app (TypeScript, Tailwind, shadcn/ui) that calls the API. It has seven screens: projects, inputs, problems, features, PRD, design and prototype. Every number and status on screen is read from the API. The browser tests click through the whole path in a real browser against the real API, with the models scripted by replaying saved CareSlot eval runs (ADR 0034), so the pictures below show real model output, not filler.
 
 | | |
 | --- | --- |
@@ -394,6 +394,8 @@ Run it with `python evals/run_design_evals.py` (needs `SPECWRIGHT_API_KEY` only,
 | **PRD:** code checks, checker flags, accept a version. | ![PRD](docs/screenshots/07-prd.jpg) |
 | **PRD flag:** a sentence the checker flagged shows with its reason, and the version can't be accepted. | ![Flagged PRD](docs/screenshots/07b-prd-flagged.jpg) |
 | **Design:** screens, messages and one Mermaid flow per story, and an Accept button (Session 26). | ![Design](docs/screenshots/08-design.jpg) |
+| **Prototype:** a Build button (off, with the reason, until a design is accepted), the build's turns, cost, time and code checks, and the prototype in a sandboxed iframe (Session 27). | ![Prototype](docs/screenshots/09-prototype.jpg) |
+| **Trace:** click a tagged button in the prototype. The panel shows its story, its acceptance criterion and the interview line behind it. | ![Trace](docs/screenshots/10-prototype-trace.jpg) |
 
 Run the browser tests (no API key needed):
 
@@ -412,13 +414,14 @@ Stage 6 builds a clickable prototype from an accepted design. `backend/app/agent
 | --- | --- |
 | `POST /projects/{id}/prototype` | Start a build from the latest accepted design. Returns `202` and the job. `409` if no design is accepted or a build is already running |
 | `GET /projects/{id}/prototype` | Status (`running`, `built`, `failed`), the check report, the turns and cost, and a `url` that serves the built files |
-| `GET /projects/{id}/prototype/files/{path}` | The built prototype (`dist/` only), with a policy that blocks every network call |
+| `GET /projects/{id}/prototype/files/{path}` | The built prototype (`dist/` only), with a policy that blocks every network call. `index.html` gets one small script that reports clicks on tagged elements (Session 27) |
+| `GET /projects/{id}/prototype/trace?story=..&ac=..` | What stands behind a tagged element: the story, the criterion and the evidence IDs the PRD saved on the story (Session 27, ADR 0040) |
 
 The MCP server has `accept_design` and `build_prototype`.
 
 - **The harness settings.** The agent has Read, Write, Edit and a shell that runs only `npm install`, `npm run build` and `npm run lint`. It can write only under `src/`, and read only inside its folder. A hook of ours refuses anything else, because `cwd` alone doesn't stop a write to `../` (ADR 0038 has the test). Limits live in `config.py`: 40 turns and $3.00.
 - **What the prototype has.** One route per screen, every design-system component with sample data (no evidence text), a state switcher on each screen, every flow step as a clickable element, a Messages drawer, and `data-screen`, `data-step`, `data-story` and `data-ac` tags.
-- **Five code checks.** The build passes. Every screen has a route. Every flow step has a `data-step` element. Every story and every screen or message criterion is in a tag. The source has no `fetch` or external URL. They read source text, so they can't see a modal covering a button. Session 27's click-through is the check for that.
+- **Five code checks.** The build passes. Every screen has a route. Every flow step has a `data-step` element. Every story and every screen or message criterion is in a tag. The source has no `fetch` or external URL. They read source text, so they can't see a modal covering a button. Session 27's click-through is the check for that, and it found one (below).
 - **The trace.** Every turn, tool call, refusal and cost goes to `traces/prototype_builder.jsonl`.
 
 **Eval.** `design_v1/accepted_design.json` is the design from the design eval (11 screens, 4 messages, 95 flow steps), accepted through the real gate in a throwaway database.
@@ -434,6 +437,29 @@ The MCP server has `accept_design` and `build_prototype`.
 - **No OS sandbox.** This container has no bubblewrap, so the network limit rests on the hook, the pinned `.npmrc`, a locked `package.json` and no web tools.
 
 Run it with `python evals/run_prototype_evals.py` (needs `SPECWRIGHT_API_KEY` and `npm`, about $0.65 a run). Settings: `SPECWRIGHT_PROTOTYPE_PROMPT`, `SPECWRIGHT_PROTOTYPE_MAX_TURNS`, `SPECWRIGHT_PROTOTYPE_MAX_COST`, `SPECWRIGHT_PROTOTYPE_CHECK_TIMEOUT` and `SPECWRIGHT_PROTOTYPES_DIR`.
+
+### Click-through, vision check and the trace (Session 27)
+
+Session 26's checks read source text. These three look at the running prototype. ADR 0040 has the reasoning.
+
+- **Click-through** (`python evals/run_clickthrough_evals.py`, no key). Playwright opens the built files, walks every flow from `design.json` step by step, clicks the element tagged with each `data-step` and checks the click lands on the step's next screen. A step is **ok**, **dead** (the element is there but can't be clicked, or lands on the wrong screen) or **missing**. Gate: 0 dead links.
+- **Vision check** (`python evals/run_vision_evals.py`, needs a key, about 50 model calls per prototype). One screenshot of every screen in every state goes to the main model with the screen's spec. It says whether each listed component and the state are visibly there. The report lists flags only, with the reason and the picture.
+- **The trace.** A click on a tagged element in the Prototype tab opens a side panel with the story, the criterion and the evidence behind it, using the same evidence card as a PRD citation. The prototype runs in `<iframe sandbox="allow-scripts">` and talks to the page only by message.
+
+**Click-through results** (the two builds of `design_v1/accepted_design.json` from 2026-12-07, prompt v1, 11 screens, 20 flows, 95 steps):
+
+| Build | Code checks | Flows completed | Steps ok | Dead links | Missing steps | Gate |
+| --- | --- | --- | --- | --- | --- | --- |
+| Run 1 ($0.70, 19 turns) | 5 of 5 | 18 of 20 | 92 of 95 | 3 | 0 | **fail** |
+| Run 2 ($0.66, 17 turns) | 4 of 5 | 20 of 20 | 95 of 95 | 0 | 0 | pass |
+
+- **Run 1's dead links** (`FT-5.S1:4`, `FT-5.S2:b1.2`, `FT-5.S2:b2.2`) sit under a full-screen overlay that is open when screen SC-4 or SC-5 loads. This is the same habit ADR 0038 found by hand. The reasons are in `evals/results/*_clickthrough_design_v1_flagged.md`, waiting for your ruling.
+- **The two builds fail in opposite places.** Run 1 passes every code check and fails the click-through. Run 2 passes the click-through and fails the traceability check (7 of 29 criteria in no `data-ac`).
+- **Next:** feed the failing steps back to the builder as a repair loop, and run the click-through after each repair.
+
+**Vision results.** Not run yet. The screenshots were taken (50 pictures), and the first model call failed with "credit balance is too low" on the API key. Once the key is funded: `python evals/run_vision_evals.py`. The scoring, the flags and the report are tested with a scripted model.
+
+Settings: `SPECWRIGHT_PROTOTYPE_VISION_PROMPT`. The evals need Playwright (`pip install -e "backend[evals]"`). Set `SPECWRIGHT_CHROMIUM` to a Chromium binary if the one that came with the package isn't installed.
 
 ## Use Specwright from Claude (MCP server)
 

@@ -18,7 +18,7 @@ import threading
 from contextlib import asynccontextmanager
 
 from fastapi import BackgroundTasks, FastAPI, Form, HTTPException, Query, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 
 from app.agents.critic import Critique, critique_problems
 from app.config import settings
@@ -46,6 +46,7 @@ from app.prototypes import (
     run_build, start_build,
 )
 from app.retrieval.projects import ProjectSearch, SearchUnavailableError, UnknownProjectError
+from app.traceability import TRACER_JS, TRACER_NAME, Trace, build_trace, with_tracer
 from pydantic import BaseModel, Field
 
 from app.schemas import Evidence, ProblemList, SearchResponse, SearchResult, SourceType
@@ -639,22 +640,49 @@ def get_project_prototype(project_id: str) -> dict:
 
 
 # What the browser may do with a prototype's files. A prototype never calls out, so the page may not either, even if a build slipped a call in.
+# `Access-Control-Allow-Origin: *` is for the Prototype tab's sandboxed iframe: its page has no origin, and a browser only runs
+# a module script (Vite's output) for such a page if the file's answer allows it. The files hold nothing private.
 _PROTOTYPE_HEADERS = {
     "Content-Security-Policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; form-action 'none'",
     "X-Content-Type-Options": "nosniff",
+    "Access-Control-Allow-Origin": "*",
 }
 
 
-@app.get("/projects/{project_id}/prototype/files/{file_path:path}")
-def get_project_prototype_file(project_id: str, file_path: str = "") -> FileResponse:
-    """A file of the built prototype (index.html by default). Only files inside the build's dist/ folder are served."""
+@app.get("/projects/{project_id}/prototype/trace")
+def get_project_prototype_trace(project_id: str, story: list[str] = Query(default=[]), ac: list[str] = Query(default=[])) -> Trace:
+    """What stands behind a tagged element of the built prototype: the story, the acceptance criterion and the evidence.
+
+    Pass the element's `data-story` and `data-ac` values as `story=FT-1.S1&ac=FT-1.AC2` (repeat a parameter for more than one).
+    It answers from the design version the prototype was built from. An ID that design doesn't have is listed in `unknown`.
+    The evidence is what the PRD saved on each story (a criterion has none of its own, and `evidence_note` says so).
+    """
     built = PROTOTYPES.latest_built(project_id)
     if built is None:
         raise HTTPException(404, f"No built prototype for project {project_id!r}. POST /projects/{project_id}/prototype first.")
+    if len(story) + len(ac) > 50:
+        raise HTTPException(400, "At most 50 IDs in one request.")
+    design = DESIGNS.get(project_id, built.design_version)
+    return build_trace(design, PRDS.get(project_id, design.prd_version).prd.scope, story, ac)
+
+
+@app.get("/projects/{project_id}/prototype/files/{file_path:path}")
+def get_project_prototype_file(project_id: str, file_path: str = "") -> Response:
+    """A file of the built prototype (index.html by default). Only files inside the build's dist/ folder are served.
+
+    index.html gets one extra script (traceability.py) that reports clicks on tagged elements to the page around the iframe.
+    """
+    built = PROTOTYPES.latest_built(project_id)
+    if built is None:
+        raise HTTPException(404, f"No built prototype for project {project_id!r}. POST /projects/{project_id}/prototype first.")
+    if file_path == TRACER_NAME:
+        return Response(TRACER_JS, media_type="text/javascript", headers=_PROTOTYPE_HEADERS)
     dist = (prototype_dir(project_id, built.design_version) / "dist").resolve()
     target = (dist / (file_path or "index.html")).resolve()
     if not target.is_relative_to(dist) or not target.is_file():
         raise HTTPException(404, "No such file in the prototype.")
+    if target == dist / "index.html":
+        return Response(with_tracer(target.read_text(encoding="utf-8")), media_type="text/html", headers=_PROTOTYPE_HEADERS)
     return FileResponse(target, headers=_PROTOTYPE_HEADERS)
 
 

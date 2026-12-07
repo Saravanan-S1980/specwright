@@ -16,6 +16,7 @@ wrote earlier and the repo already holds.
 | flagged PRD (opt-in)   | the PRD as first written, with the one sentence the real checker flagged   |
 | design writer          | the saved design run: surfaces, screens, messages, notes, flows            |
 | design critic          | the saved design run's findings (it ended with 0 flagged)                  |
+| prototype builder      | a saved real build: its built files and its report (Session 27)            |
 
 The agents (the critic, the feature critic, the checker, the design critic) run their real loops: the replay only
 answers `call_with_tools` with a tool call, then a submit. So the code that checks an answer still runs.
@@ -31,6 +32,7 @@ Use `install(setattr)`: pass `monkeypatch.setattr` in a test, or plain `setattr`
 
 import json
 import re
+import shutil
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Callable
@@ -47,6 +49,7 @@ DATASET = REPO / "evals/datasets/clinic_mixed_v1.1"
 PROBLEMS = REPO / "evals/datasets/define_v1/problems.json"
 DEFINE_RUN = REPO / "evals/results/2026-12-02T02-13-28Z_define_v1_define_v2_claude-sonnet-5-5.json"
 PRD_RUN = REPO / "evals/results/2026-12-06T14-29-56Z_prd_v1_prd_v1_claude-sonnet-5-5.json"
+PROTOTYPE_BUILD = REPO / "backend/tests/fixtures/prototype_build"  # the built files and report of a real builder run
 DESIGN_RUN = REPO / "evals/results/2026-12-06T16-18-07Z_design_v1_design_v2_claude-sonnet-5-5.json"
 
 # The features the saved PRD and design runs were written from. A project that accepts these five gets the saved PRD.
@@ -190,6 +193,15 @@ class Replay:
         # No answer for any flagged sentence. In flagged mode the loop is off and this is never called (see FlaggedModeSettings).
         return CorrectionSet(corrections=[])
 
+    def prototype_builder(self, spec, scope, out_dir, *, project_id, design_version):
+        """Stand in for the agent: copy the built files of a saved real build into the folder, and hand back that build's report."""
+        from app.agents.prototype_builder import BuildReport
+
+        shutil.rmtree(out_dir, ignore_errors=True)
+        shutil.copytree(PROTOTYPE_BUILD / "built", out_dir / "dist")
+        saved = json.loads((PROTOTYPE_BUILD / "report.json").read_text(encoding="utf-8"))
+        return BuildReport.model_validate({**saved, "project_id": project_id, "design_version": design_version})
+
     def design_critic(self, model, system, messages, tools, effort="medium", max_tokens=8000):
         feature = _json_block(_first_message(messages), "feature")
         if not _tool_results_seen(messages):
@@ -216,6 +228,7 @@ class FlaggedModeSettings:
 
 def install(setattr: Callable) -> Replay:
     """Put the replay in place of every model call. `setattr` is monkeypatch.setattr (tests) or the builtin (the launcher)."""
+    from app import prototypes
     from app.agents import citation_checker, critic, design_critic, feature_critic
     from app.stages import classify, define, design, prd, prd_fix, synthesize
 
@@ -231,4 +244,5 @@ def install(setattr: Callable) -> Replay:
     setattr(feature_critic, "call_with_tools", r.feature_critic)
     setattr(citation_checker, "call_with_tools", r.citation_checker)
     setattr(design_critic, "call_with_tools", r.design_critic)
+    setattr(prototypes, "build_prototype", r.prototype_builder)
     return r

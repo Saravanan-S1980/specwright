@@ -1,0 +1,54 @@
+{
+ "project_id": "eval-design_v1-run2",
+ "design_version": 1,
+ "outcome": "finished",
+ "stop_reason": "success",
+ "error": null,
+ "prompt": "prototype_builder_v1",
+ "model": "claude-sonnet-5-5",
+ "max_turns": 40,
+ "max_cost_usd": 3.0,
+ "turns": 17,
+ "tool_calls": 16,
+ "cost_usd": 0.658809,
+ "duration_s": 182.0,
+ "checks": [
+  {
+   "name": "build",
+   "passed": true,
+   "problems": []
+  },
+  {
+   "name": "routes",
+   "passed": true,
+   "problems": []
+  },
+  {
+   "name": "flow_steps",
+   "passed": true,
+   "problems": []
+  },
+  {
+   "name": "traceability",
+   "passed": false,
+   "problems": [
+    "7 of 29 criteria are in no data-ac: FT-4.AC3, FT-4.AC4, FT-4.AC5, FT-4.AC8, FT-5.AC3, FT-5.AC5, FT-8.AC6"
+   ]
+  },
+  {
+   "name": "no_external_calls",
+   "passed": true,
+   "problems": []
+  }
+ ],
+ "denied": [],
+ "files": [
+  "src/App.tsx",
+  "src/index.css",
+  "src/main.tsx",
+  "src/sampleData.ts",
+  "src/screensA.tsx",
+  "src/screensB.tsx",
+  "src/ui.tsx"
+ ]
+}

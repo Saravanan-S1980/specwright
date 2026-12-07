@@ -99,8 +99,10 @@ def write_trace(record: dict[str, Any], path: Path | None = None) -> None:
         logger.warning("could not write trace: %s", exc)
 
 
-def call_structured(model: str, system: str, user: str, output_model: type[T]) -> T:
+def call_structured(model: str, system: str, user: str | list[dict[str, Any]], output_model: type[T]) -> T:
     """Ask Claude for data shaped like `output_model` and return it validated.
+
+    `user` is text, or a list of content blocks when the question includes an image (the vision check sends a screenshot).
 
     Retries once if Claude skips the tool or returns data Pydantic rejects.
     Raises StructuredOutputError if both attempts fail.
