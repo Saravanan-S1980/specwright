@@ -6,6 +6,8 @@ Feed it support tickets, interview notes, SOPs or a one-line idea. It finds the 
 
 > Status: week 1 of a 12-week public build. Follow along in the commit history.
 
+**Specwright is domain-neutral.** It works on any product's evidence: a clinic app, an expense tool, an online store. **CareSlot** (a clinic-booking app) and **Ledgerly** (a B2B expense-approval app) are fictional demo datasets, written only to test and show the tool. Neither company exists, every name and number in them is invented, and no product prompt names either one. A test (`backend/tests/test_prompts_are_domain_neutral.py`) fails if a clinic word gets into a prompt the product runs.
+
 ## Pipeline
 
 | Stage | Input | Output |
@@ -63,10 +65,23 @@ Quality is measured, not assumed. The first golden dataset is 200 synthetic supp
 | `synthesize_v3`, **Sonnet 5.5**, re-run in Session 14 (3 runs, mean, range) | 9.3 of 10 (9 to 10). P7 found in 1 of 3 runs | 9.3 of 10 (9 to 10) | - | 0.0 of 2 | 7.7 of 210 (7 to 8) | $0.0946 ($0.0909 to $0.0964), 29.5s | 2026-11-29 |
 | `synthesize_v4` (latent process problems), **Sonnet 5.5** (3 runs, mean, range) | 10.0 of 10 (10 to 10). P7 found every run | 10.0 of 10 (10 to 10) | - | 0.0 of 2 | 12.3 of 210 (10 to 15) | $0.0966 ($0.0948 to $0.0983), 30.2s | 2026-11-29 |
 | `synthesize_v4`, **Sonnet 5.5**, **`clinic_mixed_v1.1`** (v1 plus P11, 3 runs, mean, range) | 11.0 of 11 (11 to 11). P7 and P11 found every run | 11.0 of 11 (11 to 11) | - | 0.0 of 2 | 9.3 of 208 (8 to 11) | $0.0984 ($0.0981 to $0.0985), 30.4s | 2026-11-29 |
+| `synthesize_v5` (v4 with neutral examples), **Sonnet 5.5**, **`clinic_mixed_v1.1`** (3 runs, mean, range) | 11.0 of 11 (11 to 11). P7 and P11 found every run | 11.0 of 11 (11 to 11) | - | 0.0 of 2 | 9.7 of 208 (7 to 13) | $0.0983 ($0.0940 to $0.1010), 32.0s | 2026-12-06 |
+| `synthesize_v4`, **Sonnet 5.5**, **`expense_mixed_v1`** (Ledgerly, 3 runs, mean, range) | 10.0 of 10 (10 to 10). The SOP-only latent problem (P7) found every run | 10.0 of 10 (10 to 10) | - | 0.0 of 2 | 10.3 of 177 (10 to 11) | $0.0853 ($0.0848 to $0.0861), 26.4s | 2026-12-06 |
+| `synthesize_v5`, **Sonnet 5.5**, **`expense_mixed_v1`** (Ledgerly, 3 runs, mean, range) | 10.0 of 10 (10 to 10). The SOP-only latent problem (P7) found every run | 10.0 of 10 (10 to 10) | - | 0.0 of 2 | 10.7 of 177 (10 to 11) | $0.0830 ($0.0785 to $0.0875), 25.4s | 2026-12-06 |
+| `synthesize_v5`, **Sonnet 5.5**, **`expense_mixed_v1.1`** (Ledgerly, key plus 11 reviewed items, 3 runs, mean, range) | 10.0 of 10 (10 to 10) | 10.0 of 10 (10 to 10) | - | 0.0 of 2 | 1.3 of 166 (1 to 2). Lower by construction, see ADR 0036 | $0.0802 ($0.0710 to $0.0854), 23.0s | 2026-12-07 |
+| `synthesize_v4`, **Sonnet 5.5**, **`expense_mixed_v1.1`** (3 runs, mean, range) | 10.0 of 10 (10 to 10) | 10.0 of 10 (10 to 10) | - | 0.0 of 2 | 1.0 of 166 (1 to 1) | $0.0795 ($0.0707 to $0.0856), 22.3s | 2026-12-07 |
 
 Run it with `python evals/run_evals.py --dataset clinic_mixed_v1 --prompt synthesize_v3 --runs 3`. The one miss is the same every run: the SOP-only problem (front desk re-types intake and insurance by hand, 3 SOP steps). See ADR 0012.
 
 Session 14 adds `synthesize_v4`, which treats manual re-entry, workarounds and compensating checks as problems even when nobody complains, and tags each problem `voiced` or `latent`. It finds P7 in every run and still raises 0 of 2 red herrings. It also raises 1 to 2 extra problems per run that the answer key doesn't list, and I read them: they are real latent problems, not noise. See ADR 0014.
+
+### A second domain: Ledgerly (Session 25)
+
+`expense_mixed_v1` is 298 evidence items for **Ledgerly**, a fictional B2B expense-approval app: 60 tickets, 4 interviews (two employees, an approver, a finance admin), 2 meetings, a finance SOP, a requirements doc and 2 ideas. It has the same shape as the clinic set: 10 planted problems and 2 red herrings. Eight problems are voiced and two are latent (a free-text cost center that only the process documents and an interview aside show, and a Friday re-keying step that only the SOP shows). Three live in a single source type: interviews, the SOP and tickets. It is synthetic, and I wrote it before I read the new prompts. See `evals/datasets/expense_mixed_v1/README.md` and ADR 0035.
+
+The goal was no meaningful drop on the new domain, and there isn't one. `synthesize_v5` finds 10 of 10 on Ledgerly in all three runs and raises 0 of 2 red herrings. On the clinic data it still finds 11 of 11. v4 and v5 score the same on Ledgerly, so the neutral examples cost nothing on either domain. Ledgerly runs a little cheaper because it has fewer items.
+
+The near-duplicate threshold (0.93) was chosen on clinic data. On Ledgerly it still flags only one pair of near-identical remarks ("Is it in the contract?" and "Is that in the contract?"), but the margin is thinner: the closest real non-copy is 0.927, not 0.910. See ADR 0035 before you move that number.
 
 `clinic_mixed_v1.1` is the eval default. It has the same 350 items as v1 and one more answer, P11 (the printed day sheet), added by hand after I read the evidence (ADR 0015). v1 is unchanged, so its rows stay comparable. Don't compare v1 and v1.1 scores directly: v1.1 has 11 answers, not 10. The only extra problem v4 still raises is the insurance half of P7, split off.
 
@@ -228,7 +243,9 @@ Three phases: the problem critic reviews every selected problem (Opus, reused if
 | Writing prompt | Stories supported (label 2) | Criteria testable (label 2) | Stories labelled as assuming their benefit | Cost | Date |
 | --- | --- | --- | --- | --- | --- |
 | `define_v1` (1 run, 13 features) | 38 of 45 (84%), 7 partly, 0 not | 74 of 100 (74%), 16 with a question, 10 not testable | not possible | $2.34 ($0.18 a feature) | 2026-12-01 |
-| **`define_v2`** (1 run, 13 features), the default | 37 of 44 (84%), 7 partly, 0 not | **90 of 98 (92%)**, 7 with a question, 1 not testable | 9 of 44 (6 of the 7 stories below 2) | $2.29 | 2026-12-02 |
+| **`define_v2`** (1 run, 13 features) | 37 of 44 (84%), 7 partly, 0 not | **90 of 98 (92%)**, 7 with a question, 1 not testable | 9 of 44 (6 of the 7 stories below 2) | $2.29 | 2026-12-02 |
+| `define_v4` (1 run, 13 features, the baseline for v5, run on 2026-12-07; clinic examples) | 38 of 45 (84%), 7 partly, 0 not | 81 of 98 (83%), 17 with a question, 0 not testable | 10 of 45 (5 of them still judged 2) | $2.43 | 2026-12-07 |
+| `define_v5` (1 run, 13 features, neutral examples; also carries the changes of v3 and v4), the default | 38 of 47 (81%), 9 partly, 0 not | 85 of 98 (87%), 13 with a question, 0 not testable | 14 of 47 (9 of them still judged 2) | $2.33 | 2026-12-07 |
 
 `define_v2` asks for one behaviour per Then, a "so that" that comes from the cited items or is labelled as an assumption, and a persona the evidence names. Criteria got much better. Story support didn't move: what changed is that the writer's guesses are now labelled (`assumption`) and shown as warnings instead of hidden. Folding duplicates wasn't exercised in this run (the critic kept all 13 problems), so it is tested with scripted verdicts only.
 
@@ -278,6 +295,7 @@ Every run is saved as the next version with its checks attached, even when a che
 | Version | Code checks passed | Cited sentences supported | Numbers without a source | Sections rated 2 (judge) | Cost | Date |
 | --- | --- | --- | --- | --- | --- | --- |
 | `prd_v1` (2 runs, 5 features each) | 12 of 12 (100%) | 79 of 89 (89%), 0 not read | 0 | 16 of 18, mean 1.89 | $0.83 for both runs | 2026-12-02 |
+| `prd_v3` with `prd_fix_v4` and `citation_checker_v3` (1 run, 5 features) | 7 of 7 (100%) | 42 of 43 (98%) after the loop, 0 not read. One sentence still flagged | 0 | 6 of 9, mean 1.67 | $0.66 | 2026-12-07 |
 
 What the numbers show, and don't:
 - The checker flags 10 sentences, and every flag I read names a real over-reach: a clause the item doesn't say ("so sending must change", "a copay", "35 chats asking for a list"). The code checks can't see these, because the numbers and IDs are fine. The same two sentences (the 35-chat baseline and the SMS-provider dependency) are flagged in both runs.
@@ -290,7 +308,7 @@ What the numbers show, and don't:
 
 Three additions to stage 4 (ADR 0028).
 - **Choices to confirm.** A `choice` sentence that cites nothing can't be checked against evidence, so code copies it into the open questions, in its own group beside the evidence gaps. Nothing blocks on it: it is a list for the PM to confirm by reading.
-- **The fix loop** (`stages/prd_fix.py`). After the citation checker runs, each flagged sentence goes back to the writer with the checker's reason and the evidence. The writer cites an item that does say it, takes the unsupported clause out and lists it under Choices to confirm, or turns the sentence into a question. No claim is deleted (ADR 0030). Code only applies a fix that is allowed: only flagged sentences, only IDs the writer was shown, and a fact stays a fact. Only the rewritten sentences are read again. It stops after two rounds or when nothing is flagged, and every round is saved with the PRD version (`citations.rounds`, and `supported_by_round` in the history).
+- **The fix loop** (`stages/prd_fix.py`). After the citation checker runs, each flagged sentence goes back to the writer with the checker's reason and the evidence. The writer cites an item that does say it, takes the unsupported clause out and lists it under Choices to confirm, or turns the sentence into a question. No claim is deleted (ADR 0030). Code only applies a fix that is allowed: only flagged sentences, only IDs the writer was shown, and a fact stays a fact. Only the rewritten sentences are read again. It stops after two rounds or when nothing is flagged, and every round is saved with the PRD version (`citations.rounds`, and `supported_by_round` in the history). **A last pass** (Session 25, ADR 0037, `prd_fix_final_v1`) runs if a sentence is still flagged after round two: the writer must take the unsupported clause out and list it, or cite something new. If that fails too, code moves the whole sentence to Choices to confirm, unless it has to stay (the only sentence of its section, a persona, a metric's name or target, or a flagged question), and then it stays flagged and still blocks accepting. The PM is never handed back the text the checker kept rejecting. The pass is off when the loop is off (`SPECWRIGHT_PRD_FIX_ROUNDS=0`).
 - **An answer comes with its question** (ADR 0030). In a meeting or interview, "About 35 chats this month." only means something next to the turn before it ("... Count?"). When a cited item answers a question, the checker's `get_evidence` returns the question too, the fixer is shown it, and both may cite it, so a true sentence that needed the question stops being flagged. Prompts: `citation_checker_v2` and `prd_fix_v3`.
 - **Accepting.** `POST /projects/{id}/prd/{version}/accept` records the PM's sign-off. It refuses, and says which, while a saved code check failed, a sentence is still flagged after the loop, or a fact sentence was never read by the checker (a choice nobody read doesn't block).
 
@@ -336,6 +354,7 @@ Sonnet writes the **screens** once, with their states (`empty`, `loading`, `erro
 | `GET /projects/{id}/design` | The latest version: the spec, the rendered `markdown` (screens, messages, behind the scenes, and a Mermaid diagram per flow), the checks, the fix rounds, the uncertain surfaces and `history` (every version) |
 
 - **Eight code checks, no model.** Every story is served by a screen and has one flow. Every criterion is where its surface says: on a state or step (screen), in a template (message), or with a test note (system). Every message has a real channel, trigger, timing and text. Steps point at real screens, components come from the design system, every screen has the four standard states, and every screen can be reached from home.
+- **A thin first write is thrown away once** (Session 25, ADR 0037). If the first write covers under half of the screen and message criteria, or has fewer screens than accepted features, code discards it and writes again, at most once. The second write is kept whatever it covers, and the fix loop takes it from there. The retry is saved on the design (`spec.write_retry`: the reason, the first write's counts, the outcome), printed in the Markdown, and the eval report says its cost includes both writes. If the second write fails, the first stands.
 - **A fix loop** (ADR 0032 and 0033). Failed checks and the critic's flags go back to the writer with the whole design. It answers with only the items it changed, code re-runs the checks and asks the critic again, and a round is kept only if the problems drop and the checks don't get worse. At most two rounds. It can't change a story, a criterion or a surface, so a criterion no screen can show stays visibly flagged.
 - **The design critic** (`agents/design_critic.py`, Opus) reads each feature's screen and message criteria against its flows and templates. It has to read the screens with `get_screen` before it can say a user can do something. System criteria never go to it. The report saved is the critic's view of the design saved.
 - **Surface rulings are saved on the feature.** `FeatureStore.set_surfaces` (or a `PATCH` on `acceptance_criteria`) writes a surface with who and when in the edit history, and design never classifies a criterion that has one.
@@ -348,6 +367,9 @@ Sonnet writes the **screens** once, with their states (`empty`, `loading`, `erro
 | `design_v1` (2 runs, v1 prompts) | 10 of 14 (71%) | 56 of 78 (72%), 11 criteria no screen could show | not separated | 28 of 78 | $1.50 | 2026-12-06 |
 | `design_v1` (2 runs, v2 prompts) | 16 of 16 (100%) before and after the fix loop | 55 of 55 (100%) | 23, each with a test note | 1 of 55 | $1.59 | 2026-12-06 |
 | `design_v1` (1 run, with saved rulings and critic flags in the fix loop) | 8 of 8 before and after | 29 of 29 (100%) | 10, each with a test note | 2 before the loop, 0 after | $1.28 | 2026-12-06 |
+| `design_v3` (1 run, neutral prompts) **a bad run**: the writer returned 1 screen with no components and no messages | 5 of 8 (62%) before and after; the fix loop reverted both rounds | 3 of 29 (10%) | 10, none with a test note | 28 of 29 | $0.83 | 2026-12-07 |
+| `design_v2` prompts, same day, same inputs (1 run, a check on the run above) | 8 of 8 after, 7 of 8 before | 29 of 29 (100%) | 10, each with a test note | 3 before the loop, 0 after | $1.31 | 2026-12-07 |
+| `design_v3` (1 run, a repeat of the bad run) | 8 of 8 after, 7 of 8 before | 29 of 29 (100%) | 10, each with a test note | 2 before the loop, 0 after | $1.27 | 2026-12-07 |
 
 - **The 11 criteria with no screen are now system criteria with a test note.** The v1 flags were right and the stage was wrong. FT-8.AC6 (the patient gets a message within 15 minutes) now has a message template.
 - **The fix loop ran once the critic's flags joined it.** The first two runs passed every check, so nothing was fixed. In the third run the critic flagged FT-8.AC7 and FT-13.AC4, one round fixed both (the FT-13 flow gained a branch that edits and saves the policy number), and the critic's second look found no flags. It is one run, and the same critic judged the fix.

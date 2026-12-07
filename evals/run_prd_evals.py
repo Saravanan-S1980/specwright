@@ -6,7 +6,7 @@ Run from the repo root:
 It takes the fixed set of accepted features in `datasets/prd_v1/accepted_features.json`, writes a PRD
 for them on the clinic_mixed_v1.1 evidence with the real stage, runs the
 citation-checker agent, runs the fix loop, runs the seven code checks, then an LLM judge rates every written section 0 to 2 with the rubric in
-prompts/prd_judge_v1.md. It needs SPECWRIGHT_API_KEY and costs about a dollar a run. It needs no
+prompts/prd_judge_v3.md. It needs SPECWRIGHT_API_KEY and costs about a dollar a run. It needs no
 Voyage key: the PRD stage never searches.
 
 Session 22 added the fix loop (`stages/prd_fix.py`): flagged sentences go back to the writer for up to two
@@ -50,13 +50,13 @@ from app.stages.prd_fix import run_fix_loop  # noqa: E402
 from app.stages.define import Feature  # noqa: E402
 from app.stages.prd import WRITTEN_SECTIONS, Prd, run_code_checks, unsourced_numbers  # noqa: E402
 from app.store import StoredProblem  # noqa: E402
-from run_evals import load_evidence, read_trace_since, usage_and_cost  # noqa: E402
+from run_evals import dataset_description, dataset_tag, load_evidence, read_trace_since, usage_and_cost  # noqa: E402
 
 DATASETS_DIR = ROOT / "evals" / "datasets"
 RESULTS_DIR = ROOT / "evals" / "results"
 DEFAULT_DATASET = "prd_v1"
 PROBLEMS_DATASET = "define_v1"  # the problems the fixed features were written from
-DEFAULT_JUDGE_PROMPT = "prd_judge_v2"  # v2 = v1 + "awkward sentences count against a section" (Session 22)
+DEFAULT_JUDGE_PROMPT = "prd_judge_v3"  # v2 = v1 + "awkward sentences count against a section" (Session 22); v3 takes the product from a <dataset> line (Session 25)
 JUDGE_PROMPT = ROOT / "backend" / "app" / "prompts" / f"{DEFAULT_JUDGE_PROMPT}.md"
 AUDIT_SIZE, AUDIT_SEED = 12, 21
 
@@ -108,8 +108,11 @@ def section_text(prd: Prd, section: str) -> str:
     return "\n".join(lines)
 
 
-def judge_brief(prd: Prd, features: list[Feature], evidence_by_id: dict[str, Evidence]) -> str:
-    """The judge's input. Everything uploaded or model-written is escaped inside a tag."""
+def judge_brief(prd: Prd, features: list[Feature], evidence_by_id: dict[str, Evidence], domain: str = "") -> str:
+    """The judge's input. Everything uploaded or model-written is escaped inside a tag.
+
+    `domain` is the one-line dataset description from the dataset's manifest. It opens the brief.
+    """
     cited = list(dict.fromkeys(i for r in prd_stage.iter_sentences(prd, with_assumptions=False)
                                for i in r.sentence.evidence_ids))
     evidence = []
@@ -121,7 +124,7 @@ def judge_brief(prd: Prd, features: list[Feature], evidence_by_id: dict[str, Evi
     titles = "\n".join(f"- {f.id}: {escape(f.title, quote=False)}" for f in features)
     sections = [f'<section name="{name}">\n{escape(section_text(prd, name), quote=False)}\n</section>'
                 for name in WRITTEN_SECTIONS]
-    return f"<features>\n{titles}\n</features>\n\n" + "\n\n".join(sections) + "\n\n" + "\n\n".join(evidence)
+    return dataset_tag(domain) + f"<features>\n{titles}\n</features>\n\n" + "\n\n".join(sections) + "\n\n" + "\n\n".join(evidence)
 
 
 def missing_sections(judgment: PrdJudgment) -> list[str]:
@@ -131,10 +134,10 @@ def missing_sections(judgment: PrdJudgment) -> list[str]:
 
 
 def judge_prd(prd: Prd, features: list[Feature], evidence_by_id: dict[str, Evidence],
-              model: str, prompt: Path = JUDGE_PROMPT) -> tuple[PrdJudgment, list[str]]:
+              model: str, prompt: Path = JUDGE_PROMPT, domain: str = "") -> tuple[PrdJudgment, list[str]]:
     """Rate one PRD. Asks twice if the first answer skips a section. Returns (judgment, sections still missing)."""
     system = prompt.read_text(encoding="utf-8")
-    user = judge_brief(prd, features, evidence_by_id)
+    user = judge_brief(prd, features, evidence_by_id, domain)
     for _ in range(2):
         judgment = call_structured(model=model, system=system, user=user, output_model=PrdJudgment)
         gaps = missing_sections(judgment)
@@ -356,8 +359,9 @@ def run_once(features: list[Feature], problems: dict[str, list[StoredProblem]], 
     checks = run_code_checks(prd, features, problems, evidence_by_id, allowed=allowed)
     unsourced = unsourced_numbers(prd, evidence_by_id)
     judge_prompt = JUDGE_PROMPT.with_name(f"{args.judge_prompt}.md")
-    judgment, gaps = judge_prd(prd, features, evidence_by_id, args.judge_model, judge_prompt)
-    judgment_before, _ = judge_prd(prd_before, features, evidence_by_id, args.judge_model, judge_prompt)
+    domain = getattr(args, "domain", "")  # one line on the product, from the evidence dataset's manifest
+    judgment, gaps = judge_prd(prd, features, evidence_by_id, args.judge_model, judge_prompt, domain)
+    judgment_before, _ = judge_prd(prd_before, features, evidence_by_id, args.judge_model, judge_prompt, domain)
 
     code_checks = [c.model_dump(mode="json") for c in checks]
     citations = report.model_dump(mode="json", exclude={"batches": {"__all__": {"steps"}}})
@@ -395,7 +399,9 @@ def main() -> None:
     if not folder.is_dir():
         sys.exit(f"No dataset at {folder}")
     features, problems = load_inputs(args.dataset)
-    evidence = load_evidence(DATASETS_DIR / json.loads((folder / "accepted_features.json").read_text(encoding="utf-8"))["evidence_dataset"])
+    evidence_dir = DATASETS_DIR / json.loads((folder / "accepted_features.json").read_text(encoding="utf-8"))["evidence_dataset"]
+    evidence = load_evidence(evidence_dir)
+    args.domain = dataset_description(evidence_dir)
     print(f"{len(evidence)} evidence items, {len(features)} accepted features. Writing {args.runs} PRD(s)...")
 
     runs = []

@@ -1,0 +1,109 @@
+{
+  "dataset": "doc_types_v1",
+  "model": "claude-haiku-5-5",
+  "timestamp": "2026-12-06T18-08-16Z",
+  "latency_s": 41.7,
+  "usage": {
+    "api_calls": 33,
+    "input_tokens": 38855,
+    "output_tokens": 4046,
+    "cost_usd": 0.0059
+  },
+  "score": {
+    "total": 33,
+    "correct": 33,
+    "accuracy": 1.0,
+    "confusion": {
+      "ticket": {
+        "ticket": 6,
+        "interview": 0,
+        "sop": 0,
+        "idea": 0,
+        "transcript": 0,
+        "requirement": 0,
+        "none": 0
+      },
+      "interview": {
+        "ticket": 0,
+        "interview": 5,
+        "sop": 0,
+        "idea": 0,
+        "transcript": 0,
+        "requirement": 0,
+        "none": 0
+      },
+      "sop": {
+        "ticket": 0,
+        "interview": 0,
+        "sop": 5,
+        "idea": 0,
+        "transcript": 0,
+        "requirement": 0,
+        "none": 0
+      },
+      "idea": {
+        "ticket": 0,
+        "interview": 0,
+        "sop": 0,
+        "idea": 6,
+        "transcript": 0,
+        "requirement": 0,
+        "none": 0
+      },
+      "transcript": {
+        "ticket": 0,
+        "interview": 0,
+        "sop": 0,
+        "idea": 0,
+        "transcript": 6,
+        "requirement": 0,
+        "none": 0
+      },
+      "requirement": {
+        "ticket": 0,
+        "interview": 0,
+        "sop": 0,
+        "idea": 0,
+        "transcript": 0,
+        "requirement": 5,
+        "none": 0
+      }
+    },
+    "wrong": []
+  },
+  "reasons": {
+    "api_requirements.md": "The file uses \"The system shall\" statements, a non-functional performance target, and a spec-style title, which marks it as a requirements document.",
+    "cancellation_handling.docx": "Numbered imperative steps telling staff how to handle cancellations (ask, cancel, confirm, note), which matches a standard operating procedure.",
+    "complaints_q1.csv": "The file is a numbered table of short customer complaints (summary plus text), matching the support-ticket format despite the non-ticket-like name.",
+    "eng_planning_call.md": "Named team members discuss priorities, owners, deadlines and a recorded decision, which matches an internal planning call transcript.",
+    "escalation_procedure.txt": "Numbered imperative steps telling staff how to handle an angry patient, which is a standard operating procedure.",
+    "export_march.csv": "The content is a CSV table of support records with ticket IDs, short customer complaints in the body, and a channel column.",
+    "family_accounts_prd.md": "The document has a goal, user stories, Given/when/then acceptance criteria, and an out-of-scope section, which together mark it as a requirements spec.",
+    "feature_backlog.xlsx": "The file is a backlog of short feature wishes, each a single line with submitter, vote count and date, and none are complaints with ticket IDs or support bodies.",
+    "front_desk_checkin_sop.md": "Numbered imperative steps telling front-desk staff how to check in a patient, with a titled procedure heading.",
+    "helpdesk_dump.csv": "Tabular export with ID, short customer complaint descriptions, and priority column, which matches a help-desk dump.",
+    "helpdesk_export_q1.xlsx": "Tabular export with Ticket ID, Subject, Message, Opened date and Channel columns, each row a short customer complaint.",
+    "idea2.md": "A single short, unstructured sentence proposing a feature (\"show the wait time live... patients would love it\") with no steps, criteria, or dialogue.",
+    "idea_5.txt": "A single short unstructured suggestion (two sentences) proposing a referral program, with no steps, criteria, or conversation.",
+    "idea_voice_booking.txt": "A single unstructured question-form suggestion about a possible feature, with no structure, steps, or criteria.",
+    "interview_priya.txt": "Interviewer asks open questions and the user recounts her own experience booking a visit, in a question-and-answer format.",
+    "note_from_founder.txt": "A short, unstructured free-text suggestion of one to three sentences proposing a feature (prepaid visit packs) with no steps, owners, or requirements.",
+    "p3_notes_unlabelled.txt": "Question-and-answer format where a researcher asks a user about their own experience with the app's reminders and cancelling.",
+    "parent_session_03.md": "Interviewer asks questions and a parent answers mostly about her own experience booking for her children, in question-and-answer form.",
+    "product_sync_0312.txt": "Team meeting notes with named attendees discussing a bug, assigning an owner, and listing action items with deadlines.",
+    "ravi_call_summary.txt": "The file summarises a research call with one numbered participant (P5) describing his own experience and answering a researcher's question (\"When asked what he'd change\"), not an internal team discussion.",
+    "receptionist_chat.vtt": "A researcher asks questions and a receptionist answers, describing her own daily work in first person, so it is a user interview despite the VTT caption format.",
+    "reminders_v2_spec.pdf": "The file is a product requirements spec with a problem statement, goals, non-goals, numbered \"system shall\" requirements, and acceptance criteria.",
+    "shower_thought.md": "The content is a single two-word line, \"dark mode\", with no structure, matching a short free-text idea; the file name \"shower_thought\" also points to an idea.",
+    "sop_reminders_handling.pdf": "Numbered imperative steps telling staff how to handle a reminder complaint (open booking, check time zone, correct, tag case).",
+    "standup_recording.vtt": "WebVTT captions with named speakers discussing team status, blockers and next steps in a standup, which is an internal team meeting.",
+    "support_escalation_review.md": "Named team members discuss an escalation, make a decision with an owner (Omar fixes dedupe), and park a next step, which matches an internal meeting transcript.",
+    "support_inbox_hinglish.csv": "The file is a semicolon-separated table of case IDs, short customer complaint messages (in Hinglish), and dates, which matches a support inbox export.",
+    "telehealth_reqs.txt": "The content is a list of MUST/SHOULD/WON'T statements with scope exclusions and an open question, which is a requirements document for something to build.",
+    "tickets_weird_headers.csv": "The content is a CSV of customer support tickets with ID, title, content and customer columns containing short complaints and questions.",
+    "waitlist_requirements.docx": "The content has a goal, \"the system must\" statements, and acceptance criteria, which is a requirements/spec document for a feature to build.",
+    "walkin_procedure.txt": "Numbered imperative steps telling staff how to handle walk-in patients, which is a standard operating procedure.",
+    "weekly_notes_final_v2.txt": "Notes from an internal team call among named colleagues (Dana, Omar, Li) covering action owners, decisions and next call time.",
+    "weekly_sync_minutes.docx": "Named team members discuss a bug, owners and next steps in a weekly sync, which matches meeting notes."
+  }
+}

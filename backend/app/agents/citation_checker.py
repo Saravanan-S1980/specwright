@@ -185,7 +185,7 @@ def check_findings(args: CheckInput, batch: list[Ref], seen: set[str]) -> list[S
 def read_evidence(args: GetEvidenceInput, evidence_by_id: dict[str, Evidence], seen: set[str]) -> str:
     """`get_evidence`, plus the question before each answer (ADR 0030).
 
-    "About 35 chats this month." is only about a waitlist next to the question before it. So an item that
+    "About 35 chats this month." is only about refunds next to the question before it. So an item that
     answers a question comes back followed by a `<question_before>` block. The checker may treat both as
     read, and a sentence that cites both is judged on both together.
     """

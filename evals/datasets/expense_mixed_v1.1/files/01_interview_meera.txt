@@ -1,0 +1,40 @@
+Interviewer: Thanks for making time, Meera. Walk me through how you file an expense.
+Meera: I'm a sales rep, so I'm on the road three weeks out of four. I file from my phone, usually in an airport.
+Interviewer: What does a normal claim look like?
+Meera: Snap the receipt, pick the category, type the amount, submit. Two minutes when it works.
+Interviewer: When doesn't it work?
+Meera: The receipt photo. About one in three uploads fails with "file could not be processed". I retake it and get the same thing.
+Interviewer: Does it say why?
+Meera: No. Last week I tried a taxi receipt five times. In the end I typed the amount and wrote "receipt attached, can't upload" in the notes.
+Interviewer: Did that go through?
+Meera: Finance bounced it. They want the image. So I carried the paper receipt around for a month until I found a scanner.
+Interviewer: Do you ever lose work in the app?
+Meera: Constantly. I start a claim in the taxi, switch to my email to find a booking number, and when I come back it has logged me out and the draft is gone.
+Interviewer: Gone completely?
+Meera: Completely. Six line items for a conference trip, vanished. I retyped them on my laptop that night.
+Interviewer: How long before it logs you out?
+Meera: I don't know exactly. It feels like ten minutes. I now write the amounts in my notes app first and copy them across.
+Interviewer: What happens after you submit?
+Meera: Nothing, for a long time. My last hotel claim sat for eleven days.
+Interviewer: Do you know why?
+Meera: My manager says she never saw it. The only notice she gets is an email that lands in a folder with fifty other notifications.
+Interviewer: What do you do about that?
+Meera: I message her on chat: "can you approve my thing". That's my whole process.
+Interviewer: Do you claim in foreign currencies?
+Meera: Yes. I was in Frankfurt and Lisbon in March and paid in euros on my own card.
+Interviewer: How did that look in the app?
+Meera: I entered 212 euros. The app converted it to dollars and the number was almost four percent below what my card statement showed.
+Interviewer: Which amount did you get paid?
+Meera: The app's. So I'm out of pocket on every trip abroad.
+Interviewer: Have you had one receipt that covers more than one project?
+Meera: Yes, a client dinner and a team hotel on the same bill. The app lets me put a receipt on one project only.
+Interviewer: What did you do?
+Meera: I submitted it twice with half the amount each and the same photo. Then finance asked me why I'd submitted a duplicate.
+Interviewer: Is there anything you like?
+Meera: Submitting from the phone is quick when it works. The categories are sensible.
+Interviewer: Anything about the approver side you've noticed?
+Meera: I just see the status. It says "pending" and that's all it ever says.
+Interviewer: Last thing. What would you change first?
+Meera: Make the photo upload work. Everything else I can live with.
+Interviewer: Thank you, that's very helpful.
+Meera: Sure. Safe travels to you too.

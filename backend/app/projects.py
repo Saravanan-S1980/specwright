@@ -30,7 +30,7 @@ class ProjectNameError(ValueError):
 
 
 def slugify(name: str) -> str:
-    """'Clinic app, Q1!' -> 'clinic-app-q1'. The ID goes in URLs, so it keeps to letters, digits and hyphens."""
+    """'Expense app, Q1!' -> 'expense-app-q1'. The ID goes in URLs, so it keeps to letters, digits and hyphens."""
     slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:40].strip("-")
     return slug or "project"
 

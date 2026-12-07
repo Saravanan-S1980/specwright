@@ -110,7 +110,7 @@ def make_spec(fid="FT-1") -> DesignSpec:
         screens=[Screen(id=f"SC-{n}", **d.model_dump()) for n, d in enumerate(inventory.screens, start=1)],
         messages=[Message(id=f"MSG-{n}", **d.model_dump()) for n, d in enumerate(inventory.messages, start=1)],
         behind_the_scenes=inventory.behind_the_scenes, flows=good_flows(fid).flows,
-        prompt="design_v2", flows_prompt="design_flows_v2", model="m")
+        prompt="design_v3", flows_prompt="design_flows_v2", model="m")
 
 
 def scripted(monkeypatch, inventory=None, flows=None, surfaces=None, fixes=None):
@@ -241,7 +241,7 @@ def test_write_design_adds_ids_and_copies_stories_and_criteria_from_the_prd(monk
     assert spec.entry_screen == "SC-1"
     assert [s.id for s in spec.stories] == ["FT-1.S1", "FT-1.S2"] and spec.stories[1].text.startswith("As front desk staff")
     assert [f.story_id for f in spec.flows] == ["FT-1.S1", "FT-1.S2"] and spec.errors == []
-    assert (spec.prompt, spec.flows_prompt) == ("design_v2", "design_flows_v2")
+    assert (spec.prompt, spec.flows_prompt) == ("design_v3", "design_flows_v2")
     # One call for the screens, then one for the feature's flows, each with its own prompt.
     assert [c["output_model"] for c in seen["calls"]] == [ScreenInventory, FlowSet]
     assert seen["calls"][0]["system"] != seen["calls"][1]["system"]

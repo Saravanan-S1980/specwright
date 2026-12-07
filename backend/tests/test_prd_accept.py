@@ -26,6 +26,11 @@ def write() -> dict:
     return r.json()
 
 
+def lone_flagged_draft():
+    """A draft whose only problem-statement sentence is the one the checker flags (number 2). It can't leave its section."""
+    return make_draft(problem_statement=[Sentence(text="A claim with a made-up source.", kind="fact", evidence_ids=["T-2"])])
+
+
 def flagged_draft():
     """A draft whose second problem-statement sentence cites a made-up ID. The scripted checker flags sentence 3 of its batch."""
     return make_draft(problem_statement=[
@@ -92,16 +97,27 @@ def test_a_failed_code_check_blocks_acceptance_and_says_which(project, models):
 
 
 def test_a_flag_the_fix_loop_did_not_resolve_blocks_acceptance_and_names_the_sentence(project, models):
-    models["draft"] = flagged_draft()
-    models["checker"].supported = lambda n: n != 3  # problem_statement.2
+    # The sentence is the section's only one, so even the last pass can't move it out. The gate still holds.
+    models["draft"] = lone_flagged_draft()
+    models["checker"].supported = lambda n: n != 2  # problem_statement.1
     body = write()
-    assert [f["ref"] for f in body["citations"]["findings"] if not f["supported"]] == ["problem_statement.2"]
-    assert len(body["citations"]["rounds"]) == 2  # the default fixer fixes nothing, so both rounds ran
+    assert [f["ref"] for f in body["citations"]["findings"] if not f["supported"]] == ["problem_statement.1"]
+    assert len(body["citations"]["rounds"]) == 3  # the default fixer fixes nothing: two rounds and the last pass
 
     r = client.post("/projects/demo/prd/1/accept")
     assert r.status_code == 409
-    assert "Unresolved checker flag on problem_statement.2" in r.json()["detail"]
-    assert "A claim with a made-up source." in r.json()["detail"] and "checked 3" in r.json()["detail"]
+    assert "Unresolved checker flag on problem_statement.1" in r.json()["detail"]
+    assert "A claim with a made-up source." in r.json()["detail"] and "checked 2" in r.json()["detail"]
+
+
+def test_a_flag_the_last_pass_moved_to_choices_no_longer_blocks_acceptance(project, models):
+    """The sentence has a sibling, so it moves whole under Choices to confirm and the PM reads it there (ADR 0037)."""
+    models["draft"] = flagged_draft()
+    models["checker"].supported = lambda n: n != 3  # problem_statement.2
+    body = write()
+    assert all(f["supported"] for f in body["citations"]["findings"])
+    assert "A claim with a made-up source." in body["markdown"].split("### Choices to confirm")[1]
+    assert client.post("/projects/demo/prd/1/accept").status_code == 200
 
 
 def mark_unchecked(version: int, *refs: str) -> None:
@@ -148,10 +164,10 @@ def test_a_resolved_flag_does_not_block(project, models):
 
 
 def test_the_store_raises_typed_errors_the_routes_turn_into_statuses(project, models):
-    models["draft"] = flagged_draft()
-    models["checker"].supported = lambda n: n != 3
+    models["draft"] = lone_flagged_draft()
+    models["checker"].supported = lambda n: n != 2
     write()
-    with pytest.raises(PrdNotAcceptableError, match="problem_statement.2"):
+    with pytest.raises(PrdNotAcceptableError, match="problem_statement.1"):
         PRDS.accept("demo", 1)
     with pytest.raises(PrdNotFoundError):
         PRDS.accept("demo", 9)

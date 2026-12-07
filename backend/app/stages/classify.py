@@ -15,8 +15,8 @@ from app.ingest.preview import HEAD_CHARS
 from app.llm import call_structured
 from app.schemas import SourceType
 
-PROMPT_PATH = Path(__file__).parent.parent / "prompts" / "classify_v1.md"
-PROMPT_VERSION = "classify_v1"
+PROMPT_PATH = Path(__file__).parent.parent / "prompts" / "classify_v2.md"
+PROMPT_VERSION = "classify_v2"
 
 
 class Classification(BaseModel):

@@ -42,8 +42,8 @@ def configure_prompt(monkeypatch) -> dict:
     return seen
 
 
-def test_default_prompt_is_v4():
-    assert config.settings.synthesize_prompt == "synthesize_v4"
+def test_default_prompt_is_v5():
+    assert config.settings.synthesize_prompt == "synthesize_v5"
 
 
 def test_env_var_overrides_the_default(monkeypatch):

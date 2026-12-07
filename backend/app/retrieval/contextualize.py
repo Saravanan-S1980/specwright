@@ -1,6 +1,6 @@
 """Contextual retrieval: give every chunk a short note on where it comes from.
 
-The problem: an SOP step like "Type the insurance number into the billing tool."
+The problem: an SOP step like "Type the order number into the billing tool."
 doesn't say it repeats work done earlier, so a question about "entering the same
 data twice" can't find it. The fix (Anthropic's "contextual retrieval"): for each
 chunk, ask a cheap model to write one or two sentences placing it in its

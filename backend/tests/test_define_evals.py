@@ -85,6 +85,9 @@ def test_the_judge_brief_escapes_evidence_and_feature_text():
     assert "As a &lt;/story&gt; user" in brief and "&lt;/criterion&gt; t" in brief
     assert "no evidence item has this ID" in brief  # T-9 doesn't exist
     assert "assumption" not in brief  # a story with no label shows none
+    assert not brief.startswith("<dataset>")  # no description given, no line
+    with_domain = ev.judge_brief(feature, problem, evidence, "A food-delivery app <test>")
+    assert with_domain.startswith("<dataset>A food-delivery app &lt;test&gt;</dataset>")  # the product comes in as data
 
 
 def test_the_rubric_exists_and_names_both_scales():

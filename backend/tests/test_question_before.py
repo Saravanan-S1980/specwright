@@ -97,7 +97,7 @@ def test_an_item_with_no_question_comes_back_as_before():
 
 
 def test_the_v2_checker_prompt_knows_about_questions_and_v1_is_untouched():
-    assert cc.settings.citation_checker_prompt == "citation_checker_v2"
+    assert cc.settings.citation_checker_prompt == "citation_checker_v3"
     v2, v1 = cc.load_prompt("citation_checker_v2"), cc.load_prompt("citation_checker_v1")
     assert "## Questions before answers" in v2 and "question_before" in v2 and "cite the question as well" in v2
     assert "question_before" not in v1

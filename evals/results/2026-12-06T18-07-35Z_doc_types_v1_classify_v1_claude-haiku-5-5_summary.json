@@ -1,0 +1,22 @@
+{
+  "accuracy": {
+    "mean": 1.0,
+    "min": 1.0,
+    "max": 1.0
+  },
+  "correct": {
+    "mean": 33,
+    "min": 33,
+    "max": 33
+  },
+  "cost_usd": {
+    "mean": 0.0059,
+    "min": 0.0059,
+    "max": 0.006
+  },
+  "latency_s": {
+    "mean": 41.3333,
+    "min": 41.0,
+    "max": 41.7
+  }
+}

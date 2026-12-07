@@ -14,6 +14,11 @@ It can't touch a sentence nobody flagged, can't cite an ID it wasn't shown, and 
 into a choice (a choice with no citation is never read by the checker, so that would be a way to
 make a flag disappear). A correction code refuses leaves the sentence flagged, with the reason.
 
+If a sentence is still flagged after the last round, there is one more pass (ADR 0037): the writer is told to take
+the unsupported clause out and list it under Choices to confirm, and the checker reads the result. A sentence that
+still fails (or that the writer didn't answer) moves to the choices whole, when its section can spare it. The text the
+checker keeps rejecting is never what the PM gets back, and nothing is deleted.
+
 Every round is written down as a `FixRound` (stages/prd.py) and saved with the PRD version.
 Nothing here raises: a writer that fails ends the loop and the PRD keeps its flags.
 """
@@ -41,6 +46,11 @@ LIST_SECTIONS = ("summary", "problem_statement", "goals", "non_goals", "dependen
 
 def available_prompts() -> list[str]:
     return sorted(p.stem for p in PROMPT_DIR.glob("prd_fix_v*.md"))
+
+
+def load_final_prompt() -> str:
+    """The last-pass prompt. Not in `available_prompts`: it isn't a version of the round prompt, it is its own job."""
+    return (PROMPT_DIR / f"{settings.prd_fix_final_prompt}.md").read_text(encoding="utf-8")
 
 
 def load_prompt(version: str | None = None) -> str:
@@ -131,13 +141,15 @@ def _sentence_ids(prd: Prd) -> dict[int, str]:
 
 def apply_corrections(
     prd: Prd, flagged: list[CheckedSentence], corrections: list[Correction], allowed: set[str], evidence_ids: set[str],
+    final: bool = False,
 ) -> list[AppliedCorrection]:
     """Apply what is allowed to `prd` (in place) and say what happened to each flagged sentence.
 
     A correction is refused, and its sentence stays flagged, if it names a sentence that wasn't flagged,
     cites an ID the writer wasn't shown, leaves a fact with no citation, repeats the original text,
     asks to remove a sentence that has to stay, or comes back clearly shorter (under 80% of the words)
-    without saying what it took out in `moved_to_confirm`. That last rule is a size test, not a reading of
+    without saying what it took out in `moved_to_confirm`. In the last pass (`final=True`) a correction must also take a clause
+    out, or cite something new: the same citations with nothing moved is what the earlier rounds already tried. That last rule is a size test, not a reading of
     meaning: code can't tell a dropped claim from a tighter phrasing, so it asks the writer to say. A flagged sentence the writer didn't answer is listed as refused too.
     """
     by_ref = {f.ref: f for f in flagged}
@@ -184,6 +196,8 @@ def apply_corrections(
             refuse(f"It cites {', '.join(unknown)}, which the writer wasn't shown.")
         elif f.kind == "fact" and not ids:
             refuse("A fact has to cite at least one item.")
+        elif final and not moved and set(ids) == set(f.evidence_ids):
+            refuse("This is the last pass: take the unsupported clause out and list it in moved_to_confirm.")
         elif text == f.text.strip() and ids == list(dict.fromkeys(f.evidence_ids)):
             refuse("The sentence and its citations are unchanged.")
         elif not moved and _words(text) < SHORTER_BY * _words(f.text):
@@ -226,6 +240,73 @@ def _rekey(report: CitationReport, before: dict[str, Sentence], prd: Prd) -> Non
     report.unchecked = [new_ref[r] for r in report.unchecked if new_ref.get(r)]
 
 
+def _recheck(prd: Prd, report: CitationReport, evidence_by_id: dict[str, Evidence], budget: CostBudget, **checker_options) -> tuple[int, float]:
+    """Read again only what was rewritten: sentences that cite something and have no finding yet. Returns (how many, cost)."""
+    have = {f.ref for f in report.findings} | set(report.unchecked)
+    fresh = [r for r in iter_sentences(prd, with_assumptions=False) if r.sentence.evidence_ids and r.ref not in have]
+    rechecked = check_refs(fresh, evidence_by_id, budget, **checker_options)
+    order = {r.ref: n for n, r in enumerate(iter_sentences(prd))}
+    report.findings = sorted(report.findings + rechecked.findings, key=lambda f: order[f.ref])
+    report.unchecked += rechecked.unchecked
+    report.batches += rechecked.batches
+    return len(fresh), rechecked.cost_usd
+
+
+def move_whole_sentences(prd: Prd, flagged: list[CheckedSentence]) -> list[AppliedCorrection]:
+    """Last resort for a sentence the writer couldn't fix: send the whole sentence to Choices to confirm (in place).
+
+    Code can't tell which clause failed, so the whole sentence is the clause. It is only done where the section keeps
+    another sentence, or for a metric's optional baseline (the same rule as an open question). A sentence that has to
+    stay (a persona, a question, a metric's name) is left flagged: it is better to show a flag than to lose the section.
+    """
+    results: list[AppliedCorrection] = []
+    leaving: list[str] = []
+    for f in flagged:
+        if f.ref.startswith("open_questions.") or not removable(prd, f.ref, sum(_parts(r)[0] == _parts(f.ref)[0] for r in leaving)):
+            continue
+        leaving.append(f.ref)
+        prd.open_questions.append(OpenQuestion(text=f.text, kind="choice", evidence_ids=[], origin="removed", source_ref=f.ref))
+        results.append(AppliedCorrection(
+            ref=f.ref, action="moved_to_confirm", applied=True, before=f.text, flag_reason=f.reason, moved_to_confirm=[f.text],
+            note="Still unsupported after the last pass, so the whole sentence moved to Choices to confirm."))
+    for ref in sorted(leaving, key=lambda r: (_parts(r)[0], _parts(r)[1]), reverse=True):
+        remove_sentence(prd, ref)
+    refresh_choice_questions(prd)
+    return results
+
+
+def _final_pass(prd: Prd, report: CitationReport, evidence_by_id: dict[str, Evidence], allowed_ids: list[str],
+                budget: CostBudget, model: str, items: list[Evidence], writer_down: bool = False, **checker_options) -> None:
+    """One more pass after the last round (in place, ADR 0037): clause out, then whole sentence out if it still fails."""
+    flagged = report.unsupported
+    checked_before, supported_before = _counts(report)
+    round_ = FixRound(round=len(report.rounds) + 1, final=True, flagged=[f.ref for f in flagged], checked_before=checked_before,
+                      supported_before=supported_before, checked_after=checked_before, supported_after=supported_before,
+                      still_flagged=[f.ref for f in flagged])
+    report.rounds.append(round_)
+    answer = CorrectionSet(corrections=[])  # if the writer can't answer, the fallback below still keeps the flagged text out
+    if writer_down:
+        round_.outcome, round_.error = "writer_error", "The writer failed in an earlier round, so it was not asked again."
+    else:
+        try:
+            answer = call_structured(model=model, system=load_final_prompt(), user=build_brief(flagged, items), output_model=CorrectionSet)
+        except StructuredOutputError as exc:
+            round_.outcome, round_.error = "writer_error", str(exc)
+    before = {r.ref: r.sentence for r in iter_sentences(prd)}
+    round_.corrections = apply_corrections(prd, flagged, answer.corrections, set(allowed_ids), set(evidence_by_id), final=True)
+    _rekey(report, before, prd)
+    round_.rechecked, round_.checker_cost_usd = _recheck(prd, report, evidence_by_id, budget, **checker_options)
+
+    still = report.unsupported
+    if still:
+        before = {r.ref: r.sentence for r in iter_sentences(prd)}
+        moved = move_whole_sentences(prd, still)
+        round_.corrections += moved
+        _rekey(report, before, prd)
+    round_.checked_after, round_.supported_after = _counts(report)
+    round_.still_flagged = [f.ref for f in report.unsupported]
+
+
 def run_fix_loop(
     prd: Prd, report: CitationReport, evidence_by_id: dict[str, Evidence], allowed_ids: list[str],
     budget: CostBudget | None = None, *, max_rounds: int | None = None, model: str | None = None,
@@ -266,17 +347,12 @@ def run_fix_loop(
         round_.corrections = apply_corrections(prd, flagged, answer.corrections, allowed, set(evidence_by_id))
         _rekey(report, before, prd)
 
-        # Read again only what was rewritten: sentences that cite something and have no finding yet.
-        have = {f.ref for f in report.findings} | set(report.unchecked)
-        fresh = [r for r in iter_sentences(prd, with_assumptions=False) if r.sentence.evidence_ids and r.ref not in have]
-        rechecked = check_refs(fresh, evidence_by_id, budget, **checker_options)
-        order = {r.ref: n for n, r in enumerate(iter_sentences(prd))}
-        report.findings = sorted(report.findings + rechecked.findings, key=lambda f: order[f.ref])
-        report.unchecked += rechecked.unchecked
-        report.batches += rechecked.batches
-
-        round_.rechecked = len(fresh)
-        round_.checker_cost_usd = rechecked.cost_usd
+        round_.rechecked, round_.checker_cost_usd = _recheck(prd, report, evidence_by_id, budget, **checker_options)
         round_.checked_after, round_.supported_after = _counts(report)
         round_.still_flagged = [f.ref for f in report.unsupported]
+    # Flags left after the last round get one more pass. Not when the loop is off (max_rounds 0). If the writer was
+    # down, the pass skips the model and only the code fallback runs, so the PM still doesn't get the flagged text back.
+    if max_rounds > 0 and report.unsupported:
+        writer_down = any(r.outcome == "writer_error" for r in report.rounds)
+        _final_pass(prd, report, evidence_by_id, allowed_ids, budget, model, items, writer_down=writer_down, **checker_options)
     return prd, report

@@ -1,0 +1,50 @@
+{
+  "dataset": "expense_mixed_v1",
+  "description": "A B2B expense-approval app (the fictional Ledgerly): employees file expense claims with receipts, approvers approve them, and a finance admin reviews and pays them.",
+  "files": [
+    {
+      "file": "01_interview_meera.txt",
+      "source_type": "interview"
+    },
+    {
+      "file": "02_interview_carlos.txt",
+      "source_type": "interview"
+    },
+    {
+      "file": "03_interview_hannah.txt",
+      "source_type": "interview"
+    },
+    {
+      "file": "04_interview_tomasz.txt",
+      "source_type": "interview"
+    },
+    {
+      "file": "05_idea_policy_warning.txt",
+      "source_type": "idea"
+    },
+    {
+      "file": "06_idea_split_receipts.txt",
+      "source_type": "idea"
+    },
+    {
+      "file": "07_meeting_product_sync.md",
+      "source_type": "transcript"
+    },
+    {
+      "file": "08_meeting_support_escalation.md",
+      "source_type": "transcript"
+    },
+    {
+      "file": "09_requirements_delegated_approval.md",
+      "source_type": "requirement"
+    },
+    {
+      "file": "10_sop_finance_close.md",
+      "source_type": "sop"
+    },
+    {
+      "file": "11_tickets.csv",
+      "source_type": "ticket"
+    }
+  ]
+}

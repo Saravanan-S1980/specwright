@@ -1,5 +1,6 @@
 {
   "dataset": "clinic_mixed_v1.1",
+  "description": "A health clinic's booking app (the fictional CareSlot): patients book, move and cancel appointments and get reminders by SMS, and front desk staff run check-in.",
   "files": [
     {
       "file": "01_interview_ananya.txt",

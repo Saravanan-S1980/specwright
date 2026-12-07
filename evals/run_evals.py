@@ -22,6 +22,7 @@ import statistics
 import sys
 import time
 from datetime import datetime, timezone
+from html import escape
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -51,6 +52,25 @@ def with_ext(stem: Path, ext: str) -> Path:
     so runs would overwrite each other.
     """
     return stem.with_name(stem.name + ext)
+
+
+def dataset_description(dataset_dir: Path) -> str:
+    """One line on the product a dataset is about, from its manifest.json ("description").
+
+    The eval judges get this line so their prompts hold no product of their own: the same rubric
+    grades a clinic app and an expense app (Session 25, ADR 0035). Returns "" if there is none.
+    """
+    manifest = dataset_dir / "manifest.json"
+    if not manifest.exists():
+        return ""
+    return json.loads(manifest.read_text(encoding="utf-8")).get("description", "")
+
+
+def dataset_tag(description: str) -> str:
+    """The `<dataset>` block that opens a judge's input, or "" when there is no description."""
+    if not description:
+        return ""
+    return f"<dataset>{escape(description, quote=False)}</dataset>\n\n"
 
 
 def planted_ids_of(p: dict) -> list[str]:

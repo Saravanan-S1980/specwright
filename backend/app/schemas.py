@@ -47,8 +47,8 @@ class Kind(str, Enum):
 class Variant(BaseModel):
     """One flavour of a problem: a different cause or channel, same user pain.
 
-    Example: the problem is "late reminders"; the variants are "SMS arrives
-    after the visit" and "wrong time zone". An engineer sees separate causes,
+    Example: the problem is "late notifications"; the variants are "email arrives
+    after the deadline" and "wrong time zone". An engineer sees separate causes,
     a PM sees one problem.
     """
 
@@ -63,7 +63,7 @@ class Problem(BaseModel):
 
     title: str = Field(description="Short name of the problem, under 12 words")
     description: str = Field(description="What goes wrong and for whom, 1-3 sentences")
-    persona: str = Field(description="Who is affected, e.g. 'patient booking for a parent'")
+    persona: str = Field(description="Who is affected, e.g. 'an employee filing for a colleague'")
     severity: Severity
     evidence_ids: list[str] = Field(
         min_length=1, description="IDs of the Evidence items that show this problem"

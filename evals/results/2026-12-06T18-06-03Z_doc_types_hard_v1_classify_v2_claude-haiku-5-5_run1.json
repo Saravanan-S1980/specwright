@@ -1,0 +1,97 @@
+{
+  "dataset": "doc_types_hard_v1",
+  "model": "claude-haiku-5-5",
+  "timestamp": "2026-12-06T18-06-03Z",
+  "latency_s": 23.0,
+  "usage": {
+    "api_calls": 15,
+    "input_tokens": 18663,
+    "output_tokens": 2741,
+    "cost_usd": 0.0032
+  },
+  "score": {
+    "total": 15,
+    "correct": 14,
+    "accuracy": 0.9333,
+    "confusion": {
+      "ticket": {
+        "ticket": 3,
+        "interview": 0,
+        "sop": 0,
+        "idea": 0,
+        "transcript": 0,
+        "requirement": 0,
+        "none": 0
+      },
+      "interview": {
+        "ticket": 0,
+        "interview": 2,
+        "sop": 0,
+        "idea": 0,
+        "transcript": 0,
+        "requirement": 0,
+        "none": 0
+      },
+      "sop": {
+        "ticket": 0,
+        "interview": 0,
+        "sop": 2,
+        "idea": 0,
+        "transcript": 0,
+        "requirement": 0,
+        "none": 0
+      },
+      "idea": {
+        "ticket": 1,
+        "interview": 0,
+        "sop": 0,
+        "idea": 2,
+        "transcript": 0,
+        "requirement": 0,
+        "none": 0
+      },
+      "transcript": {
+        "ticket": 0,
+        "interview": 0,
+        "sop": 0,
+        "idea": 0,
+        "transcript": 3,
+        "requirement": 0,
+        "none": 0
+      },
+      "requirement": {
+        "ticket": 0,
+        "interview": 0,
+        "sop": 0,
+        "idea": 0,
+        "transcript": 0,
+        "requirement": 2,
+        "none": 0
+      }
+    },
+    "wrong": [
+      {
+        "file": "request_tracker.xlsx",
+        "expected": "idea",
+        "got": "ticket"
+      }
+    ]
+  },
+  "reasons": {
+    "case_log_wide.xlsx": "Table of short customer complaints with case refs, reporters, free-text problem descriptions and log dates, matching the support ticket pattern.",
+    "export_odd_columns.csv": "The file is a CSV table of short customer complaints, each with a ref ID, reporter, logged date and handled flag, which matches a support ticket log.",
+    "family_profiles_stories.docx": "The content is a set of user stories (\"As a parent, I want... so that...\") for a feature to build, which matches a requirements document.",
+    "front_desk_checklist.md": "A checklist of imperative staff steps (\"Log in...\", \"Print...\", \"Check...\") for opening the front desk, which is a standard operating procedure.",
+    "front_desk_huddle.docx": "Several named team members (Asha, Priya, Dev) discuss an operational problem and agree on a next step (\"I'll raise it in the product sync\"), which reads as internal meeting notes.",
+    "helpdesk_semicolons.csv": "Semicolon-delimited table with case IDs, open dates and short customer complaint messages, which is a help-desk export.",
+    "idea_that_reads_like_a_spec.md": "It is an unstructured free-text wish from one author (\"I had in the shower\", \"I'd love to see this\"), with no goals, acceptance criteria, numbered steps or conversation, despite its spec-like detail.",
+    "interview_no_speakers.txt": "Question-and-answer format with a researcher asking open questions and one person describing their own experience booking their mother's appointments, despite the missing speaker labels.",
+    "one_line_vague.txt": "A single unstructured sentence asking for a fix to last-minute cancellations, with no steps, criteria, dialogue or ticket structure.",
+    "patient_call_recording.vtt": "A researcher asks open questions about the patient's own experience booking an appointment, and the patient answers about their own experience, so it is a user interview despite the VTT format and \"call recording\" file name.",
+    "product_sync_looks_like_reqs.md": "It is notes from an internal product sync, listing named attendees, a discussion narrative, decisions with owners, and action items, despite the filename and the \"must\" wording.",
+    "reminder_policy_prose.txt": "The file gives staff step-by-step instructions in the imperative for handling a reminder complaint (check the log, move the patient, write a note, escalate on a second complaint), which is a standard operating procedure even though it is written as prose rather than a numbered list.",
+    "reqs_pasted_from_email.txt": "The email lists numbered conditions a customer needs before go-live, phrased as \"must\" and \"has to\" acceptance criteria for features to build.",
+    "request_tracker.xlsx": "It is a table of short customer-submitted requests, each with an ID, requester, status and vote count, which matches the ticket format.",
+    "retro_bullets.txt": "It is a team retro with \"went well\" and \"went badly\" sections and named owners for follow-up actions, which matches meeting notes rather than a ticket, interview, SOP or spec."
+  }
+}

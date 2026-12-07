@@ -3,7 +3,7 @@
 Code can check that a criterion is NAMED where its surface says: by a state or a step, or by a message
 template (stages/design.py). It can't check that the design really lets a user satisfy it: that the action
 exists, that a component offers it, that the screen shows the number the Then asks for, that the message
-says the doctor's name within two minutes. That takes reading, so this agent does it.
+names the order within two minutes. That takes reading, so this agent does it.
 
 It reviews `screen` and `message` criteria. A `system` criterion has no screen and no message to read: it is
 tested behind the scenes, so it isn't sent here (ADR 0032).

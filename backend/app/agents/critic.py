@@ -61,7 +61,7 @@ class Decision(str, Enum):
 
 
 class SearchEvidenceInput(BaseModel):
-    query: str = Field(min_length=1, description="A question or keywords, e.g. 'reminder came after the visit'")
+    query: str = Field(min_length=1, description="A question or keywords, e.g. 'confirmation arrived after the deadline'")
     k: int = Field(default=5, ge=1, le=MAX_SEARCH_K, description="How many items to return (1 to 10)")
 
 

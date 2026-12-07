@@ -1,0 +1,34 @@
+Interviewer: Tomasz, thanks for making time. What does your week look like?
+Tomasz: I'm the finance admin for expenses. Mornings I work the approvals queue, Fridays I close the week.
+Interviewer: Walk me through the queue.
+Tomasz: I look for anything older than three working days and chase the approver. By chat, mostly. The tool doesn't chase for me.
+Interviewer: How many do you chase?
+Tomasz: On a bad week, twenty or thirty. Some approvers I chase every single week.
+Interviewer: And when the approver is away?
+Tomasz: I can't approve in their place, I'm not allowed. I email their manager, the manager approves in the tool, and I attach the email to the claim for audit.
+Interviewer: How often?
+Tomasz: Leave season, a few times a week. It's not a rare thing.
+Interviewer: What about currencies?
+Tomasz: People dispute the converted amount all the time. Our tool uses the rate from the submission date, not the date they paid.
+Interviewer: What do you do about it?
+Tomasz: If it's off by more than one percent against their statement I adjust by hand and write a note. It's the same dispute every time.
+Interviewer: Do you review every claim before it's paid?
+Tomasz: Yes. I check the receipt is legible, the category is right, and I tidy the cost center.
+Interviewer: Tidy the cost center?
+Tomasz: People type it in free. ENG-12, eng12, "Engineering". I map it to the code list before posting. It's a minute a claim, nothing dramatic.
+Interviewer: Do you reject claims for missing receipts?
+Tomasz: A lot. Mostly the ones that say "couldn't upload". I tell them to use the website, which isn't much of an answer.
+Interviewer: Do duplicates ever worry you?
+Tomasz: Sometimes someone submits the same receipt twice. Usually it's a split bill, so I ask first.
+Interviewer: How do you feel about Friday?
+Tomasz: Long day, but I've got a routine and I know where everything is.
+Interviewer: How big is the finance team?
+Tomasz: Three of us. I own expenses, the other two do payables and payroll.
+Interviewer: How long have you used the tool?
+Tomasz: Two years. Before that it was a shared spreadsheet and email.
+Interviewer: Which was better?
+Tomasz: The tool is better for the audit trail. The spreadsheet was easier to fix.
+Interviewer: Is there anything you'd change?
+Tomasz: If approvers saw a reminder I'd have half the chasing gone.
+Interviewer: Thanks, Tomasz.
+Tomasz: Thank you.
