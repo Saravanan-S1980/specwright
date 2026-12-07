@@ -16,6 +16,8 @@ dependencies = [
     "rank-bm25>=0.2.2",
     "voyageai>=0.3",
     "sqlalchemy>=2.0",
+    # The prototype builder (Session 26) runs inside the Claude Agent SDK harness. The package ships the Claude Code CLI it drives.
+    "claude-agent-sdk>=0.2",
 ]
 
 [project.optional-dependencies]

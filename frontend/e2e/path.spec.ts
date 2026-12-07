@@ -214,5 +214,11 @@ test("6. design: generate and read the screens and Mermaid flows", async () => {
   await expect(page.getByTestId("mermaid").first()).toBeVisible();
   await expect(page.getByText("11 screens, 20 flows")).toBeVisible();
   await expect(page.getByTestId("mermaid")).toHaveCount(20); // one diagram per flow, each drawn when it scrolls into the page
+  // Accepting is the PM's sign-off (ADR 0039). The replayed design has no failed check and no critic flag, so it goes through,
+  // and the button goes away. The prototype builder starts only from an accepted design.
+  await expect(page.getByText("not accepted")).toBeVisible();
+  await page.getByRole("button", { name: "Accept version 1" }).click();
+  await expect(page.getByText(/accepted by web/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Accept version 1" })).toHaveCount(0);
   await shot("08-design");
 });
