@@ -16,6 +16,30 @@ Specwright is a general tool. CareSlot is only the fictional demo project used i
 >
 > **5. README wording.** Make the README say clearly that Specwright is domain-neutral and that CareSlot and Ledgerly are fictional demo datasets.
 
-## Session 26 onwards: the prototype generator
+## Session 26: the prototype builder, an agent in the Claude Agent SDK harness
 
-To be written after Session 25 lands.
+Every agent so far runs in a loop we wrote (critic, citation checker, design critic). This one runs inside the Claude Agent SDK harness: Claude gets real file and shell tools, writes code, runs the build, reads the errors and fixes them, until the build passes or it runs out of turns or budget.
+
+> Add `backend/app/agents/prototype_builder.py` using the official Python `claude-agent-sdk`. Input: an accepted design version (screens, components, states, flows, messages) plus the PRD scope. Output: a static clickable prototype in `prototypes/{project_id}/design-v{n}/` built with Vite, React, TypeScript and Tailwind.
+>
+> - **Harness settings:** the agent may only read and write inside its output folder; allowed tools are file read/write/edit and a shell limited to `npm install`, `npm run build` and `npm run lint`; network limited to the npm registry; a max turn count and a cost cap in `config.py`. Pass the API key to the SDK explicitly from `settings.api_key` (cloud sessions hide `ANTHROPIC_API_KEY`). Log every turn, tool call and cost to the trace.
+> - **What the prototype must contain:** one route per screen; every component from the design system rendered with sample data that fits the design (no real evidence text); a state switcher on each screen for its states (empty, loading, error, success and any extra); every flow step as a clickable element that navigates to the step's next screen; message templates shown in a "Messages" drawer with channel, trigger and timing; every interactive element tagged with `data-screen`, `data-step`, `data-story` and `data-ac` attributes for traceability. No calls to any external URL.
+> - **Code checks after the agent finishes (no model):** the build passes; every design screen has a route; every flow step has an element with its `data-step`; every story and screen/message criterion appears in some `data-story` / `data-ac`; no `fetch` or external URL in the source.
+> - **API and MCP:** `POST /projects/{id}/prototype` starts a background build and returns a job; `GET /projects/{id}/prototype` returns status, the check report and a URL that serves the built files. MCP tool `build_prototype()`. A prototype needs an accepted design.
+> - **Eval:** build the prototype for the design eval's accepted design: build passes, check pass rate, turns, cost and wall time. Run it twice. ADR on the harness settings and why each limit exists. Tests run the builder against a scripted SDK client; one test proves the agent can't write outside its folder.
+
+## Session 27: click-through, vision check and the traceability panel
+
+> **Click-through eval:** Playwright opens the built prototype and walks every flow from the design JSON step by step, clicking the element tagged with each `data-step` and checking it lands on the expected screen. Report flows completed, dead links (gate: 0) and missing steps.
+>
+> **Vision check:** screenshot every screen in every state, send each with its screen spec to the main model, and ask whether each listed component and state is visibly present. Report flags only; I'll review them.
+>
+> **Prototype tab in the web app:** show the prototype in a sandboxed iframe. Clicking any tagged element opens the side panel with its story, acceptance criterion and the evidence behind it (reuse the evidence panel). This is the traceability chain from the original plan: a button in the prototype leads back to the interview line that justified it.
+>
+> Add the prototype tab to the Playwright path test and screenshots, and README rows for the click-through and vision results.
+
+## Backlog
+
+- Define criteria testable dropped from 92% (v2) to 83% (v4) and 87% (v5), with "testable with a question" up from 7 to 17. The drop came in with v3 or v4, before the neutral examples. Find which change caused it.
+- The duplicate threshold 0.93 has only a 0.003 margin on Ledgerly. Re-check on every new dataset.
+- A truly held-out domain: written by a session that never opens `backend/app/prompts/`, or partly by me.
