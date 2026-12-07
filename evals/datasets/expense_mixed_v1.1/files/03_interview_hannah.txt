@@ -1,0 +1,32 @@
+Interviewer: Hannah, thanks for talking with me. How many people approve through you?
+Hannah: I lead a team of eleven, so I approve about forty claims a month.
+Interviewer: How do you find out a claim is waiting?
+Hannah: There's an email when someone submits. I get a lot of email. Honestly I usually find out when somebody pings me on chat.
+Interviewer: Is there a reminder?
+Hannah: None that I've ever seen. Nothing says "this has been waiting a week". The claims just wait.
+Interviewer: How long do they wait?
+Hannah: I checked once. The oldest one was nineteen days and I hadn't known it was there.
+Interviewer: What happens when you're away?
+Hannah: That's the thing that bothers me most. I was on leave for three weeks in the summer and my whole team's claims froze.
+Interviewer: Could anyone cover?
+Hannah: No, there's no way to hand approvals to someone else. In the end I gave my login to my deputy, which security would hate.
+Interviewer: Did finance know?
+Hannah: They knew. They said the tool has no delegate setting, so the only options are wait or share a login.
+Interviewer: What does an approval look like for you?
+Hannah: I open the claim, check the receipt, check the amount, approve. It's quick if the receipt shows.
+Interviewer: Does the receipt always show?
+Hannah: Not always. A couple of my team send claims with a note saying the photo wouldn't upload. I can't approve those.
+Interviewer: What else do you see on claims?
+Hannah: People put one receipt on two claims to share it between projects. It looks like fraud and it isn't.
+Interviewer: How do you tell?
+Hannah: I ask. Every time. It's a waste of both our time.
+Interviewer: Do claims look unusual often?
+Hannah: Now and then, but most are routine.
+Interviewer: What about foreign currency claims?
+Hannah: I just approve what the app shows me. I don't check conversions.
+Interviewer: Do you use the mobile app to approve?
+Hannah: Mostly on my laptop. On my phone it times out on me. I get thrown back to the login screen.
+Interviewer: Anything you'd keep?
+Hannah: The approval screen itself. One tap to approve, one to reject, with a reason.
+Interviewer: Thank you.
+Hannah: You're welcome.

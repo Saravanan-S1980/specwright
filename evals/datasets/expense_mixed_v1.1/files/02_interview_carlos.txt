@@ -1,0 +1,34 @@
+Interviewer: Carlos, thanks for joining. What's your role?
+Carlos: Field service engineer. I visit customer sites, so my expenses are fuel, parts, hotels and the odd lunch.
+Interviewer: How often do you file?
+Carlos: Weekly, on Friday night. I batch everything because I don't trust the app on the road.
+Interviewer: Why not?
+Carlos: Receipts. I photograph a fuel receipt and about a third of the time the upload fails. No message that helps, just an error.
+Interviewer: What do you do when it fails?
+Carlos: Try again, and again. Sometimes I email the photo to myself, shrink it, and then it goes through. Phone photos are huge.
+Interviewer: Does the app lose anything if you leave it?
+Carlos: Yes. If I switch to the maps app for a few minutes the claim is gone when I come back, and I'm logged out.
+Interviewer: Is that every time?
+Carlos: Most times on Android. I lost a whole day of fuel receipts once.
+Interviewer: Tell me about foreign work.
+Carlos: I do a couple of jobs a quarter in Poland and the Czech Republic. I pay locally on my own card.
+Interviewer: And the conversion?
+Carlos: The app converts at the rate on the day I submit, not the day I paid. I file on Friday, so the rate is a few days off at best.
+Interviewer: Does it matter?
+Carlos: When the rate moved two percent in a week it did. Finance told me the tool works that way and I should file the same day.
+Interviewer: What about approvals?
+Carlos: My manager is great, but when he's travelling nobody can approve. Last autumn he was out for two weeks and my claims just sat there.
+Interviewer: Could someone else step in?
+Carlos: There's no way to name a stand-in. His boss can't approve either, the tool only knows the one approver.
+Interviewer: So what happened?
+Carlos: I waited. I think I was out nine hundred dollars for a month.
+Interviewer: Have you split a bill between customers?
+Carlos: All the time. One parts order for two customer jobs, one receipt. The app wants one project per receipt.
+Interviewer: How do you handle it?
+Carlos: Two claims, same receipt photo. I put a note in each. The approvers always ask about it.
+Interviewer: Anything else on the road?
+Carlos: Hotels in small towns, mostly. Nothing special.
+Interviewer: How do you feel about the app overall?
+Carlos: It's fine for what it is. I wish it didn't make me re-do things.
+Interviewer: Thanks, Carlos.
+Carlos: No problem.

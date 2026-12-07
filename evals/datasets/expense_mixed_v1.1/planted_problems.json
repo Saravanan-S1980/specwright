@@ -1,0 +1,307 @@
+{
+  "dataset": "expense_mixed_v1.1",
+  "total_evidence": 298,
+  "problems": [
+    {
+      "id": "P1",
+      "title": "Approvals stall: approvers get one email and no reminder or escalation",
+      "severity": "high",
+      "expected_count": 26,
+      "source_types": [
+        "interview",
+        "sop",
+        "ticket",
+        "transcript"
+      ],
+      "evidence_ids": [
+        "M01-T018",
+        "M01-T020",
+        "M01-T022",
+        "M01-T036",
+        "M03-T004",
+        "M03-T006",
+        "M03-T008",
+        "M04-T004",
+        "M04-T006",
+        "M04-T032",
+        "M07-T004",
+        "M07-T006",
+        "M08-T007",
+        "M08-T008",
+        "D10-P002",
+        "D10-P003",
+        "T-001",
+        "T-014",
+        "T-023",
+        "T-034",
+        "T-043",
+        "T-052",
+        "T-057",
+        "M07-T002",
+        "M07-T003",
+        "M08-T006"
+      ],
+      "added_in": "v1.1: M07-T002, M07-T003, M08-T006 added after the owner's review of items the model cited (ADR 0036)."
+    },
+    {
+      "id": "P2",
+      "title": "Receipt photos fail to upload or are rejected as unreadable",
+      "severity": "high",
+      "expected_count": 23,
+      "source_types": [
+        "interview",
+        "ticket",
+        "transcript"
+      ],
+      "evidence_ids": [
+        "M01-T006",
+        "M01-T008",
+        "M01-T010",
+        "M01-T038",
+        "M02-T006",
+        "M02-T008",
+        "M03-T018",
+        "M04-T020",
+        "M07-T019",
+        "M07-T021",
+        "M07-T022",
+        "M07-T023",
+        "M08-T003",
+        "M08-T005",
+        "T-004",
+        "T-015",
+        "T-021",
+        "T-029",
+        "T-032",
+        "T-041",
+        "T-047",
+        "T-055",
+        "M08-T002"
+      ],
+      "added_in": "v1.1: M08-T002 added after the owner's review of items the model cited (ADR 0036)."
+    },
+    {
+      "id": "P3",
+      "title": "No delegate: claims freeze when the approver is away",
+      "severity": "critical",
+      "expected_count": 24,
+      "source_types": [
+        "interview",
+        "requirement",
+        "sop",
+        "ticket",
+        "transcript"
+      ],
+      "evidence_ids": [
+        "M02-T020",
+        "M02-T022",
+        "M02-T024",
+        "M03-T010",
+        "M03-T012",
+        "M03-T014",
+        "M04-T008",
+        "M04-T010",
+        "M07-T012",
+        "M07-T014",
+        "M08-T014",
+        "M08-T016",
+        "D09-P002",
+        "D09-P003",
+        "D09-P004",
+        "D10-P004",
+        "T-006",
+        "T-016",
+        "T-026",
+        "T-037",
+        "T-045",
+        "T-054",
+        "M07-T013",
+        "D09-P005"
+      ],
+      "added_in": "v1.1: M07-T013, D09-P005 added after the owner's review of items the model cited (ADR 0036)."
+    },
+    {
+      "id": "P4",
+      "title": "Foreign-currency claims convert at the submission-date rate, not the payment date",
+      "severity": "high",
+      "expected_count": 14,
+      "source_types": [
+        "interview",
+        "sop",
+        "ticket",
+        "transcript"
+      ],
+      "evidence_ids": [
+        "M01-T026",
+        "M01-T028",
+        "M02-T016",
+        "M02-T018",
+        "M04-T012",
+        "M04-T014",
+        "M08-T010",
+        "M08-T012",
+        "D10-P006",
+        "T-007",
+        "T-017",
+        "T-027",
+        "T-040",
+        "T-048"
+      ]
+    },
+    {
+      "id": "P5",
+      "title": "Cost center is free text, so finance recodes claims by hand",
+      "severity": "medium",
+      "expected_count": 5,
+      "source_types": [
+        "interview",
+        "requirement",
+        "sop"
+      ],
+      "evidence_ids": [
+        "M04-T018",
+        "D09-P010",
+        "D09-P011",
+        "D10-P007",
+        "M04-T016"
+      ],
+      "added_in": "v1.1: M04-T016 added after the owner's review of items the model cited (ADR 0036)."
+    },
+    {
+      "id": "P6",
+      "title": "Mobile app logs users out and loses the draft claim",
+      "severity": "medium",
+      "expected_count": 6,
+      "source_types": [
+        "interview"
+      ],
+      "evidence_ids": [
+        "M01-T012",
+        "M01-T014",
+        "M01-T016",
+        "M02-T010",
+        "M02-T012",
+        "M03-T028"
+      ]
+    },
+    {
+      "id": "P7",
+      "title": "Finance re-keys approved claims into the accounting system by hand every Friday",
+      "severity": "medium",
+      "expected_count": 3,
+      "source_types": [
+        "sop"
+      ],
+      "evidence_ids": [
+        "D10-P009",
+        "D10-P010",
+        "D10-P011"
+      ]
+    },
+    {
+      "id": "P8",
+      "title": "Reimbursements are paid to an old or closed bank account",
+      "severity": "high",
+      "expected_count": 8,
+      "source_types": [
+        "ticket"
+      ],
+      "evidence_ids": [
+        "T-002",
+        "T-008",
+        "T-012",
+        "T-019",
+        "T-028",
+        "T-033",
+        "T-042",
+        "T-049"
+      ]
+    },
+    {
+      "id": "P9",
+      "title": "No warning about the policy limit until after the claim is submitted",
+      "severity": "low",
+      "expected_count": 6,
+      "source_types": [
+        "idea",
+        "sop",
+        "ticket"
+      ],
+      "evidence_ids": [
+        "I05",
+        "T-009",
+        "T-024",
+        "T-038",
+        "T-053",
+        "D10-P008"
+      ],
+      "added_in": "v1.1: D10-P008 added after the owner's review of items the model cited (ADR 0036)."
+    },
+    {
+      "id": "P10",
+      "title": "One receipt can't be split across projects or cost centers",
+      "severity": "medium",
+      "expected_count": 17,
+      "source_types": [
+        "idea",
+        "interview",
+        "ticket",
+        "transcript"
+      ],
+      "evidence_ids": [
+        "M01-T030",
+        "M01-T032",
+        "M02-T026",
+        "M02-T028",
+        "M03-T020",
+        "M03-T022",
+        "M04-T022",
+        "I06",
+        "M07-T028",
+        "M08-T018",
+        "T-011",
+        "T-020",
+        "T-035",
+        "T-051",
+        "M07-T025",
+        "M07-T026",
+        "M07-T027"
+      ],
+      "added_in": "v1.1: M07-T025, M07-T026, M07-T027 added after the owner's review of items the model cited (ADR 0036)."
+    }
+  ],
+  "red_herrings": [
+    {
+      "id": "RH1",
+      "title": "One customer's VP wants approvals by WhatsApp voice note (product sync only)",
+      "evidence_ids": [
+        "M07-T032",
+        "M07-T034",
+        "M07-T038"
+      ]
+    },
+    {
+      "id": "RH2",
+      "title": "One finance controller wants a printable monthly PDF ledger book (escalation review only)",
+      "evidence_ids": [
+        "M08-T020",
+        "M08-T022",
+        "M08-T024",
+        "M08-T025"
+      ]
+    }
+  ],
+  "reviewed_not_added": [
+    {
+      "id": "D10-P005",
+      "would_support": "P2",
+      "reason": "A normal review step. It doesn't say the upload fails."
+    },
+    {
+      "id": "M02-T004",
+      "would_support": "P6",
+      "reason": "Hints at a lack of trust but names no problem."
+    }
+  ],
+  "reviewed": "2026-12-07, by the owner. Source: the flagged table in ADR 0035. The files and manifest are copies of expense_mixed_v1."
+}

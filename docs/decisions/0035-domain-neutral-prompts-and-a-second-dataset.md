@@ -48,6 +48,8 @@ Two things this does not show. First, I wrote Ledgerly to be findable by a promp
 **The classifier did not move either.** `classify_v1` and `classify_v2` both score 33 of 33 on `doc_types_v1` and 14 of 15 on `doc_types_hard_v1`, with the same miss in all six runs (`request_tracker.xlsx`, an idea read as a ticket). That miss is not new, and `classify_v1` makes it too. The hard set now has 15 files where ADR 0012 described 12, which is why it no longer reads 100%. The classifier eval also named every result file `classify_v1`. It now names the prompt it ran (`--prompt` picks one).
 
 ## Flagged items, for your call
+
+_Ruled on 2026-12-07: 11 of the 13 were added to the key as `expense_mixed_v1.1`, 2 were not. See ADR 0036. The table below is the list as it stood when I asked._
 The scorer flagged nothing as a missing answer: no returned problem failed to match the key. It did flag **untagged items that the model cited** (10 or 11 per run, about 5% of the dataset). ADR 0012 found that the first key had such lines. I have not added any of them to the key. You decide whether each flag is right.
 
 | ID | Item | Cited by | Runs | Why flagged |

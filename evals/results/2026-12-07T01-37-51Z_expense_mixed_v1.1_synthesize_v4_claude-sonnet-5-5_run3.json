@@ -1,0 +1,586 @@
+{
+  "dataset": "expense_mixed_v1.1",
+  "prompt_version": "synthesize_v4",
+  "model": "claude-sonnet-5-5",
+  "timestamp": "2026-12-07T01-37-51Z",
+  "returned_problems": 10,
+  "noise_total": 166,
+  "latency_s": 23.8,
+  "usage": {
+    "api_calls": 1,
+    "input_tokens": 21825,
+    "output_tokens": 3860,
+    "cost_usd": 0.0823
+  },
+  "score": {
+    "not_in_answer_key": [],
+    "red_herring_alarms": [],
+    "red_herrings_total": 2,
+    "found": 10,
+    "covered": 10,
+    "total_planted": 10,
+    "rank_order_matches": false,
+    "noise_tickets_cited": [
+      "D10-P005"
+    ],
+    "problems": [
+      {
+        "cited_types": [
+          "interview",
+          "sop",
+          "ticket",
+          "transcript"
+        ],
+        "planted_types": [
+          "interview",
+          "sop",
+          "ticket",
+          "transcript"
+        ],
+        "id": "P1",
+        "title": "Approvals stall: approvers get one email and no reminder or escalation",
+        "expected_rank": 1,
+        "expected_count": 26,
+        "found": true,
+        "best_share": 1.0,
+        "matched_rank": 1,
+        "covered": true,
+        "covered_share": 1.0,
+        "split_into": []
+      },
+      {
+        "cited_types": [
+          "interview",
+          "sop",
+          "ticket",
+          "transcript"
+        ],
+        "planted_types": [
+          "interview",
+          "ticket",
+          "transcript"
+        ],
+        "id": "P2",
+        "title": "Receipt photos fail to upload or are rejected as unreadable",
+        "expected_rank": 3,
+        "expected_count": 23,
+        "found": true,
+        "best_share": 1.0,
+        "matched_rank": 2,
+        "covered": true,
+        "covered_share": 1.0,
+        "split_into": []
+      },
+      {
+        "cited_types": [
+          "interview",
+          "requirement",
+          "sop",
+          "ticket",
+          "transcript"
+        ],
+        "planted_types": [
+          "interview",
+          "requirement",
+          "sop",
+          "ticket",
+          "transcript"
+        ],
+        "id": "P3",
+        "title": "No delegate: claims freeze when the approver is away",
+        "expected_rank": 2,
+        "expected_count": 24,
+        "found": true,
+        "best_share": 0.875,
+        "matched_rank": 3,
+        "covered": true,
+        "covered_share": 0.875,
+        "split_into": []
+      },
+      {
+        "cited_types": [
+          "interview",
+          "sop",
+          "ticket",
+          "transcript"
+        ],
+        "planted_types": [
+          "interview",
+          "sop",
+          "ticket",
+          "transcript"
+        ],
+        "id": "P4",
+        "title": "Foreign-currency claims convert at the submission-date rate, not the payment date",
+        "expected_rank": 5,
+        "expected_count": 14,
+        "found": true,
+        "best_share": 1.0,
+        "matched_rank": 5,
+        "covered": true,
+        "covered_share": 1.0,
+        "split_into": []
+      },
+      {
+        "cited_types": [
+          "interview",
+          "requirement",
+          "sop"
+        ],
+        "planted_types": [
+          "interview",
+          "requirement",
+          "sop"
+        ],
+        "id": "P5",
+        "title": "Cost center is free text, so finance recodes claims by hand",
+        "expected_rank": 9,
+        "expected_count": 5,
+        "found": true,
+        "best_share": 1.0,
+        "matched_rank": 9,
+        "covered": true,
+        "covered_share": 1.0,
+        "split_into": []
+      },
+      {
+        "cited_types": [
+          "interview"
+        ],
+        "planted_types": [
+          "interview"
+        ],
+        "id": "P6",
+        "title": "Mobile app logs users out and loses the draft claim",
+        "expected_rank": 7,
+        "expected_count": 6,
+        "found": true,
+        "best_share": 1.0,
+        "matched_rank": 7,
+        "covered": true,
+        "covered_share": 1.0,
+        "split_into": []
+      },
+      {
+        "cited_types": [
+          "sop"
+        ],
+        "planted_types": [
+          "sop"
+        ],
+        "id": "P7",
+        "title": "Finance re-keys approved claims into the accounting system by hand every Friday",
+        "expected_rank": 10,
+        "expected_count": 3,
+        "found": true,
+        "best_share": 1.0,
+        "matched_rank": 10,
+        "covered": true,
+        "covered_share": 1.0,
+        "split_into": []
+      },
+      {
+        "cited_types": [
+          "ticket"
+        ],
+        "planted_types": [
+          "ticket"
+        ],
+        "id": "P8",
+        "title": "Reimbursements are paid to an old or closed bank account",
+        "expected_rank": 6,
+        "expected_count": 8,
+        "found": true,
+        "best_share": 1.0,
+        "matched_rank": 6,
+        "covered": true,
+        "covered_share": 1.0,
+        "split_into": []
+      },
+      {
+        "cited_types": [
+          "idea",
+          "sop",
+          "ticket"
+        ],
+        "planted_types": [
+          "idea",
+          "sop",
+          "ticket"
+        ],
+        "id": "P9",
+        "title": "No warning about the policy limit until after the claim is submitted",
+        "expected_rank": 8,
+        "expected_count": 6,
+        "found": true,
+        "best_share": 1.0,
+        "matched_rank": 8,
+        "covered": true,
+        "covered_share": 1.0,
+        "split_into": []
+      },
+      {
+        "cited_types": [
+          "idea",
+          "interview",
+          "ticket",
+          "transcript"
+        ],
+        "planted_types": [
+          "idea",
+          "interview",
+          "ticket",
+          "transcript"
+        ],
+        "id": "P10",
+        "title": "One receipt can't be split across projects or cost centers",
+        "expected_rank": 4,
+        "expected_count": 17,
+        "found": true,
+        "best_share": 0.882,
+        "matched_rank": 4,
+        "covered": true,
+        "covered_share": 0.882,
+        "split_into": []
+      }
+    ]
+  },
+  "problems": [
+    {
+      "title": "Approvers aren't reminded, so claims sit pending for days",
+      "description": "An approver gets one email on submission and no reminder or escalation. The email gets buried, claims wait a median of four days and sometimes weeks, and the claim status only says \"pending\". Employees, support and finance chase approvers by hand on chat.",
+      "persona": "Employees waiting for reimbursement, approvers, and finance admins chasing approvals",
+      "severity": "high",
+      "evidence_ids": [
+        "M01-T018",
+        "M01-T020",
+        "M01-T022",
+        "M01-T036",
+        "M03-T004",
+        "M03-T006",
+        "M03-T008",
+        "M04-T004",
+        "M04-T006",
+        "M04-T032",
+        "M07-T002",
+        "M07-T003",
+        "M07-T004",
+        "M07-T006",
+        "M08-T006",
+        "M08-T007",
+        "M08-T008",
+        "D10-P002",
+        "D10-P003",
+        "T-001",
+        "T-014",
+        "T-023",
+        "T-034",
+        "T-043",
+        "T-052",
+        "T-057"
+      ],
+      "kind": null,
+      "variants": [
+        {
+          "title": "Single notification email gets buried or goes to spam",
+          "evidence_ids": [
+            "M01-T020",
+            "M03-T004",
+            "M07-T002",
+            "M08-T007",
+            "T-034",
+            "T-043",
+            "T-052"
+          ]
+        },
+        {
+          "title": "Finance and support manually chase approvers",
+          "evidence_ids": [
+            "M04-T004",
+            "M04-T006",
+            "D10-P002",
+            "D10-P003",
+            "M08-T008"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Receipt photo upload fails with unhelpful generic error",
+      "description": "Employees photograph receipts and about one in three uploads fail with \"file could not be processed\" and no reason. They retry many times, email photos to themselves to shrink them, or submit without the image, and finance then rejects the claim. Support has only \"shrink it or use the website\" as an answer.",
+      "persona": "Employees filing expenses from a phone (sales reps, field engineers), plus finance and approvers who reject claims without images",
+      "severity": "high",
+      "evidence_ids": [
+        "M01-T006",
+        "M01-T008",
+        "M01-T010",
+        "M01-T038",
+        "M02-T006",
+        "M02-T008",
+        "M03-T018",
+        "M04-T020",
+        "M07-T019",
+        "M07-T021",
+        "M07-T022",
+        "M07-T023",
+        "M08-T002",
+        "M08-T003",
+        "M08-T005",
+        "D10-P005",
+        "T-004",
+        "T-015",
+        "T-021",
+        "T-029",
+        "T-032",
+        "T-041",
+        "T-047",
+        "T-055"
+      ],
+      "kind": null,
+      "variants": [
+        {
+          "title": "Phone photos over the size cap; server compression times out",
+          "evidence_ids": [
+            "M02-T008",
+            "M07-T019",
+            "T-015",
+            "M07-T023"
+          ]
+        },
+        {
+          "title": "HEIC / unsupported formats (and PDFs) rejected",
+          "evidence_ids": [
+            "M07-T021",
+            "T-047",
+            "T-055"
+          ]
+        },
+        {
+          "title": "Generic error with no reason, retries fail, claim then rejected by finance",
+          "evidence_ids": [
+            "M01-T006",
+            "M01-T008",
+            "M01-T010",
+            "M04-T020",
+            "M08-T003",
+            "T-004",
+            "T-021",
+            "T-029",
+            "T-032",
+            "T-041",
+            "D10-P005",
+            "M03-T018"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "No delegate when approver is away; claims freeze",
+      "description": "A claim goes to one named approver and nobody else can act on it when that person is on leave or travelling. Whole teams' claims freeze and employees can be out of pocket for weeks. Workarounds are sharing logins (security and audit risk) or finance emailing the approver's manager and attaching the email to the claim.",
+      "persona": "Employees whose approver is away, approvers and their deputies, finance admins",
+      "severity": "high",
+      "evidence_ids": [
+        "M02-T020",
+        "M02-T022",
+        "M02-T024",
+        "M03-T010",
+        "M03-T012",
+        "M03-T014",
+        "M04-T008",
+        "M04-T010",
+        "M07-T012",
+        "M07-T013",
+        "M08-T014",
+        "D09-P002",
+        "D09-P003",
+        "D09-P004",
+        "D10-P004",
+        "T-006",
+        "T-016",
+        "T-026",
+        "T-037",
+        "T-045",
+        "T-054"
+      ],
+      "kind": null,
+      "variants": [
+        {
+          "title": "Login sharing as workaround",
+          "evidence_ids": [
+            "M03-T012",
+            "D09-P003",
+            "T-045",
+            "M07-T013"
+          ]
+        },
+        {
+          "title": "Finance emails approver's manager and attaches email for audit",
+          "evidence_ids": [
+            "M04-T008",
+            "D09-P004",
+            "D10-P004"
+          ]
+        },
+        {
+          "title": "Claims simply wait while approver is out",
+          "evidence_ids": [
+            "M02-T020",
+            "M02-T024",
+            "M03-T010",
+            "M08-T014",
+            "T-006",
+            "T-026",
+            "T-037"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Can't split one receipt across projects or cost centers",
+      "description": "The app allows one project per receipt. Employees submit two claims with the same photo, which looks like a duplicate or fraud. Approvers and finance have to ask each time.",
+      "persona": "Employees with shared bills, approvers and finance reviewing apparent duplicates",
+      "severity": "medium",
+      "evidence_ids": [
+        "M01-T030",
+        "M01-T032",
+        "M02-T026",
+        "M02-T028",
+        "M03-T020",
+        "M03-T022",
+        "M04-T022",
+        "I06",
+        "M07-T025",
+        "M07-T026",
+        "M08-T018",
+        "T-011",
+        "T-020",
+        "T-035",
+        "T-051"
+      ],
+      "kind": null,
+      "variants": []
+    },
+    {
+      "title": "Foreign currency claims converted at wrong date's rate",
+      "description": "The app converts at the rate on the submission date rather than the payment date, so the reimbursed amount differs from the card statement, sometimes by about 4%. Employees are out of pocket and dispute it, and finance adjusts amounts by hand and writes a note each time.",
+      "persona": "Employees claiming in foreign currency, and finance admins who adjust amounts",
+      "severity": "high",
+      "evidence_ids": [
+        "M01-T026",
+        "M01-T028",
+        "M02-T016",
+        "M02-T018",
+        "M04-T012",
+        "M04-T014",
+        "M08-T010",
+        "M08-T012",
+        "D10-P006",
+        "T-007",
+        "T-017",
+        "T-027",
+        "T-040",
+        "T-048"
+      ],
+      "kind": null,
+      "variants": [
+        {
+          "title": "Employees lose money on every foreign claim",
+          "evidence_ids": [
+            "M01-T028",
+            "M08-T012",
+            "T-007",
+            "T-017",
+            "T-040",
+            "T-027",
+            "T-048"
+          ]
+        },
+        {
+          "title": "Finance manually compares and adjusts converted amounts",
+          "evidence_ids": [
+            "M04-T014",
+            "D10-P006"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Reimbursements paid to old, closed bank account",
+      "description": "Employees update their bank details but the payout still goes to the old account. Payments bounce or vanish, are not received for weeks, and support just says to wait for finance to resend.",
+      "persona": "Employees awaiting reimbursement",
+      "severity": "critical",
+      "evidence_ids": [
+        "T-002",
+        "T-008",
+        "T-012",
+        "T-019",
+        "T-028",
+        "T-033",
+        "T-042",
+        "T-049"
+      ],
+      "kind": null,
+      "variants": []
+    },
+    {
+      "title": "Draft claim lost and user logged out when leaving app",
+      "description": "Switching to another app for a few minutes logs the user out and the draft claim disappears, forcing retyping. Users note amounts elsewhere first. Approvers on phone are thrown to the login screen.",
+      "persona": "Mobile app users filing or approving on the road",
+      "severity": "high",
+      "evidence_ids": [
+        "M01-T012",
+        "M01-T014",
+        "M01-T016",
+        "M02-T010",
+        "M02-T012",
+        "M03-T028"
+      ],
+      "kind": null,
+      "variants": []
+    },
+    {
+      "title": "No policy limit warning before submitting; rejected a week later",
+      "description": "The app accepts amounts above the category limit without warning, so approvers or finance reject the claim days later. Employees want limits shown at entry. Finance checks limits manually and sends claims back.",
+      "persona": "Employees entering claims, and finance checking limits",
+      "severity": "medium",
+      "evidence_ids": [
+        "I05",
+        "T-009",
+        "T-024",
+        "T-038",
+        "T-053",
+        "D10-P008"
+      ],
+      "kind": null,
+      "variants": []
+    },
+    {
+      "title": "Free-text cost center needs manual cleanup and misroutes claims",
+      "description": "Employees type cost centers freely (ENG-12, eng12, Engineering). Finance maps each to the approved code before posting, about a minute a claim, and corrects it after approval. A mistyped code can also send a claim to the wrong approver.",
+      "persona": "Finance admin; employees submitting claims",
+      "severity": "medium",
+      "evidence_ids": [
+        "M04-T016",
+        "M04-T018",
+        "D10-P007",
+        "D09-P010",
+        "D09-P011"
+      ],
+      "kind": null,
+      "variants": []
+    },
+    {
+      "title": "Finance re-keys approved claims into accounting system by hand",
+      "description": "Finance exports approved claims to CSV and keys each line (supplier, amount, GL code, cost center) into the accounting system because there is no connector. It takes about three hours per 150 claims, and a manual \"posted\" tick prevents double keying.",
+      "persona": "Finance admin closing the week",
+      "severity": "medium",
+      "evidence_ids": [
+        "D10-P009",
+        "D10-P010",
+        "D10-P011"
+      ],
+      "kind": null,
+      "variants": []
+    }
+  ]
+}

@@ -73,3 +73,35 @@ def test_judges_get_a_one_line_description_from_the_manifest():
     assert dataset_description(ROOT / "evals" / "datasets" / "clinic_tickets_v2") == ""  # no manifest, no line
     assert dataset_tag(ledgerly).startswith("<dataset>") and dataset_tag("") == ""
     assert dataset_tag("a <b> & c") == "<dataset>a &lt;b&gt; &amp; c</dataset>\n\n"  # a description is data, so it is escaped
+
+
+# ---- expense_mixed_v1.1: the owner's rulings on the flagged items (ADR 0036) ----
+
+V11 = ROOT / "evals" / "datasets" / "expense_mixed_v1.1"
+RULED_IN = {
+    "P1": ["M07-T002", "M07-T003", "M08-T006"], "P2": ["M08-T002"], "P3": ["M07-T013", "D09-P005"],
+    "P5": ["M04-T016"], "P9": ["D10-P008"], "P10": ["M07-T025", "M07-T026", "M07-T027"],
+}
+
+
+def test_v1_1_has_the_same_files_and_v1_is_unchanged():
+    for a in (DATASET / "files").iterdir():
+        assert (V11 / "files" / a.name).read_bytes() == a.read_bytes()
+    assert sorted(x.name for x in (V11 / "files").iterdir()) == sorted(x.name for x in (DATASET / "files").iterdir())
+    v1 = {p["id"]: p for p in key()["problems"]}
+    assert len(v1["P1"]["evidence_ids"]) == 23 and "M07-T002" not in v1["P1"]["evidence_ids"]  # v1 key stays as it was
+
+
+def test_v1_1_adds_exactly_the_ruled_items_and_leaves_the_rest_out():
+    old = {p["id"]: p for p in key()["problems"]}
+    new_key = json.loads((V11 / "planted_problems.json").read_text(encoding="utf-8"))
+    ids = {e.id for e in load_evidence(V11)}
+    for p in new_key["problems"]:
+        added = [i for i in p["evidence_ids"] if i not in old[p["id"]]["evidence_ids"]]
+        assert added == RULED_IN.get(p["id"], []), p["id"]
+        assert p["expected_count"] == len(p["evidence_ids"]) and set(p["evidence_ids"]) <= ids
+    assert {r["id"] for r in new_key["reviewed_not_added"]} == {"D10-P005", "M02-T004"}
+    planted = {i for p in new_key["problems"] for i in p["evidence_ids"]}
+    assert not planted & {"D10-P005", "M02-T004"}  # reviewed and ruled out
+    herring = {i for r in new_key["red_herrings"] for i in r["evidence_ids"]}
+    assert not planted & herring

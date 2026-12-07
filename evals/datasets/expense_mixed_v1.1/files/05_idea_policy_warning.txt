@@ -1,0 +1,1 @@
+What if the app told me, while I'm entering a claim, that the amount is over the policy limit for that category, instead of the approver rejecting it a week later?
