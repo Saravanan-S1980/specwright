@@ -1,0 +1,594 @@
+{
+  "dataset": "design_v1",
+  "prompt": "prototype_builder_v1",
+  "model": "claude-sonnet-5-5",
+  "max_turns": 40,
+  "max_cost_usd": 3.0,
+  "timestamp": "2026-12-08T10-33-46Z",
+  "repair_rounds": 2,
+  "screens": 11,
+  "steps": 95,
+  "summary": {
+    "runs": 2,
+    "ready_runs": 2,
+    "builds_passed": 2,
+    "all_checks_passed_runs": 2,
+    "check_pass_rate": 1.0,
+    "mean_turns": 15.5,
+    "mean_cost_usd": 0.6337,
+    "mean_wall_time_s": 185.1,
+    "total_cost_usd": 1.2675,
+    "denied_calls": 0
+  },
+  "runs": [
+    {
+      "report": {
+        "project_id": "eval-design_v1-run1",
+        "design_version": 1,
+        "outcome": "finished",
+        "stop_reason": "success",
+        "error": null,
+        "prompt": "prototype_builder_v1",
+        "model": "claude-sonnet-5-5",
+        "max_turns": 40,
+        "max_cost_usd": 3.0,
+        "turns": 17,
+        "tool_calls": 16,
+        "cost_usd": 0.6894,
+        "duration_s": 204.6,
+        "checks": [
+          {
+            "name": "build",
+            "passed": true,
+            "problems": []
+          },
+          {
+            "name": "routes",
+            "passed": true,
+            "problems": []
+          },
+          {
+            "name": "flow_steps",
+            "passed": true,
+            "problems": []
+          },
+          {
+            "name": "traceability",
+            "passed": true,
+            "problems": []
+          },
+          {
+            "name": "no_external_calls",
+            "passed": true,
+            "problems": []
+          }
+        ],
+        "denied": [],
+        "turn_log": [
+          {
+            "turn": 1,
+            "tools": [
+              "Read /home/user/specwright/prototypes/eval-design_v1-run1/design-v1/design.json"
+            ],
+            "errors": 0,
+            "input_tokens": 2,
+            "output_tokens": 80,
+            "cache_read_tokens": 0,
+            "cache_write_tokens": 6221,
+            "cost_usd": 0.016356
+          },
+          {
+            "turn": 2,
+            "tools": [
+              "Read /home/user/specwright/prototypes/eval-design_v1-run1/design-v1/design.json"
+            ],
+            "errors": 0,
+            "input_tokens": 2,
+            "output_tokens": 125,
+            "cache_read_tokens": 6221,
+            "cache_write_tokens": 26692,
+            "cost_usd": 0.069228
+          },
+          {
+            "turn": 3,
+            "tools": [
+              "Read /home/user/specwright/prototypes/eval-design_v1-run1/design-v1/src/main.tsx"
+            ],
+            "errors": 1,
+            "input_tokens": 2,
+            "output_tokens": 4479,
+            "cache_read_tokens": 32913,
+            "cache_write_tokens": 9254,
+            "cost_usd": 0.074512
+          },
+          {
+            "turn": 4,
+            "tools": [
+              "Read /home/user/specwright/prototypes/eval-design_v1-run1/design-v1/index.html",
+              "Read /home/user/specwright/prototypes/eval-design_v1-run1/design-v1/package.json"
+            ],
+            "errors": 0,
+            "input_tokens": 2,
+            "output_tokens": 157,
+            "cache_read_tokens": 42167,
+            "cache_write_tokens": 4562,
+            "cost_usd": 0.021412
+          },
+          {
+            "turn": 5,
+            "tools": [
+              "Write /home/user/specwright/prototypes/eval-design_v1-run1/design-v1/src/index.css",
+              "Write /home/user/specwright/prototypes/eval-design_v1-run1/design-v1/src/main.tsx",
+              "Write /home/user/specwright/prototypes/eval-design_v1-run1/design-v1/src/ui.tsx"
+            ],
+            "errors": 0,
+            "input_tokens": 2,
+            "output_tokens": 3155,
+            "cache_read_tokens": 46729,
+            "cache_write_tokens": 816,
+            "cost_usd": 0.04294
+          },
+          {
+            "turn": 6,
+            "tools": [
+              "Write /home/user/specwright/prototypes/eval-design_v1-run1/design-v1/src/screensA.tsx"
+            ],
+            "errors": 0,
+            "input_tokens": 2,
+            "output_tokens": 12028,
+            "cache_read_tokens": 47545,
+            "cache_write_tokens": 3475,
+            "cost_usd": 0.13848
+          },
+          {
+            "turn": 7,
+            "tools": [
+              "Write /home/user/specwright/prototypes/eval-design_v1-run1/design-v1/src/screensB.tsx",
+              "Write /home/user/specwright/prototypes/eval-design_v1-run1/design-v1/src/App.tsx"
+            ],
+            "errors": 0,
+            "input_tokens": 2,
+            "output_tokens": 10802,
+            "cache_read_tokens": 51020,
+            "cache_write_tokens": 12129,
+            "cost_usd": 0.148551
+          },
+          {
+            "turn": 8,
+            "tools": [
+              "Bash npm install"
+            ],
+            "errors": 0,
+            "input_tokens": 2,
+            "output_tokens": 49,
+            "cache_read_tokens": 63149,
+            "cache_write_tokens": 11009,
+            "cost_usd": 0.040646
+          },
+          {
+            "turn": 9,
+            "tools": [
+              "Bash npm run build"
+            ],
+            "errors": 1,
+            "input_tokens": 2,
+            "output_tokens": 50,
+            "cache_read_tokens": 74158,
+            "cache_write_tokens": 94,
+            "cost_usd": 0.015571
+          },
+          {
+            "turn": 10,
+            "tools": [
+              "Edit /home/user/specwright/prototypes/eval-design_v1-run1/design-v1/src/App.tsx"
+            ],
+            "errors": 0,
+            "input_tokens": 2,
+            "output_tokens": 194,
+            "cache_read_tokens": 74252,
+            "cache_write_tokens": 1065,
+            "cost_usd": 0.019457
+          },
+          {
+            "turn": 11,
+            "tools": [
+              "Bash npm run build"
+            ],
+            "errors": 0,
+            "input_tokens": 2,
+            "output_tokens": 50,
+            "cache_read_tokens": 75317,
+            "cache_write_tokens": 290,
+            "cost_usd": 0.016292
+          },
+          {
+            "turn": 12,
+            "tools": [
+              "Bash npm run lint"
+            ],
+            "errors": 0,
+            "input_tokens": 2,
+            "output_tokens": 66,
+            "cache_read_tokens": 75607,
+            "cache_write_tokens": 309,
+            "cost_usd": 0.016558
+          },
+          {
+            "turn": 13,
+            "tools": [],
+            "errors": 0,
+            "input_tokens": 2,
+            "output_tokens": 622,
+            "cache_read_tokens": 75916,
+            "cache_write_tokens": 121,
+            "cost_usd": 0.02171
+          }
+        ],
+        "files": [
+          "src/App.tsx",
+          "src/index.css",
+          "src/main.tsx",
+          "src/screensA.tsx",
+          "src/screensB.tsx",
+          "src/ui.tsx"
+        ],
+        "session_id": "41b41fc4-4d38-5402-8d3c-3489cd8e2da7",
+        "click_through": {
+          "ran": true,
+          "error": null,
+          "flows_total": 20,
+          "flows_completed": 20,
+          "steps_total": 95,
+          "steps_ok": 95,
+          "dead_links": 0,
+          "missing_steps": 0,
+          "state_mismatches": 0,
+          "problems": []
+        },
+        "rounds": [
+          {
+            "round": 0,
+            "before": null,
+            "after": {
+              "checks_passed": 5,
+              "checks_total": 5,
+              "click_through_ran": true,
+              "dead_links": 0,
+              "missing_steps": 0,
+              "flows_completed": 20,
+              "flows_total": 20,
+              "failures": 0
+            },
+            "kept": true,
+            "reason": "",
+            "failures_sent": 0,
+            "turns": 17,
+            "tool_calls": 16,
+            "cost_usd": 0.6894,
+            "duration_s": 204.6,
+            "stop_reason": "success",
+            "error": null
+          }
+        ],
+        "failures": [],
+        "repair_skipped": "",
+        "checks_passed": 5,
+        "build_passed": true,
+        "all_checks_passed": true,
+        "status": "ready"
+      },
+      "score": {
+        "status": "ready",
+        "dead_links": 0,
+        "flows_completed": 20,
+        "flows_total": 20,
+        "failures_left": 0,
+        "rounds": [
+          {
+            "round": 0,
+            "kept": true,
+            "reason": "",
+            "failures": 0,
+            "checks_passed": 5,
+            "checks_total": 5,
+            "click_through_ran": true,
+            "dead_links": 0,
+            "flows_completed": 20,
+            "flows_total": 20,
+            "turns": 17,
+            "cost_usd": 0.6894,
+            "failures_before": null
+          }
+        ],
+        "outcome": "finished",
+        "stop_reason": "success",
+        "build_passed": true,
+        "checks_passed": 5,
+        "checks_total": 5,
+        "check_pass_rate": 1.0,
+        "checks": {
+          "build": true,
+          "routes": true,
+          "flow_steps": true,
+          "traceability": true,
+          "no_external_calls": true
+        },
+        "turns": 17,
+        "tool_calls": 16,
+        "cost_usd": 0.6894,
+        "wall_time_s": 204.6,
+        "denied_calls": 0,
+        "files": 6,
+        "source_lines": 1059
+      },
+      "folder": "prototypes/eval-design_v1-run1/design-v1",
+      "archive": "evals/results/2026-12-08T10-33-46Z_prototype_design_v1_prototype_builder_v1_claude-sonnet-5-5_run1_build.tar.gz"
+    },
+    {
+      "report": {
+        "project_id": "eval-design_v1-run2",
+        "design_version": 1,
+        "outcome": "finished",
+        "stop_reason": "success",
+        "error": null,
+        "prompt": "prototype_builder_v1",
+        "model": "claude-sonnet-5-5",
+        "max_turns": 40,
+        "max_cost_usd": 3.0,
+        "turns": 14,
+        "tool_calls": 13,
+        "cost_usd": 0.57806,
+        "duration_s": 165.6,
+        "checks": [
+          {
+            "name": "build",
+            "passed": true,
+            "problems": []
+          },
+          {
+            "name": "routes",
+            "passed": true,
+            "problems": []
+          },
+          {
+            "name": "flow_steps",
+            "passed": true,
+            "problems": []
+          },
+          {
+            "name": "traceability",
+            "passed": true,
+            "problems": []
+          },
+          {
+            "name": "no_external_calls",
+            "passed": true,
+            "problems": []
+          }
+        ],
+        "denied": [],
+        "turn_log": [
+          {
+            "turn": 1,
+            "tools": [
+              "Read /home/user/specwright/prototypes/eval-design_v1-run2/design-v1/design.json"
+            ],
+            "errors": 0,
+            "input_tokens": 2,
+            "output_tokens": 80,
+            "cache_read_tokens": 5637,
+            "cache_write_tokens": 584,
+            "cost_usd": 0.003391
+          },
+          {
+            "turn": 2,
+            "tools": [
+              "Read /home/user/specwright/prototypes/eval-design_v1-run2/design-v1/design.json"
+            ],
+            "errors": 0,
+            "input_tokens": 2,
+            "output_tokens": 125,
+            "cache_read_tokens": 6221,
+            "cache_write_tokens": 26689,
+            "cost_usd": 0.069221
+          },
+          {
+            "turn": 3,
+            "tools": [
+              "Read /home/user/specwright/prototypes/eval-design_v1-run2/design-v1/src/main.tsx"
+            ],
+            "errors": 1,
+            "input_tokens": 2,
+            "output_tokens": 867,
+            "cache_read_tokens": 32910,
+            "cache_write_tokens": 9251,
+            "cost_usd": 0.038384
+          },
+          {
+            "turn": 4,
+            "tools": [
+              "Read /home/user/specwright/prototypes/eval-design_v1-run2/design-v1/index.html",
+              "Read /home/user/specwright/prototypes/eval-design_v1-run2/design-v1/package.json"
+            ],
+            "errors": 0,
+            "input_tokens": 2,
+            "output_tokens": 157,
+            "cache_read_tokens": 42161,
+            "cache_write_tokens": 950,
+            "cost_usd": 0.012381
+          },
+          {
+            "turn": 5,
+            "tools": [
+              "Write /home/user/specwright/prototypes/eval-design_v1-run2/design-v1/src/ui.tsx",
+              "Write /home/user/specwright/prototypes/eval-design_v1-run2/design-v1/src/index.css",
+              "Write /home/user/specwright/prototypes/eval-design_v1-run2/design-v1/src/main.tsx"
+            ],
+            "errors": 0,
+            "input_tokens": 2,
+            "output_tokens": 4934,
+            "cache_read_tokens": 43111,
+            "cache_write_tokens": 816,
+            "cost_usd": 0.060006
+          },
+          {
+            "turn": 6,
+            "tools": [
+              "Write /home/user/specwright/prototypes/eval-design_v1-run2/design-v1/src/screensA.tsx"
+            ],
+            "errors": 0,
+            "input_tokens": 2,
+            "output_tokens": 12364,
+            "cache_read_tokens": 43927,
+            "cache_write_tokens": 5254,
+            "cost_usd": 0.145564
+          },
+          {
+            "turn": 7,
+            "tools": [
+              "Write /home/user/specwright/prototypes/eval-design_v1-run2/design-v1/src/screensB.tsx",
+              "Bash npm install"
+            ],
+            "errors": 0,
+            "input_tokens": 2,
+            "output_tokens": 8355,
+            "cache_read_tokens": 49181,
+            "cache_write_tokens": 12462,
+            "cost_usd": 0.124545
+          },
+          {
+            "turn": 8,
+            "tools": [
+              "Bash npm run build"
+            ],
+            "errors": 0,
+            "input_tokens": 2,
+            "output_tokens": 50,
+            "cache_read_tokens": 61643,
+            "cache_write_tokens": 8510,
+            "cost_usd": 0.034108
+          },
+          {
+            "turn": 9,
+            "tools": [
+              "Bash npm run lint"
+            ],
+            "errors": 0,
+            "input_tokens": 2,
+            "output_tokens": 51,
+            "cache_read_tokens": 70153,
+            "cache_write_tokens": 278,
+            "cost_usd": 0.01524
+          },
+          {
+            "turn": 10,
+            "tools": [],
+            "errors": 0,
+            "input_tokens": 2,
+            "output_tokens": 591,
+            "cache_read_tokens": 70431,
+            "cache_write_tokens": 109,
+            "cost_usd": 0.020273
+          }
+        ],
+        "files": [
+          "src/index.css",
+          "src/main.tsx",
+          "src/screensA.tsx",
+          "src/screensB.tsx",
+          "src/ui.tsx"
+        ],
+        "session_id": "41b41fc4-4d38-5402-8d3c-3489cd8e2da7",
+        "click_through": {
+          "ran": true,
+          "error": null,
+          "flows_total": 20,
+          "flows_completed": 20,
+          "steps_total": 95,
+          "steps_ok": 95,
+          "dead_links": 0,
+          "missing_steps": 0,
+          "state_mismatches": 0,
+          "problems": []
+        },
+        "rounds": [
+          {
+            "round": 0,
+            "before": null,
+            "after": {
+              "checks_passed": 5,
+              "checks_total": 5,
+              "click_through_ran": true,
+              "dead_links": 0,
+              "missing_steps": 0,
+              "flows_completed": 20,
+              "flows_total": 20,
+              "failures": 0
+            },
+            "kept": true,
+            "reason": "",
+            "failures_sent": 0,
+            "turns": 14,
+            "tool_calls": 13,
+            "cost_usd": 0.57806,
+            "duration_s": 165.6,
+            "stop_reason": "success",
+            "error": null
+          }
+        ],
+        "failures": [],
+        "repair_skipped": "",
+        "checks_passed": 5,
+        "build_passed": true,
+        "all_checks_passed": true,
+        "status": "ready"
+      },
+      "score": {
+        "status": "ready",
+        "dead_links": 0,
+        "flows_completed": 20,
+        "flows_total": 20,
+        "failures_left": 0,
+        "rounds": [
+          {
+            "round": 0,
+            "kept": true,
+            "reason": "",
+            "failures": 0,
+            "checks_passed": 5,
+            "checks_total": 5,
+            "click_through_ran": true,
+            "dead_links": 0,
+            "flows_completed": 20,
+            "flows_total": 20,
+            "turns": 14,
+            "cost_usd": 0.57806,
+            "failures_before": null
+          }
+        ],
+        "outcome": "finished",
+        "stop_reason": "success",
+        "build_passed": true,
+        "checks_passed": 5,
+        "checks_total": 5,
+        "check_pass_rate": 1.0,
+        "checks": {
+          "build": true,
+          "routes": true,
+          "flow_steps": true,
+          "traceability": true,
+          "no_external_calls": true
+        },
+        "turns": 14,
+        "tool_calls": 13,
+        "cost_usd": 0.57806,
+        "wall_time_s": 165.6,
+        "denied_calls": 0,
+        "files": 5,
+        "source_lines": 945
+      },
+      "folder": "prototypes/eval-design_v1-run2/design-v1",
+      "archive": "evals/results/2026-12-08T10-33-46Z_prototype_design_v1_prototype_builder_v1_claude-sonnet-5-5_run2_build.tar.gz"
+    }
+  ]
+}

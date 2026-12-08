@@ -236,14 +236,18 @@ test("7. prototype: build, read the report, click a tagged button and follow it 
   await expect(page.getByText("No prototype yet")).toBeVisible();
   await page.getByRole("button", { name: "Build prototype" }).click();
 
-  // The report sits above the iframe: the build's numbers and the five code checks. (The scripted server copies a saved real
-  // build, run 2 of the prototype eval. Its traceability check really failed, and the page says so.)
-  await expect(page.getByText("Code checks 4 of 5 passed")).toBeVisible();
+  // The report sits above the iframe: the build's numbers, the five code checks, the click-through and the repair rounds. (The scripted
+  // server copies a saved real build: run 1 of the Session 28 prototype eval, built with the repair loop on. It needed no repair.)
+  await expect(page.getByText("ready", { exact: true })).toBeVisible();
+  await expect(page.getByText("Code checks 5 of 5 passed")).toBeVisible();
   await expect(page.getByLabel("Build numbers")).toContainText("17 turns");
-  await expect(page.getByLabel("Build numbers")).toContainText("$0.66");
+  await expect(page.getByLabel("Build numbers")).toContainText("$0.69");
   const checks = page.getByLabel("Prototype code checks");
   await expect(checks).toContainText("no_external_calls");
-  await expect(checks.getByRole("listitem").filter({ hasText: "traceability" })).toContainText("fail");
+  await expect(checks.getByRole("listitem").filter({ hasText: "traceability" })).toContainText("pass");
+  await expect(page.getByLabel("Click-through")).toContainText("20 of 20 flows completed, 0 dead links");
+  await expect(page.getByText("Repair loop: no repair was needed")).toBeVisible();
+  await expect(page.getByTestId("round-0")).toContainText("First build");
 
   // The prototype is in a sandboxed iframe: scripts may run, and nothing else is allowed.
   const frame = page.locator("iframe[title='Prototype']");
@@ -266,4 +270,40 @@ test("7. prototype: build, read the report, click a tagged button and follow it 
 
   // The prototype still works as a prototype: the click also moved it on to the next screen.
   await expect(proto.locator("[data-screen]").first()).toBeVisible();
+});
+
+test("7b. prototype: a build that needs review shows its repair rounds, an undone round and what is still wrong", async () => {
+  // This record is MADE UP for the test (the saved real build is `ready`). It checks only how the tab shows a build the gate did not pass.
+  const standing = (failures: number, dead: number, flows: number) => ({ checks_passed: 5, checks_total: 5, click_through_ran: true, dead_links: dead, missing_steps: 0, flows_completed: flows, flows_total: 20, failures });
+  await page.route("**/api/projects/inputs-demo/prototype", (route) =>
+    route.fulfill({
+      json: {
+        project_id: "inputs-demo", design_version: 1, status: "needs_review", started_at: "2026-12-08T10:00:00Z", finished_at: "2026-12-08T10:05:00Z", error: null, url: null,
+        report: {
+          outcome: "finished", turns: 24, cost_usd: 1.41, duration_s: 330, max_turns: 40, max_cost_usd: 3, denied: [],
+          checks: [{ name: "build", passed: true, problems: [] }],
+          click_through: { ran: true, error: null, flows_total: 20, flows_completed: 18, steps_total: 95, steps_ok: 93, dead_links: 2, missing_steps: 0 },
+          rounds: [
+            { round: 0, before: null, after: standing(5, 3, 17), kept: true, reason: "", failures_sent: 0, turns: 14, tool_calls: 13, cost_usd: 0.7, duration_s: 150, stop_reason: "success", error: null },
+            { round: 1, before: standing(5, 3, 17), after: standing(2, 2, 18), kept: true, reason: "Failures dropped from 5 to 2 and nothing new broke.", failures_sent: 5, turns: 6, tool_calls: 6, cost_usd: 0.4, duration_s: 90, stop_reason: "success", error: null },
+            { round: 2, before: standing(2, 2, 18), after: standing(3, 2, 18), kept: false, reason: "1 thing(s) that were fine now fail (criterion:FT-1.AC2). Restored the build from before the round.", failures_sent: 2, turns: 4, tool_calls: 4, cost_usd: 0.31, duration_s: 60, stop_reason: "success", error: null },
+          ],
+          failures: [{ key: "step:FT-1.S1:3", kind: "dead_link", id: "FT-1.S1:3", detail: "on SC-4, should go to SC-5. something covers it: a modal intercepts pointer events" }],
+          repair_skipped: "",
+        },
+      },
+    }),
+  );
+  await page.goto("/projects/inputs-demo/prototype");
+  await expect(page.getByText("needs review", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Click-through")).toContainText("18 of 20 flows completed, 2 dead links");
+  await expect(page.getByText("Repair loop: 2 rounds")).toBeVisible();
+  const rounds = page.getByLabel("Build rounds");
+  await expect(rounds.getByTestId("round-1")).toContainText("5 to 2");
+  await expect(rounds.getByTestId("round-1")).toContainText("kept");
+  await expect(rounds.getByTestId("round-2")).toContainText("undone");
+  await expect(rounds.getByTestId("round-2")).toContainText("Restored the build from before the round");
+  await expect(page.getByLabel("Remaining failures")).toContainText("FT-1.S1:3");
+  await expect(page.getByLabel("Remaining failures")).toContainText("something covers it");
+  await page.unroute("**/api/projects/inputs-demo/prototype");
 });

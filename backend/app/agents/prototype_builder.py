@@ -25,6 +25,10 @@ The limits, and the one-line reason for each (the ADR has the long version):
 - A turn cap and a cost cap (config.py): a loop that can't make the build pass must still stop.
 
 The prototype is a static site. The agent never sees evidence: only the design, which holds stories and criteria.
+
+Session 28 (ADR 0041) adds a repair loop around this. After the agent stops, the code checks AND a click-through in a real browser
+run. If either fails, the same agent is resumed with the exact failures, up to two rounds, and a round is kept only if it helped
+(`prototype_repair.judge_round`); otherwise `src/` and `dist/` are put back. The report's `status` is the gate: `ready` or `needs_review`.
 """
 
 import asyncio

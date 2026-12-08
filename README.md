@@ -413,7 +413,7 @@ Stage 6 builds a clickable prototype from an accepted design. `backend/app/agent
 | Route | What it does |
 | --- | --- |
 | `POST /projects/{id}/prototype` | Start a build from the latest accepted design. Returns `202` and the job. `409` if no design is accepted or a build is already running |
-| `GET /projects/{id}/prototype` | Status (`running`, `built`, `failed`), the check report, the turns and cost, and a `url` that serves the built files |
+| `GET /projects/{id}/prototype` | Status (`running`, `ready`, `needs_review`, `failed`), the check report, the click-through, every repair round, what is still wrong, the turns and cost, and a `url` that serves the built files (Session 28, ADR 0041) |
 | `GET /projects/{id}/prototype/files/{path}` | The built prototype (`dist/` only), with a policy that blocks every network call. `index.html` gets one small script that reports clicks on tagged elements (Session 27) |
 | `GET /projects/{id}/prototype/trace?story=..&ac=..` | What stands behind a tagged element: the story, the criterion and the evidence IDs the PRD saved on the story (Session 27, ADR 0040) |
 
@@ -455,11 +455,42 @@ Session 26's checks read source text. These three look at the running prototype.
 
 - **Run 1's dead links** (`FT-5.S1:4`, `FT-5.S2:b1.2`, `FT-5.S2:b2.2`) sit under a full-screen overlay that is open when screen SC-4 or SC-5 loads. This is the same habit ADR 0038 found by hand. The reasons are in `evals/results/*_clickthrough_design_v1_flagged.md`, waiting for your ruling.
 - **The two builds fail in opposite places.** Run 1 passes every code check and fails the click-through. Run 2 passes the click-through and fails the traceability check (7 of 29 criteria in no `data-ac`).
-- **Next:** feed the failing steps back to the builder as a repair loop, and run the click-through after each repair.
+- **Next (done in Session 28):** feed the failing steps back to the builder as a repair loop. See below.
 
-**Vision results.** Not run yet. The screenshots were taken (50 pictures), and the first model call failed with "credit balance is too low" on the API key. Once the key is funded: `python evals/run_vision_evals.py`. The scoring, the flags and the report are tested with a scripted model.
+**Vision results.** See the Session 28 section below. The first model call failed in Session 27 on an empty API balance.
 
-Settings: `SPECWRIGHT_PROTOTYPE_VISION_PROMPT`. The evals need Playwright (`pip install -e "backend[evals]"`). Set `SPECWRIGHT_CHROMIUM` to a Chromium binary if the one that came with the package isn't installed.
+Settings: `SPECWRIGHT_PROTOTYPE_VISION_PROMPT`. Playwright is a core dependency now (`playwright install chromium`). Set `SPECWRIGHT_CHROMIUM` to a Chromium binary if the one that came with the package isn't installed.
+
+### The repair loop and the `ready` gate (Session 28)
+
+Session 27's two builds failed in opposite ways: one had 3 dead links with every code check green, the other had 7 untagged criteria and a clean click-through. So the builder now runs both checks after the agent stops, and sends what failed back to the same agent. ADR 0041 has the reasoning.
+
+- **The loop.** Code checks, then the click-through. If either fails, the agent is resumed with each failure: every dead step with the element covering it, every untagged story and criterion, every failed check. It fixes the code and rebuilds. Up to 2 rounds (`SPECWRIGHT_PROTOTYPE_REPAIR_ROUNDS`).
+- **Keep or restore.** A round is kept only if total failures dropped and nothing that passed now fails. Otherwise `src/` and `dist/` go back to how they were before the round. Every round is saved on the build (failures before and after, turns, cost, kept or undone) and shown on the Prototype tab.
+- **The gate.** `ready` means the build passes, all five code checks pass and the click-through has 0 dead links. Anything else is `needs_review`, with what is still wrong listed.
+- **One set of limits.** The 40 turns and $3.00 cover the first build and the repairs together. I measured how the harness counts a resumed session: cost is a running total, turns are per call.
+- **No browser, no `ready`.** The click-through needs Chromium. Without one a build is `needs_review`.
+
+**Eval** (`python evals/run_prototype_evals.py --runs 2`, the same accepted design, loop on, 2026-12-08, prompt v1):
+
+| Build | Round | Failures | Code checks | Dead links | Flows completed | Turns | Cost | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Run 1 | 0 (first build) | 0 | 5 of 5 | 0 | 20 of 20 | 17 | $0.69 | `ready` |
+| Run 2 | 0 (first build) | 0 | 5 of 5 | 0 | 20 of 20 | 14 | $0.58 | `ready` |
+
+- **2 of 2 builds reached `ready`, and neither needed a repair round.** The Session 27 failures did not reproduce. So the loop has not repaired a real failing build yet. Its repair, restore and cost-cap paths are tested against a scripted harness, and dead links against a real browser on a page with a covered button planted in it. Two builds are not a failure rate.
+- **Total cost $1.27, both inside the cap.** Each scored build's `dist/` and `design.json` are saved as `evals/results/*_runN_build.tar.gz`. `python evals/build_archive.py unpack <archive> <folder>` restores one for the click-through or the vision check.
+- **Settings:** `SPECWRIGHT_PROTOTYPE_REPAIR_ROUNDS`, `SPECWRIGHT_PROTOTYPE_REPAIR_MIN_BUDGET` ($0.50 left to start a round) and `SPECWRIGHT_PROTOTYPE_REPAIR_MIN_TURNS`.
+
+**Vision results** (`python evals/run_vision_evals.py`, on the two builds above, 100 model calls, $1.15). Flags only; the full list with reasons and pictures is in `evals/results/2026-12-08T10-40-29Z_vision_design_v1_flagged.md`, waiting for your ruling.
+
+| Build | Pictures | Items checked | Flags | Explained by the state | Unexplained |
+| --- | --- | --- | --- | --- | --- |
+| Run 1 | 50 | 288 | 68 | 43 | 25 |
+| Run 2 | 50 | 288 | 83 | 51 | 32 |
+
+- **The unexplained flags have five shapes.** (1) In the error, success and extra states of SC-4, SC-5, SC-6, SC-7 and SC-9, the body is a banner plus a "Flows" panel, and the screen's components are gone. (2) The modals (Waitlist window, Leave waitlist confirm) are never visible, because they open only on a click. (3) SC-1 Records list is on a tab that is not the default. (4) SC-6 loading has no spinner. (5) SC-2 error says the details are kept, and the form is blank.
+- **These are the model's reports, not rulings.** Shape 2 may be the check being too strict, since a modal that opens on a click is not meant to be on screen at load.
 
 ## Use Specwright from Claude (MCP server)
 
