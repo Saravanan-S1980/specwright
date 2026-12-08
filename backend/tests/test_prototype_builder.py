@@ -23,8 +23,17 @@ from tests.test_design import make_spec, prd_with, reminders_feature
 
 @pytest.fixture(autouse=True)
 def with_key(monkeypatch):
-    """The builder passes the key explicitly. A test key proves it goes into the harness options and nowhere else."""
-    monkeypatch.setattr(pb, "settings", dataclasses.replace(pb.settings, api_key="test-key"))
+    """The builder passes the key explicitly. A test key proves it goes into the harness options and nowhere else.
+
+    The repair loop is off here (Session 26's tests are about one agent run). tests/test_prototype_repair.py turns it on.
+    """
+    monkeypatch.setattr(pb, "settings", dataclasses.replace(pb.settings, api_key="test-key", prototype_repair_rounds=0))
+
+
+def clean_click_through(folder):
+    """A click-through where every step works, so no browser is needed. The real one is tested in test_prototype_checks_in_browser.py."""
+    return {"score": {"flows_total": 1, "flows_completed": 1, "steps_total": 1, "steps_ok": 1, "dead_links": 0, "missing_steps": 0, "state_mismatches": 0},
+            "steps": [{"id": "x", "status": "ok"}]}
 
 
 @pytest.fixture
@@ -42,8 +51,9 @@ def scope():
 class FakeNpm:
     """Stands in for the shell, both for the agent's Bash calls and for our own build check."""
 
-    def __init__(self, build_ok: bool = True, makes_dist: bool = True):
-        self.build_ok, self.makes_dist, self.calls = build_ok, makes_dist, []
+    def __init__(self, build_ok: bool = True, makes_dist: bool = True, page=None):
+        """`page` is a function from the project folder to the HTML a build writes into dist/ (a different page for each build, if it likes)."""
+        self.build_ok, self.makes_dist, self.page, self.calls = build_ok, makes_dist, page, []
 
     def __call__(self, args: list[str], cwd: Path, timeout: int = 0) -> CommandResult:
         self.calls.append(" ".join(args))
@@ -55,7 +65,7 @@ class FakeNpm:
                 return CommandResult(2, "src/App.tsx(4,7): error TS2322: Type 'string' is not assignable to type 'number'.")
             if self.makes_dist:
                 (cwd / "dist").mkdir(exist_ok=True)
-                (cwd / "dist" / "index.html").write_text("<html></html>", encoding="utf-8")
+                (cwd / "dist" / "index.html").write_text(self.page(cwd) if self.page else "<html></html>", encoding="utf-8")
             return CommandResult(0, "built in 142ms")
         return CommandResult(0, "")
 
@@ -82,25 +92,40 @@ def call(tool: str, **tool_input):
 
 
 class ScriptedHarness:
-    def __init__(self, turns: list[list[tuple[str, dict]]], npm: FakeNpm, cost_per_turn: float = 0.10, crash_after: int | None = None):
-        self.turns, self.npm, self.cost_per_turn, self.crash_after = turns, npm, cost_per_turn, crash_after
+    """`turns` is what the first call does. `repairs` is what each later call (a resumed repair round) does, one script per call.
+
+    Like the real harness: `max_turns` counts turns in THIS call, the cost cap is compared with the session's running total, and the
+    result's `total_cost_usd` is that running total (all measured with the SDK in Session 28's probes, see ADR 0041).
+    """
+
+    def __init__(self, turns: list[list[tuple[str, dict]]], npm: FakeNpm, cost_per_turn: float = 0.10, crash_after: int | None = None,
+                 repairs: list[list[list[tuple[str, dict]]]] | None = None):
+        self.scripts = [turns, *(repairs or [])]
+        self.npm, self.cost_per_turn, self.crash_after = npm, cost_per_turn, crash_after
         self.options = None
+        self.all_options: list = []
         self.prompts: list[str] = []
+        self.session_cost = 0.0
 
     def __call__(self, *, prompt, options):
+        script = self.scripts[len(self.prompts)] if len(self.prompts) < len(self.scripts) else []
         self.prompts.append(prompt)
         self.options = options
-        return self._run(options)
+        self.all_options.append(options)
+        return self._run(options, script)
 
-    async def _run(self, options):
+    async def _run(self, options, script):
         cwd = Path(options.cwd)
         hooks = [h for m in options.hooks["PreToolUse"] for h in m.hooks]
-        turns_done, spent = 0, 0.0
-        for planned in self.turns:
+        turns_done = 0
+        spent = self.session_cost if options.resume else 0.0
+        for planned in script:
             if turns_done >= options.max_turns:
+                self.session_cost = spent
                 yield self._result("error_max_turns", turns_done, spent)
                 return
             if spent + self.cost_per_turn > options.max_budget_usd:
+                self.session_cost = spent
                 yield self._result("error_max_budget_usd", turns_done, spent)
                 return
             if self.crash_after is not None and turns_done >= self.crash_after:
@@ -116,6 +141,7 @@ class ScriptedHarness:
             yield StreamEvent(uuid=f"e{turns_done}", session_id="s", event={"type": "message_delta", "usage": {"input_tokens": 1000, "output_tokens": 500}})
             results = [await self._run_tool(b, options, hooks, cwd) for b in blocks]
             yield UserMessage(content=results)
+        self.session_cost = spent
         yield self._result("success", turns_done, spent)
 
     @staticmethod
@@ -154,10 +180,10 @@ def happy_script(spec, **app_kwargs):
             [call("Bash", command="npm run build")]]
 
 
-def run(spec, scope, tmp_path, harness, npm=None, out=None):
+def run(spec, scope, tmp_path, harness, npm=None, out=None, click=clean_click_through):
     out = out or tmp_path / "prototypes" / "p1" / "design-v1"
     report = build_prototype(spec, scope, out, project_id="p1", design_version=1, run_agent=harness,
-                             run_command=npm or harness.npm, trace_path=tmp_path / "trace.jsonl")
+                             run_command=npm or harness.npm, run_click_through=click, trace_path=tmp_path / "trace.jsonl")
     return report, out
 
 
@@ -494,14 +520,14 @@ def test_every_turn_tool_call_and_the_cost_is_in_the_trace(spec, scope, tmp_path
     report, _ = run(spec, scope, tmp_path, ScriptedHarness(happy_script(spec), FakeNpm()))
     lines = [json.loads(line) for line in (tmp_path / "trace.jsonl").read_text().splitlines()]
     events = [e["event"] for e in lines]
-    assert events[0] == "start" and events[-2:] == ["result", "checks"] or events[-1] == "checks"
+    assert events[0] == "start" and events[-3:] == ["result", "checks", "done"]
     assert events.count("turn") == 4 and events.count("tool_call") == 4 and events.count("tool_result") == 4 and events.count("turn_usage") == 4
     assert lines[0]["max_turns"] == pb.settings.prototype_max_turns and lines[0]["max_cost_usd"] == pb.settings.prototype_max_cost_usd
     result = next(e for e in lines if e["event"] == "result")
     assert result["cost_usd"] == pytest.approx(0.40) and result["turns"] == 4
     write_call = next(e for e in lines if e["event"] == "tool_call" and e["tool"] == "Write")
     assert write_call["input"]["file_path"] == "src/App.tsx" and write_call["input"]["content"].endswith("chars>")  # sizes, not whole files
-    assert next(e for e in lines if e["event"] == "checks")["failed"] == []
+    assert next(e for e in lines if e["event"] == "checks")["failed"] == [] and lines[-1]["status"] == "ready"
 
 
 def test_a_denial_is_in_the_trace(spec, scope, tmp_path):

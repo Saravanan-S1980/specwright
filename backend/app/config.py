@@ -120,6 +120,15 @@ class Settings:
     prototype_max_cost_usd: float = float(os.getenv("SPECWRIGHT_PROTOTYPE_MAX_COST", "3.00"))
     # Our own build check, run after the agent stops, gets this long. A build takes seconds; this only stops a hang.
     prototype_check_timeout_s: int = int(os.getenv("SPECWRIGHT_PROTOTYPE_CHECK_TIMEOUT", "300"))
+    # The repair loop (Session 28, ADR 0041). After the agent stops, the code checks and a click-through run. If either fails, the same
+    # agent is resumed with the exact failures, up to this many times. The turn limit and the cost cap above cover the WHOLE build, repairs
+    # included: a repair gets the turns that are left, and the harness compares its cap with the session's running total.
+    prototype_repair_rounds: int = int(os.getenv("SPECWRIGHT_PROTOTYPE_REPAIR_ROUNDS", "2"))
+    # A repair round starts only if at least this much of the cost cap is left. The harness checks the cap after each turn, so a
+    # round can overshoot by one turn: this margin is what keeps the whole build inside the cap.
+    prototype_repair_min_budget_usd: float = float(os.getenv("SPECWRIGHT_PROTOTYPE_REPAIR_MIN_BUDGET", "0.50"))
+    # ... and only if at least this many turns are left.
+    prototype_repair_min_turns: int = int(os.getenv("SPECWRIGHT_PROTOTYPE_REPAIR_MIN_TURNS", "4"))
     # The vision check (Session 27, ADR 0040): the main model looks at a screenshot of each screen in each state, with the screen's
     # spec, and says whether each listed component and state is visibly there. The prompt is prototype_vision_vN.md in app/prompts/.
     prototype_vision_prompt: str = os.getenv("SPECWRIGHT_PROTOTYPE_VISION_PROMPT", "prototype_vision_v1")

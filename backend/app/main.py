@@ -604,8 +604,8 @@ def get_project_design(project_id: str) -> dict:
 
 
 def _prototype_json(record: PrototypeRecord) -> dict:
-    """The job and, once it has stopped, its report. `url` serves the built files, and only exists if the build check passed."""
-    url = f"/projects/{record.project_id}/prototype/files/" if record.status == "built" else None
+    """The job and, once it has stopped, its report. `url` serves the built files, and only exists if the build check passed (also for needs_review)."""
+    url = f"/projects/{record.project_id}/prototype/files/" if record.report and record.report.build_passed and record.status in ("ready", "needs_review") else None
     return {**record.model_dump(mode="json"), "url": url}
 
 
@@ -615,8 +615,10 @@ def start_project_prototype(project_id: str, background: BackgroundTasks) -> dic
 
     The build runs in the background and takes several minutes: an agent in the Claude Agent SDK harness writes a
     Vite + React + Tailwind app, runs the build, reads the errors and fixes them (ADR 0038). Poll
-    GET /projects/{id}/prototype until `status` is built or failed. Building again replaces the earlier build of the
-    same design version. Refuses with 409 if no design is accepted (POST .../design/{version}/accept first) or a build is
+    GET /projects/{id}/prototype until `status` is not running. It ends `ready` (the build passes, every code check passes and
+    the click-through has 0 dead links), `needs_review` (the report lists what is still wrong) or `failed` (the job crashed). After
+    the agent stops, the checks and a click-through run, and the same agent is resumed with each failure, up to two repair rounds
+    (ADR 0041). Building again replaces the earlier build of the same design version. Refuses with 409 if no design is accepted (POST .../design/{version}/accept first) or a build is
     already running.
     """
     try:
@@ -631,8 +633,9 @@ def start_project_prototype(project_id: str, background: BackgroundTasks) -> dic
 
 @app.get("/projects/{project_id}/prototype")
 def get_project_prototype(project_id: str) -> dict:
-    """The newest prototype build: `status` (running, built or failed), the check report with cost, turns and the tool
-    calls the guard refused, and `url`, which serves the built files once the build check passed."""
+    """The newest prototype build: `status` (running, ready, needs_review or failed), the report (code checks, the click-through,
+    every repair round with its failures before and after, cost, turns, the tool calls the guard refused, and what is still
+    wrong), and `url`, which serves the built files once the build check passed."""
     try:
         return _prototype_json(PROTOTYPES.latest(project_id))
     except PrototypeNotFoundError as exc:

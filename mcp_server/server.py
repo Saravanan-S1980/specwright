@@ -409,9 +409,12 @@ def build_prototype(rebuild: bool = False) -> dict:
 
     Needs an accepted design (accept_design). The build runs in the background and takes several minutes: an agent
     writes a Vite + React + Tailwind app with real file and shell tools, runs the build, reads the errors and fixes them,
-    until the build passes or it hits its turn limit or cost cap (a few dollars). This call returns at once with the job.
-    Call it again to see the status: running, built or failed. When it is done the answer has the check report (build,
-    routes, flow steps, story and criterion tags, no network calls), the cost and the turns, and the prototype's folder.
+    until the build passes or it hits its turn limit or cost cap (a few dollars). When it stops, code checks and a
+    click-through in a real browser run, and if anything failed the same agent is resumed with each failure (up to two
+    repair rounds, each kept only if it helped). This call returns at once with the job. Call it again to see the status:
+    running, ready (build passes, every check passes, 0 dead links), needs_review (the report lists what is still wrong)
+    or failed. When it is done the answer has the check report (build, routes, flow steps, story and criterion tags, no
+    network calls), the click-through, every repair round, the cost and the turns, and the prototype's folder.
     rebuild: start a new build even if this design version already has one.
     """
     try:

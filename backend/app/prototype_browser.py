@@ -1,4 +1,6 @@
-"""Shared by the click-through eval and the vision eval (Session 27): serve a built prototype and drive it in a real browser.
+"""Serve a built prototype and drive it in a real browser. Used by the click-through (in the repair loop and in the eval) and the vision eval.
+
+Session 27 wrote this under evals/. Session 28 moved it into the app, because the builder's repair loop now clicks through its own build (ADR 0041).
 
 A built prototype is a folder of static files (`dist/`). A browser won't run its module script from a `file://` address, so
 we serve the folder from a tiny web server on 127.0.0.1, in a thread, on a free port. Nothing else can reach it.

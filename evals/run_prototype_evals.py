@@ -13,6 +13,11 @@ Numbers the brief asks for, per run and as a mean:
 - Build passes: did `npm run build`, run by our code after the agent stopped, produce dist/index.html?
 - Check pass rate: of five code checks (build, routes, flow steps, story and criterion tags, no network calls), how many passed.
 - Turns, cost and wall time, from the harness's own result message.
+Session 28 (ADR 0041) adds the repair loop, so the report is also PER ROUND (the first build, then each repair): code checks, dead
+links, flows completed, turns and cost, and whether a repair was kept or undone. `ready` builds are counted: the gate is a passing
+build, five of five code checks and 0 dead links. The click-through needs a browser: set SPECWRIGHT_CHROMIUM if Playwright's isn't installed.
+After each build its `dist/` and `design.json` are saved as one .tar.gz next to the results (evals/build_archive.py), so a later
+check runs on the exact build that was scored.
 
 "Show me only flagged items with the reason." So `*_flagged.md` lists what failed and nothing else: each failed
 check with its problems, each tool call the guard refused (the agent tried something outside its limits), and a run that
@@ -31,7 +36,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "backend"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # for build_archive
 
+import build_archive  # noqa: E402
+from app import prototype_browser as pbrowser  # noqa: E402
 from app.agents import prototype_builder as pb  # noqa: E402
 from app.agents.design_critic import DesignReport  # noqa: E402
 from app.config import settings  # noqa: E402
@@ -68,7 +76,14 @@ def score_run(report: dict, source_lines: int = 0) -> dict:
     """One run's numbers from a saved BuildReport (as a dict)."""
     checks = {c["name"]: c["passed"] for c in report["checks"]}
     passed = sum(checks.values())
+    click = report.get("click_through") or {}
+    rounds = [{"round": r["round"], "kept": r["kept"], "reason": r["reason"], "failures": r["after"]["failures"], "checks_passed": r["after"]["checks_passed"],
+               "checks_total": r["after"]["checks_total"], "click_through_ran": r["after"]["click_through_ran"], "dead_links": r["after"]["dead_links"],
+               "flows_completed": r["after"]["flows_completed"], "flows_total": r["after"]["flows_total"], "turns": r["turns"], "cost_usd": r["cost_usd"],
+               "failures_before": r["before"]["failures"] if r["before"] else None} for r in report.get("rounds", [])]
     return {
+        "status": report.get("status", "needs_review"), "dead_links": click.get("dead_links", 0), "flows_completed": click.get("flows_completed", 0),
+        "flows_total": click.get("flows_total", 0), "failures_left": len(report.get("failures", [])), "rounds": rounds,
         "outcome": report["outcome"], "stop_reason": report["stop_reason"], "build_passed": bool(checks.get("build")),
         "checks_passed": passed, "checks_total": len(checks), "check_pass_rate": round(passed / len(checks), 4) if checks else 0.0,
         "checks": checks, "turns": report["turns"], "tool_calls": report["tool_calls"], "cost_usd": report["cost_usd"],
@@ -81,7 +96,7 @@ def summarize(scores: list[dict]) -> dict:
     def mean(key: str) -> float:
         return round(statistics.mean(s[key] for s in scores), 4) if scores else 0.0
     return {
-        "runs": n, "builds_passed": sum(s["build_passed"] for s in scores), "all_checks_passed_runs": sum(s["checks_passed"] == s["checks_total"] for s in scores),
+        "runs": n, "ready_runs": sum(s["status"] == "ready" for s in scores), "builds_passed": sum(s["build_passed"] for s in scores), "all_checks_passed_runs": sum(s["checks_passed"] == s["checks_total"] for s in scores),
         "check_pass_rate": mean("check_pass_rate"), "mean_turns": mean("turns"), "mean_cost_usd": mean("cost_usd"), "mean_wall_time_s": mean("wall_time_s"),
         "total_cost_usd": round(sum(s["cost_usd"] for s in scores), 4), "denied_calls": sum(s["denied_calls"] for s in scores),
     }
@@ -107,6 +122,22 @@ def render(result: dict) -> str:
     lines += ["", "| Check | " + " | ".join(f"Run {n}" for n in range(1, s["runs"] + 1)) + " |", "| --- |" + " --- |" * s["runs"]]
     for name in CHECK_ORDER:
         lines.append(f"| {name} | " + " | ".join("pass" if r["score"]["checks"].get(name) else "FAIL" for r in result["runs"]) + " |")
+    lines += ["", "## Per round", "",
+              "Round 0 is the first build. A repair round is kept only if failures dropped and nothing that passed now fails; otherwise the build from before it is put back. "
+              "The numbers on a repair row are what the checks said right after that round, even if it was undone.", "",
+              "| Run | Round | Failures | Code checks | Dead links | Flows completed | Turns | Cost | Result |", "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+    for n, run in enumerate(result["runs"], start=1):
+        for r in run["score"]["rounds"]:
+            fails = r["failures"] if r["failures_before"] is None else f"{r['failures_before']} to {r['failures']}"
+            result_text = "first build" if r["round"] == 0 else ("kept" if r["kept"] else "undone")
+            lines.append(f"| {n} | {r['round']} | {fails} | {r['checks_passed']}/{r['checks_total']} | {r['dead_links'] if r['click_through_ran'] else 'not run'} | "
+                         f"{r['flows_completed']}/{r['flows_total']} | {r['turns']} | ${r['cost_usd']:.2f} | {result_text} |")
+    lines += ["", "| Run | Status | Dead links | Flows completed | Failures left | Total turns | Total cost | Cap |", "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+    for n, run in enumerate(result["runs"], start=1):
+        sc = run["score"]
+        lines.append(f"| {n} | {sc['status']} | {sc['dead_links']} | {sc['flows_completed']}/{sc['flows_total']} | {sc['failures_left']} | {sc['turns']} | ${sc['cost_usd']:.2f} | "
+                     f"{'inside' if sc['cost_usd'] <= result['max_cost_usd'] + 1e-9 and sc['turns'] <= result['max_turns'] else 'OVER'} ${result['max_cost_usd']:.2f} and {result['max_turns']} turns |")
+    lines += ["", f"**{s['ready_runs']} of {s['runs']} builds reached `ready`.**", ""]
     lines += ["", f"Mean over {s['runs']} runs: build passes {s['builds_passed']} of {s['runs']}, check pass rate {s['check_pass_rate']:.0%}, "
                   f"{s['mean_turns']:.0f} turns, ${s['mean_cost_usd']:.2f}, {s['mean_wall_time_s'] / 60:.1f} minutes. Total ${s['total_cost_usd']:.2f}.", ""]
     return "\n".join(lines)
@@ -115,14 +146,17 @@ def render(result: dict) -> str:
 def render_flagged(result: dict) -> str:
     """Only what failed or was refused, each with its reason. Nothing that passed."""
     lines = [f"# Flagged items: prototype eval {result['dataset']}, {result['prompt']}", "",
-             "Only failed checks, refused tool calls and early stops are listed. Write your ruling after each: **right** (a real problem) or **wrong** (the check or the guard is too strict).", ""]
+             "Only what is still wrong after the repair loop (failed checks, dead links, untagged items), refused tool calls and early stops are listed. Write your ruling after each: **right** (a real problem) or **wrong** (the check or the guard is too strict).", ""]
     items = 0
     for n, run in enumerate(result["runs"], start=1):
         report = run["report"]
         for check in report["checks"]:
-            if not check["passed"]:
+            if not check["passed"] and not report.get("failures"):  # with the loop on, the item-level list below says it better
                 items += 1
                 lines += [f"## Run {n}: check `{check['name']}` failed", ""] + [f"- {p}" for p in check["problems"][:10]] + ["", "Ruling: ", ""]
+        for f in report.get("failures", []):
+            items += 1
+            lines += [f"## Run {n}: still wrong after the repair loop: {f['kind']} `{f['id']}`", ""] + ([f"- {f['detail']}"] if f["detail"] else []) + ["", "Ruling: ", ""]
         for d in report["denied"]:
             items += 1
             lines += [f"## Run {n}: the guard refused {d['tool']} `{d['detail']}`", "", f"Reason given to the agent: {d['reason']}", "", "Ruling: ", ""]
@@ -142,7 +176,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--runs", type=int, default=2)
     p.add_argument("--prompt", default=settings.prototype_prompt, choices=pb.available_prompts())
     p.add_argument("--max-turns", type=int, default=settings.prototype_max_turns)
-    p.add_argument("--max-cost", type=float, default=settings.prototype_max_cost_usd, help="cap for one build, in dollars")
+    p.add_argument("--max-cost", type=float, default=settings.prototype_max_cost_usd, help="cap for one build (repair rounds included), in dollars")
+    p.add_argument("--repair-rounds", type=int, default=settings.prototype_repair_rounds, help="0 turns the repair loop off (the Session 26 and 27 baseline)")
     return p
 
 
@@ -152,28 +187,39 @@ def main() -> None:
         sys.exit("Set SPECWRIGHT_API_KEY first. This eval calls the real model.")
     if not (DATASETS_DIR / args.dataset / "accepted_design.json").is_file():
         sys.exit(f"No accepted_design.json in {DATASETS_DIR / args.dataset}")
+    try:  # the repair loop clicks through every build: find out now, not after the first build has cost money
+        with pbrowser.browser():
+            pass
+    except Exception as exc:
+        sys.exit(f"No browser for the click-through ({str(exc).splitlines()[0][:150]}). Install one (playwright install chromium) or set SPECWRIGHT_CHROMIUM.")
     spec, scope = load_accepted_design(args.dataset)
     # The builder reads its limits from `settings`. Swap in a copy with this run's values, for this process only.
-    pb.settings = dataclasses.replace(pb.settings, prototype_prompt=args.prompt, prototype_max_turns=args.max_turns, prototype_max_cost_usd=args.max_cost)
+    pb.settings = dataclasses.replace(pb.settings, prototype_prompt=args.prompt, prototype_max_turns=args.max_turns, prototype_max_cost_usd=args.max_cost,
+                                  prototype_repair_rounds=args.repair_rounds)
     steps = len(pb.required_ids(spec)["step_ids"])
     print(f"Accepted design: {len(spec.screens)} screens, {len(spec.messages)} messages, {steps} flow steps. Building {args.runs} prototype(s)...")
 
+    timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H-%M-%SZ")
+    stem = RESULTS_DIR / f"{timestamp}_prototype_{args.dataset}_{args.prompt}_{settings.model_main}"
+    RESULTS_DIR.mkdir(exist_ok=True)
     runs = []
     for n in range(1, args.runs + 1):
         out_dir = prototype_dir(f"eval-{args.dataset}-run{n}", 1)
         report = pb.build_prototype(spec, scope, out_dir, project_id=f"eval-{args.dataset}-run{n}", design_version=1)
         score = score_run(report.model_dump(mode="json"), count_lines(out_dir))
-        runs.append({"report": report.model_dump(mode="json"), "score": score, "folder": str(out_dir.relative_to(ROOT))})
-        print(f"  run {n}: {score['outcome']}, build {'passes' if score['build_passed'] else 'FAILS'}, checks {score['checks_passed']}/{score['checks_total']}, "
+        archive = with_ext(stem, f"_run{n}_build.tar.gz")
+        saved = build_archive.pack(out_dir, archive) if (out_dir / "dist" / "index.html").is_file() else None  # the exact build that was scored
+        runs.append({"report": report.model_dump(mode="json"), "score": score, "folder": str(out_dir.relative_to(ROOT)), "archive": str(saved.relative_to(ROOT)) if saved else None})
+        print("   rounds: " + "; ".join(f"{r['round']}: {r['failures']} failures, {r['dead_links']} dead, {r['flows_completed']}/{r['flows_total']} flows, "
+                                      f"{r['turns']} turns ${r['cost_usd']:.2f}" + ("" if r["round"] == 0 else " kept" if r["kept"] else " UNDONE") for r in score["rounds"]))
+        print(f"  run {n}: status {score['status']}, {score['outcome']}, build {'passes' if score['build_passed'] else 'FAILS'}, checks {score['checks_passed']}/{score['checks_total']}, "
               f"{score['turns']} turns, ${score['cost_usd']:.2f}, {score['wall_time_s'] / 60:.1f} min, {score['denied_calls']} refused calls")
 
     result = {
         "dataset": args.dataset, "prompt": args.prompt, "model": settings.model_main, "max_turns": args.max_turns, "max_cost_usd": args.max_cost,
-        "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H-%M-%SZ"), "screens": len(spec.screens), "steps": steps,
+        "timestamp": timestamp, "repair_rounds": args.repair_rounds, "screens": len(spec.screens), "steps": steps,
         "summary": summarize([r["score"] for r in runs]), "runs": runs,
     }
-    RESULTS_DIR.mkdir(exist_ok=True)
-    stem = RESULTS_DIR / f"{result['timestamp']}_prototype_{args.dataset}_{args.prompt}_{settings.model_main}"
     with_ext(stem, ".json").write_text(json.dumps(result, indent=2), encoding="utf-8")
     with_ext(stem, ".md").write_text(render(result), encoding="utf-8")
     with_ext(stem, "_flagged.md").write_text(render_flagged(result), encoding="utf-8")

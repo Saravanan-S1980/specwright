@@ -3,6 +3,7 @@
 import importlib.util
 import json
 import sys
+import tarfile
 from pathlib import Path
 
 import pytest
@@ -14,6 +15,7 @@ import run_prototype_evals as ev  # noqa: E402
 from app.agents import prototype_builder as pb  # noqa: E402
 from app.agents.prototype_builder import BuildReport, DeniedCall  # noqa: E402
 from app.designs import DesignNotAcceptableError  # noqa: E402
+from app.prototype_repair import BuildRound, ClickThroughSummary, Failure, Standing  # noqa: E402
 from app.stages.prd import CheckResult  # noqa: E402
 
 DATASET = ROOT / "evals" / "datasets" / "design_v1"
@@ -116,3 +118,77 @@ def test_the_design_json_for_the_fixed_design_has_every_checklist_id_once():
     assert len(ids) == len(set(ids)) == 95
     in_flows = [s["id"] for f in design["flows"] for s in f["steps"] + [x for b in f["branches"] for x in b["steps"]]]
     assert sorted(in_flows) == sorted(ids)
+
+
+# ---- the repair loop in the numbers (Session 28) ------------------------------------------------------------
+
+def looped_report(*, dead_after=0, failures=()) -> dict:
+    first = Standing(checks_passed=4, checks_total=5, click_through_ran=True, dead_links=3, flows_completed=17, flows_total=20, failures=6)
+    last = Standing(checks_passed=5, checks_total=5, click_through_ran=True, dead_links=dead_after, flows_completed=20 - bool(dead_after), flows_total=20, failures=len(failures))
+    rounds = [BuildRound(round=0, after=first, turns=16, cost_usd=0.65, stop_reason="success"),
+              BuildRound(round=1, before=first, after=last, kept=True, reason="Failures dropped from 6 to 0 and nothing new broke.", failures_sent=6, turns=5, cost_usd=0.2)]
+    click = ClickThroughSummary(flows_total=20, flows_completed=last.flows_completed, steps_total=95, steps_ok=95 - dead_after, dead_links=dead_after)
+    return report(click_through=click, rounds=rounds, failures=list(failures))
+
+
+def test_a_loop_run_scores_its_status_and_every_round():
+    sc = ev.score_run(looped_report())
+    assert (sc["status"], sc["dead_links"], sc["flows_completed"], sc["flows_total"], sc["failures_left"]) == ("ready", 0, 20, 20, 0)
+    first, repair = sc["rounds"]
+    assert (first["round"], first["failures_before"], first["failures"], first["dead_links"], first["flows_completed"]) == (0, None, 6, 3, 17)
+    assert (repair["round"], repair["failures_before"], repair["failures"], repair["kept"], repair["turns"], repair["cost_usd"]) == (1, 6, 0, True, 5, 0.2)
+
+
+def test_a_run_with_a_dead_link_left_is_not_ready_and_the_summary_counts_ready_runs():
+    left = [Failure(key="step:FT-1.S1:3", kind="dead_link", id="FT-1.S1:3", detail="something covers it")]
+    runs = [ev.score_run(looped_report()), ev.score_run(looped_report(dead_after=1, failures=left))]
+    assert [r["status"] for r in runs] == ["ready", "needs_review"] and ev.summarize(runs)["ready_runs"] == 1
+
+
+def test_the_report_has_a_per_round_table_and_says_how_many_builds_reached_ready():
+    text = ev.render(result_with(looped_report(), looped_report(dead_after=1, failures=[Failure(key="k", kind="dead_link", id="S", detail="d")])))
+    assert "| 1 | 0 | 6 | 4/5 | 3 | 17/20 | 16 | $0.65 | first build |" in text
+    assert "| 1 | 1 | 6 to 0 | 5/5 | 0 | 20/20 | 5 | $0.20 | kept |" in text
+    assert "**1 of 2 builds reached `ready`.**" in text and "inside $3.00 and 40 turns" in text
+
+
+def test_the_flagged_report_lists_what_is_still_wrong_after_the_loop_with_its_reason():
+    left = [Failure(key="step:FT-1.S1:3", kind="dead_link", id="FT-1.S1:3", detail="on SC-2, should go to SC-3. something covers it")]
+    text = ev.render_flagged(result_with(looped_report(), looped_report(dead_after=1, failures=left)))
+    assert "## Run 2: still wrong after the repair loop: dead_link `FT-1.S1:3`" in text and "something covers it" in text and "## Run 1" not in text
+
+
+def test_a_saved_build_unpacks_to_the_same_dist_and_design(tmp_path):
+    import build_archive
+
+    folder = tmp_path / "built" / "design-v1"
+    (folder / "dist" / "assets").mkdir(parents=True)
+    (folder / "dist" / "index.html").write_text("<html>scored</html>")
+    (folder / "dist" / "assets" / "a.js").write_text("1")
+    (folder / "design.json").write_text("{}")
+    (folder / "src").mkdir()
+    (folder / "src" / "App.tsx").write_text("not saved")
+    archive = build_archive.pack(folder, tmp_path / "out" / "run1_build.tar.gz")
+    again = build_archive.unpack(archive, tmp_path / "restored")
+    assert (again / "dist" / "index.html").read_text() == "<html>scored</html>" and (again / "dist" / "assets" / "a.js").read_text() == "1"
+    assert (again / "design.json").exists() and not (again / "src").exists()
+
+
+def test_a_doctored_archive_cannot_write_outside_the_folder_it_is_unpacked_into(tmp_path):
+    import build_archive
+
+    evil = tmp_path / "evil.tar.gz"
+    payload = tmp_path / "payload.txt"
+    payload.write_text("gotcha")
+    with tarfile.open(evil, "w:gz") as tar:
+        tar.add(payload, arcname="dist/../../escaped.txt")
+    with pytest.raises(Exception):
+        build_archive.unpack(evil, tmp_path / "restored")
+    assert not (tmp_path / "escaped.txt").exists()
+
+
+def test_nothing_is_saved_for_a_folder_with_no_build(tmp_path):
+    import build_archive
+
+    with pytest.raises(FileNotFoundError):
+        build_archive.pack(tmp_path, tmp_path / "x.tar.gz")

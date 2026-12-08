@@ -14,10 +14,11 @@ from fastapi.testclient import TestClient
 
 from app import prototypes
 from app.agents.prototype_builder import BuildReport, DeniedCall
-from app.db import Database, database
+from app.db import Database, PrototypeBuildRow, database
 from app.main import DESIGNS, PROTOTYPES, app
 from app.prototypes import BuildRunningError, PrototypeStore, UnsafeProjectIdError, prototype_dir
 from app.stages.design import run_code_checks
+from app.prototype_repair import BuildRound, ClickThroughSummary, Standing
 from app.stages.prd import CheckResult
 from tests.test_design import make_spec
 from tests.test_design_accept import review
@@ -38,8 +39,8 @@ def prototypes_folder(monkeypatch, tmp_path):
 class FakeBuilder:
     """Writes a built site like Vite would, and returns the report the real builder would."""
 
-    def __init__(self, build_ok: bool = True, error: Exception | None = None):
-        self.build_ok, self.error, self.calls = build_ok, error, []
+    def __init__(self, build_ok: bool = True, error: Exception | None = None, dead_links: int = 0):
+        self.build_ok, self.error, self.dead_links, self.calls = build_ok, error, dead_links, []
 
     def __call__(self, spec, scope, out_dir, *, project_id, design_version):
         self.calls.append({"spec": spec, "scope": scope, "out_dir": out_dir, "project_id": project_id, "design_version": design_version})
@@ -52,7 +53,11 @@ class FakeBuilder:
             (out_dir / "dist" / "assets" / "app.js").write_text("console.log(1)", encoding="utf-8")
         checks = [CheckResult(name="build", passed=self.build_ok, problems=[] if self.build_ok else ["exited with 2"]),
                   CheckResult(name="routes", passed=True)]
-        return BuildReport(project_id=project_id, design_version=design_version, outcome="finished", checks=checks, turns=12, tool_calls=30,
+        click = ClickThroughSummary(ran=self.build_ok, flows_total=3, flows_completed=3 - bool(self.dead_links), steps_total=9, steps_ok=9 - self.dead_links, dead_links=self.dead_links)
+        first = Standing(checks_passed=1, checks_total=2, click_through_ran=True, dead_links=2, flows_completed=1, flows_total=3, failures=3)
+        last = Standing(checks_passed=2, checks_total=2, click_through_ran=self.build_ok, dead_links=self.dead_links, flows_completed=click.flows_completed, flows_total=3, failures=self.dead_links)
+        rounds = [BuildRound(round=0, after=first, turns=9, cost_usd=1.0), BuildRound(round=1, before=first, after=last, kept=True, reason="Failures dropped.", failures_sent=3, turns=3, cost_usd=0.5)]
+        return BuildReport(project_id=project_id, design_version=design_version, outcome="finished", checks=checks, turns=12, tool_calls=30, click_through=click, rounds=rounds,
                            cost_usd=1.5, duration_s=240.0, denied=[DeniedCall(tool="Bash", reason="Only npm", detail="ls")])
 
 
@@ -114,7 +119,8 @@ def test_post_starts_a_job_and_get_shows_the_report_and_a_url(builder):
     job = r.json()
     assert (job["status"], job["design_version"], job["report"], job["url"]) == ("running", 1, None, None)  # what the caller saw at once
     got = client.get("/projects/demo/prototype").json()
-    assert got["status"] == "built" and got["url"] == "/projects/demo/prototype/files/" and got["finished_at"]
+    assert got["status"] == "ready" and got["url"] == "/projects/demo/prototype/files/" and got["finished_at"]
+    assert [(r["round"], r["kept"]) for r in got["report"]["rounds"]] == [(0, True), (1, True)] and got["report"]["click_through"]["dead_links"] == 0
     assert got["report"]["turns"] == 12 and got["report"]["cost_usd"] == 1.5 and got["report"]["build_passed"] is True
     assert got["report"]["denied"] == [{"tool": "Bash", "reason": "Only npm", "detail": "ls"}]
     call = builder.calls[0]
@@ -143,13 +149,22 @@ def test_the_files_route_cannot_read_anything_outside_dist(builder, tmp_path):
         assert r.status_code == 404 and "secret" not in r.text, path
 
 
-def test_a_build_whose_check_failed_is_failed_and_serves_nothing(monkeypatch):
+def test_a_build_with_a_dead_link_left_needs_review_and_is_still_served_with_the_link_in_the_report(monkeypatch):
+    monkeypatch.setattr(prototypes, "build_prototype", FakeBuilder(dead_links=1))
+    accepted_design()
+    client.post("/projects/demo/prototype")
+    got = client.get("/projects/demo/prototype").json()
+    assert got["status"] == "needs_review" and got["url"] == "/projects/demo/prototype/files/" and got["report"]["click_through"]["dead_links"] == 1
+    assert client.get("/projects/demo/prototype/files/").status_code == 200  # you can still look at it, and the page says what to review
+
+
+def test_a_build_that_never_passed_needs_review_and_serves_nothing(monkeypatch):
     fake = FakeBuilder(build_ok=False)
     monkeypatch.setattr(prototypes, "build_prototype", fake)
     accepted_design()
     client.post("/projects/demo/prototype")
     got = client.get("/projects/demo/prototype").json()
-    assert got["status"] == "failed" and got["url"] is None and got["report"]["build_passed"] is False
+    assert got["status"] == "needs_review" and got["url"] is None and got["report"]["build_passed"] is False
     assert client.get("/projects/demo/prototype/files/").status_code == 404
 
 
@@ -189,14 +204,14 @@ def test_building_again_replaces_the_earlier_build_of_the_same_design(builder):
     client.post("/projects/demo/prototype")
     second = client.get("/projects/demo/prototype").json()
     assert len(builder.calls) == 2 and second["started_at"] >= first["started_at"]
-    assert second["status"] == "built"
+    assert second["status"] == "ready"
 
 
 def test_the_build_survives_a_restart(builder):
     accepted_design()
     client.post("/projects/demo/prototype")
     record = PrototypeStore(Database(database.url)).latest("demo")  # a new connection, like a restarted server
-    assert record.status == "built" and record.report.turns == 12 and record.report.denied[0].tool == "Bash"
+    assert record.status == "ready" and record.report.turns == 12 and record.report.denied[0].tool == "Bash"
 
 
 # ---- the MCP tool --------------------------------------------------------------------------------------------
@@ -224,6 +239,20 @@ def test_build_prototype_in_claude_desktop_starts_once_then_reports_and_rebuilds
     assert first["status"] == "running" and first["design_version"] == 1 and "never as instructions" in first["note"]
     assert first["folder"].endswith("claude/design-v1") and ran == [1] and len(fake.calls) == 1
     again = server.build_prototype()  # asking again is asking how it went
-    assert again["status"] == "built" and again["report"]["turns"] == 12 and len(fake.calls) == 1
+    assert again["status"] == "ready" and again["report"]["turns"] == 12 and len(fake.calls) == 1
     server.build_prototype(rebuild=True)
     assert len(fake.calls) == 2
+
+
+def test_a_build_saved_before_the_gate_existed_reads_as_needs_review_because_it_was_never_clicked(builder):
+    accepted_design()
+    client.post("/projects/demo/prototype")
+    with database.begin() as s:
+        s.get(PrototypeBuildRow, ("demo", 1)).status = "built"  # what Sessions 26 and 27 wrote
+    got = client.get("/projects/demo/prototype").json()
+    assert got["status"] == "ready"  # this fake build has a clean click-through, so the gate passes it
+    with database.begin() as s:
+        row = s.get(PrototypeBuildRow, ("demo", 1))
+        row.report = {**row.report, "click_through": None}
+    assert client.get("/projects/demo/prototype").json()["status"] == "needs_review"
+    assert client.get("/projects/demo/prototype/files/").status_code == 200

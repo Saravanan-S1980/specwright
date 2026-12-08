@@ -32,14 +32,14 @@ from pathlib import Path
 from typing import Literal
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(Path(__file__).resolve().parent))  # for prototype_browser and run_evals
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # for run_evals
 sys.path.insert(0, str(ROOT / "backend"))
 
-import prototype_browser as pbrowser  # noqa: E402
 from pydantic import BaseModel, Field  # noqa: E402
 from run_evals import read_trace_since, usage_and_cost  # noqa: E402
 
 from app import llm  # noqa: E402
+from app import prototype_browser as pbrowser  # noqa: E402
 from app.config import settings  # noqa: E402
 
 RESULTS_DIR = ROOT / "evals" / "results"

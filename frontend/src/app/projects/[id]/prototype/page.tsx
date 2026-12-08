@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ErrorNote, PageTitle, Pill, when } from "@/components/ui-bits";
 import { TracePanel, type Tags } from "@/components/trace-panel";
 import { api, errorText } from "@/lib/api";
-import type { DesignRecord, PrototypeRecord } from "@/lib/types";
+import type { BuildRound, DesignRecord, PrototypeRecord } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
 
 // Why the Build button is off, in words. The API makes the same call (409), so this only saves a click.
@@ -27,6 +27,51 @@ function readTags(data: unknown): Tags | null {
   if (d.from !== "specwright-prototype" || typeof d.screen !== "string" || typeof d.step !== "string" || typeof d.label !== "string") return null;
   if (!strings(d.stories) || !strings(d.criteria)) return null;
   return { screen: d.screen, step: d.step, stories: d.stories as string[], criteria: d.criteria as string[], label: d.label };
+}
+
+// One line per run of the agent: what the checks said after it, what it cost, and whether a repair was kept or undone.
+function RoundsTable({ rounds }: { rounds: BuildRound[] }) {
+  return (
+    <table className="w-full text-left text-xs" aria-label="Build rounds">
+      <thead className="text-muted-foreground">
+        <tr>
+          <th className="py-1 pr-3">Round</th>
+          <th className="pr-3">Failures</th>
+          <th className="pr-3">Code checks</th>
+          <th className="pr-3">Dead links</th>
+          <th className="pr-3">Flows completed</th>
+          <th className="pr-3">Turns</th>
+          <th className="pr-3">Cost</th>
+          <th>Outcome</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rounds.map((r) => (
+          <tr key={r.round} className="border-t align-top" data-testid={`round-${r.round}`}>
+            <td className="py-1 pr-3">{r.round === 0 ? "First build" : `Repair ${r.round}`}</td>
+            <td className="pr-3">{r.before ? `${r.before.failures} to ${r.after.failures}` : r.after.failures}</td>
+            <td className="pr-3">
+              {r.after.checks_passed} of {r.after.checks_total}
+            </td>
+            <td className="pr-3">{r.after.click_through_ran ? r.after.dead_links : "not run"}</td>
+            <td className="pr-3">{r.after.click_through_ran ? `${r.after.flows_completed} of ${r.after.flows_total}` : "not run"}</td>
+            <td className="pr-3">{r.turns}</td>
+            <td className="pr-3">${r.cost_usd.toFixed(2)}</td>
+            <td>
+              {r.round === 0 ? (
+                <span className="text-muted-foreground">{r.stop_reason || r.error}</span>
+              ) : (
+                <>
+                  <Pill tone={r.kept ? "ready" : "failed"}>{r.kept ? "kept" : "undone"}</Pill>
+                  <span className="ml-2 text-muted-foreground">{r.reason}</span>
+                </>
+              )}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
 }
 
 export default function PrototypePage() {
@@ -87,7 +132,7 @@ export default function PrototypePage() {
       {p && (
         <>
           <div className="flex flex-wrap items-center gap-3 text-sm">
-            <Pill tone={p.status === "built" ? "ready" : p.status === "failed" ? "failed" : "indexing"}>{p.status}</Pill>
+            <Pill tone={p.status === "running" ? "indexing" : p.status}>{p.status === "needs_review" ? "needs review" : p.status}</Pill>
             <span>Built from design version {p.design_version}</span>
             {p.finished_at && <span className="text-muted-foreground">{when(p.finished_at)}</span>}
           </div>
@@ -115,6 +160,42 @@ export default function PrototypePage() {
                     </li>
                   ))}
                 </ul>
+                {p.report.click_through && (
+                  <p aria-label="Click-through" className={p.report.click_through.dead_links ? "font-medium" : "text-muted-foreground"}>
+                    {p.report.click_through.ran
+                      ? `Click-through: ${p.report.click_through.flows_completed} of ${p.report.click_through.flows_total} flows completed, ${p.report.click_through.dead_links} dead links, ${p.report.click_through.missing_steps} missing steps`
+                      : `Click-through did not run: ${p.report.click_through.error ?? "no reason given"}`}
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          )}
+          {p.report?.rounds && p.report.rounds.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle>{p.report.rounds.length > 1 ? `Repair loop: ${p.report.rounds.length - 1} round${p.report.rounds.length > 2 ? "s" : ""}` : "Repair loop: no repair was needed"}</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2 text-sm">
+                <RoundsTable rounds={p.report.rounds} />
+                {p.report.repair_skipped && <p className="text-xs text-muted-foreground">No further repair: {p.report.repair_skipped}</p>}
+              </CardContent>
+            </Card>
+          )}
+          {p.status === "needs_review" && p.report?.failures && p.report.failures.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Still wrong ({p.report.failures.length})</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ul className="space-y-1 text-sm" aria-label="Remaining failures">
+                  {p.report.failures.slice(0, 20).map((f) => (
+                    <li key={f.key}>
+                      <Pill tone="failed">{f.kind.replace(/_/g, " ")}</Pill> <span className="ml-1 font-mono text-xs">{f.id}</span>
+                      {f.detail && <p className="ml-12 text-xs text-muted-foreground">{f.detail}</p>}
+                    </li>
+                  ))}
+                </ul>
+                {p.report.failures.length > 20 && <p className="mt-2 text-xs text-muted-foreground">and {p.report.failures.length - 20} more</p>}
               </CardContent>
             </Card>
           )}

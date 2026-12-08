@@ -12,10 +12,11 @@ from pathlib import Path
 
 import pytest
 
+from app import prototype_browser as pbrowser
+
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "evals"))
 
-import prototype_browser as pbrowser  # noqa: E402
 import run_clickthrough_evals as ct  # noqa: E402
 import run_vision_evals as vi  # noqa: E402
 
