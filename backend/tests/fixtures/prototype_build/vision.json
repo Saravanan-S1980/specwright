@@ -1,0 +1,178 @@
+{
+ "prompt": "prototype_vision_v2",
+ "model": "claude-sonnet-5-5",
+ "timestamp": "2026-12-08T14:37:57+00:00",
+ "summary": {
+  "screens": 11,
+  "pictures": 50,
+  "items_checked": 288,
+  "flags": 18,
+  "flags_explained_by_state": 16,
+  "flags_unexplained": 2,
+  "pictures_with_flags": 16
+ },
+ "flags": [
+  {
+   "screen": "SC-3",
+   "screen_name": "Book a visit",
+   "state": "empty",
+   "kind": "component",
+   "name": "Selection error",
+   "reason": "Only a plain 'No selection problems.' strip is shown. There is no error message and no dismiss action.",
+   "explained_by_state": false
+  },
+  {
+   "screen": "SC-3",
+   "screen_name": "Book a visit",
+   "state": "loading",
+   "kind": "component",
+   "name": "Selection error",
+   "reason": "Only a plain 'No selection problems.' strip is shown. There is no error message and no dismiss action.",
+   "explained_by_state": false
+  },
+  {
+   "screen": "SC-2",
+   "screen_name": "Family profiles",
+   "state": "loading",
+   "kind": "component",
+   "name": "Profile list",
+   "reason": "'Profile list' heading is shown but only two grey placeholder bars, no names or dates of birth; loading replaces rows.",
+   "explained_by_state": true
+  },
+  {
+   "screen": "SC-3",
+   "screen_name": "Book a visit",
+   "state": "success",
+   "kind": "component",
+   "name": "Selection error",
+   "reason": "Only a neutral 'No selection problems.' bar is shown; no error message and no dismiss action. Success state explains why no error shows.",
+   "explained_by_state": true
+  },
+  {
+   "screen": "SC-4",
+   "screen_name": "Doctor page",
+   "state": "empty",
+   "kind": "component",
+   "name": "Free slots",
+   "reason": "A \"Free slots\" card is present but only says \"No slots.\"; no slot date/time rows, which is expected since the doctor has no free slots.",
+   "explained_by_state": true
+  },
+  {
+   "screen": "SC-4",
+   "screen_name": "Doctor page",
+   "state": "loading",
+   "kind": "component",
+   "name": "Free slots",
+   "reason": "'Free slots' heading has only grey placeholder bars, no slot dates or times; loading state replaces rows.",
+   "explained_by_state": true
+  },
+  {
+   "screen": "SC-4",
+   "screen_name": "Doctor page",
+   "state": "success",
+   "kind": "component",
+   "name": "Fully booked",
+   "reason": "A dashed, faded placeholder reads 'Shown when empty: Dr. Rao has no free slots...', but it is a dimmed annotation, not the live empty state. The success state has free slots, so it is not shown.",
+   "explained_by_state": true
+  },
+  {
+   "screen": "SC-4",
+   "screen_name": "Doctor page",
+   "state": "success",
+   "kind": "component",
+   "name": "Join waitlist",
+   "reason": "A faded 'Join waitlist' button sits in the dashed 'shown when empty' preview box. The note says it is hidden while free slots exist, so it is not a live button.",
+   "explained_by_state": true
+  },
+  {
+   "screen": "SC-5",
+   "screen_name": "My waitlist",
+   "state": "loading",
+   "kind": "component",
+   "name": "Waitlist entries",
+   "reason": "Only the 'Waitlist entries' heading, column headers and grey placeholder bars show. No doctor names, statuses or windows, and no leave or open actions. Loading explains this.",
+   "explained_by_state": true
+  },
+  {
+   "screen": "SC-5",
+   "screen_name": "My waitlist",
+   "state": "loading",
+   "kind": "component",
+   "name": "No waitlists",
+   "reason": "The dashed box reads 'Shown when empty: You are on no waitlists yet.' with a find-a-doctor button. It is only an annotation, not a real empty state, and the loading state hides the real one.",
+   "explained_by_state": true
+  },
+  {
+   "screen": "SC-5",
+   "screen_name": "My waitlist",
+   "state": "error",
+   "kind": "component",
+   "name": "Waitlist entries",
+   "reason": "Only the heading and column headers (Doctor, Status, Window, Actions) appear. There are no entry rows. The error state says the waitlist could not load.",
+   "explained_by_state": true
+  },
+  {
+   "screen": "SC-5",
+   "screen_name": "My waitlist",
+   "state": "fulfilled",
+   "kind": "component",
+   "name": "No waitlists",
+   "reason": "Only a dashed placeholder 'Shown when empty: You are on no waitlists yet.' with a find-a-doctor button appears, which is a design annotation. The list has an entry, so the empty state is not really displayed.",
+   "explained_by_state": true
+  },
+  {
+   "screen": "SC-6",
+   "screen_name": "Pay for appointment",
+   "state": "success",
+   "kind": "component",
+   "name": "Pay",
+   "reason": "No Pay button in the picture; text says 'No Pay button: already paid.'",
+   "explained_by_state": true
+  },
+  {
+   "screen": "SC-6",
+   "screen_name": "Pay for appointment",
+   "state": "already paid",
+   "kind": "component",
+   "name": "Pay",
+   "reason": "No Pay button; text says 'No Pay button: already paid.', matching the state.",
+   "explained_by_state": true
+  },
+  {
+   "screen": "SC-10",
+   "screen_name": "Doctor waitlist (staff)",
+   "state": "empty",
+   "kind": "component",
+   "name": "Waiting patients",
+   "reason": "Only a \"Waiting patients\" heading with column headers Patient/Joined/Window is shown; no patient rows exist, as nobody is waiting.",
+   "explained_by_state": true
+  },
+  {
+   "screen": "SC-10",
+   "screen_name": "Doctor waitlist (staff)",
+   "state": "loading",
+   "kind": "component",
+   "name": "Nobody waiting",
+   "reason": "Only a dashed, faded note \"Shown when empty: Nobody is waiting for this doctor.\" is shown. It is a hint and not an active empty state, which is expected while loading.",
+   "explained_by_state": true
+  },
+  {
+   "screen": "SC-11",
+   "screen_name": "Delayed reminders report",
+   "state": "loading",
+   "kind": "component",
+   "name": "No delays",
+   "reason": "Only a dashed faded note 'Shown when empty: No reminders are delayed.' appears as a spec annotation, not an active empty state; loading state replaces it.",
+   "explained_by_state": true
+  },
+  {
+   "screen": "SC-11",
+   "screen_name": "Delayed reminders report",
+   "state": "success",
+   "kind": "component",
+   "name": "No delays",
+   "reason": "Only a dashed placeholder reading 'Shown when empty: No reminders are delayed.' is shown, an annotation, not an active empty state; the list has rows in success.",
+   "explained_by_state": true
+  }
+ ]
+}

@@ -237,17 +237,22 @@ test("7. prototype: build, read the report, click a tagged button and follow it 
   await page.getByRole("button", { name: "Build prototype" }).click();
 
   // The report sits above the iframe: the build's numbers, the five code checks, the click-through and the repair rounds. (The scripted
-  // server copies a saved real build: run 1 of the Session 28 prototype eval, built with the repair loop on. It needed no repair.)
+  // server copies a saved real build: run 1 of the v2 prototype eval, built with the repair loop on. Its first build had 1 dead link and one repair round fixed it.)
   await expect(page.getByText("ready", { exact: true })).toBeVisible();
   await expect(page.getByText("Code checks 5 of 5 passed")).toBeVisible();
-  await expect(page.getByLabel("Build numbers")).toContainText("17 turns");
-  await expect(page.getByLabel("Build numbers")).toContainText("$0.69");
+  await expect(page.getByLabel("Build numbers")).toContainText("20 turns");
+  await expect(page.getByLabel("Build numbers")).toContainText("$0.78");
   const checks = page.getByLabel("Prototype code checks");
   await expect(checks).toContainText("no_external_calls");
   await expect(checks.getByRole("listitem").filter({ hasText: "traceability" })).toContainText("pass");
   await expect(page.getByLabel("Click-through")).toContainText("20 of 20 flows completed, 0 dead links");
-  await expect(page.getByText("Repair loop: no repair was needed")).toBeVisible();
+  await expect(page.getByText("Repair loop: 1 round")).toBeVisible();
   await expect(page.getByTestId("round-0")).toContainText("First build");
+  await expect(page.getByTestId("round-1")).toContainText("kept");
+  // The vision check's flags are advice: listed on the tab with their reasons, and the status above stays `ready`.
+  await expect(page.getByText("Vision check: 18 flags")).toBeVisible();
+  await expect(page.getByLabel("Vision check note")).toContainText("Advice only");
+  await expect(page.getByTestId("vision-flag")).toHaveCount(18);
 
   // The prototype is in a sandboxed iframe: scripts may run, and nothing else is allowed.
   const frame = page.locator("iframe[title='Prototype']");

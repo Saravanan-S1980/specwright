@@ -119,12 +119,8 @@ MAX_CLICKS = 40  # buttons tried on one screen in one state, looking for the one
 MAX_VARIANTS = 4  # extra pictures for one screen in one state (tabs and dialogs), so one call stays small
 SHELL_BUTTONS = {"messages"}  # the app shell's own drawer is on every screen. It is not part of any screen's design
 
-# Text of every visible dialog-like thing on the page: a `dialog` role, or a big fixed-position box (a modal, a drawer).
-_OVERLAYS_JS = """() => [...document.querySelectorAll('body *')].filter(el => {
-  const s = getComputedStyle(el); if (s.display === 'none' || s.visibility === 'hidden') return false;
-  const r = el.getBoundingClientRect();
-  return el.matches('[role=dialog],[aria-modal=true],dialog[open]') || (s.position === 'fixed' && r.width >= innerWidth * 0.3 && r.height >= innerHeight * 0.2);
-}).map(el => (el.innerText || '').trim().slice(0, 200)).filter(Boolean)"""
+# Every visible line of text on the page. A dialog is whatever new text a click brings, drawn as a fixed overlay or as a plain box in the page.
+_LINES_JS = "() => document.body.innerText.split('\\n').map(l => l.trim()).filter(Boolean)"
 
 
 def snap(page, path: Path) -> None:
@@ -150,7 +146,8 @@ def extra_pictures(page, base: str, screen: dict, state: dict, path_stem: Path) 
     A tab or a modal is on a screen in the design but not on the picture the screen opens with, so judging only that
     first picture flags them as missing (the Session 28 vision flags, groups 2 and 3). Tabs come from the screen's tabs
     component. Dialogs are found by clicking every button on a screen that lists a modal, resetting the page after each,
-    and keeping a picture when the click did not change the address and a dialog that was not there before is now on screen.
+    and keeping a picture when the click did not change the address and new text is now on screen. A dialog can be a
+    fixed overlay or a plain box in the page, so the test is "new text", not "overlay".
     """
     address = pbrowser.screen_address(base, screen["id"], state["name"])
     first = path_stem.with_name(path_stem.name + "__0.jpg")
@@ -181,17 +178,18 @@ def extra_pictures(page, base: str, screen: dict, state: dict, path_stem: Path) 
         out.append({"caption": f"after clicking the tab \"{label}\"", "path": path})
     if has_modal(screen) and len(out) < MAX_VARIANTS:
         fresh()
-        before = set(page.evaluate(_OVERLAYS_JS))
+        lines_before = set(page.evaluate(_LINES_JS))
+        tabs = {label.lower() for label in tab_labels(screen)}
         clickable = page.locator("button:visible, [role=button]:visible, [role=tab]:visible, a:visible")
         total = min(clickable.count(), MAX_CLICKS)
-        seen = set(before)
+        seen: set[frozenset] = set()
         for i in range(total):
             if len(out) >= MAX_VARIANTS:
                 break
             fresh()
             spot = page.locator("button:visible, [role=button]:visible, [role=tab]:visible, a:visible").nth(i)
             label = (spot.inner_text() or spot.get_attribute("aria-label") or "").strip().replace("\n", " ")[:60]
-            if label.lower() in SHELL_BUTTONS:
+            if label.lower() in SHELL_BUTTONS | tabs:  # a tab shows its own content, not a dialog
                 continue
             address_before = page.evaluate("location.hash")
             try:
@@ -201,9 +199,9 @@ def extra_pictures(page, base: str, screen: dict, state: dict, path_stem: Path) 
             page.wait_for_timeout(200)
             if page.evaluate("location.hash") != address_before:  # a flow step or the state switcher: it went somewhere, it opened nothing
                 continue
-            fresh_overlays = [o for o in page.evaluate(_OVERLAYS_JS) if o not in seen]
-            if fresh_overlays:
-                seen.update(fresh_overlays)
+            new_lines = frozenset(set(page.evaluate(_LINES_JS)) - lines_before)
+            if new_lines and new_lines not in seen:
+                seen.add(new_lines)
                 path = path_stem.with_name(f"{path_stem.name}__{len(out) + 1}.jpg")
                 snap(page, path)
                 out.append({"caption": f"after clicking \"{label}\" (a dialog opened)", "path": path})

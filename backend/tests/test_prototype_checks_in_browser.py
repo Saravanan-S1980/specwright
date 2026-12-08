@@ -278,11 +278,10 @@ def test_a_screen_with_tabs_and_a_modal_is_also_shown_after_each_tab_and_after_t
 
 def test_a_screen_that_lists_a_modal_no_button_opens_gets_no_dialog_picture(chromium, tiny, tmp_path):
     (tiny / "dist" / "index.html").write_text(VISION_PAGE.replace("dialog('Pick a waitlist window')", "void 0"), encoding="utf-8")
-    d = modal_design()
-    d["screens"][0]["components"] = [c for c in d["screens"][0]["components"] if c["type"] == "modal"]
-    (tiny / "design.json").write_text(json.dumps(d), encoding="utf-8")
+    (tiny / "design.json").write_text(json.dumps(modal_design()), encoding="utf-8")
     _, pictures = vi.take_pictures(chromium, tiny, tmp_path / "shots")
-    assert [s["caption"] for s in pictures[0]["shots"]] == ["the screen as it opens"]  # so the check still flags a modal that really is unreachable
+    # The tab picture stays. The point is that no extra "dialog opened" picture appears.
+    assert [s["caption"] for s in pictures[0]["shots"]] == ["the screen as it opens", 'after clicking the tab "Records"']  # so the check still flags a modal that really is unreachable
 
 
 def test_the_flags_are_saved_in_the_build_folder_for_the_prototype_tab_unexplained_first(tmp_path):
@@ -291,3 +290,14 @@ def test_the_flags_are_saved_in_the_build_folder_for_the_prototype_tab_unexplain
     vi.save_for_the_tab(tmp_path, run)
     saved = json.loads((tmp_path / "vision.json").read_text())
     assert [f["name"] for f in saved["flags"]] == ["B", "A"] and saved["flags"][0]["screen"] == "SC-1" and saved["prompt"] == vi.settings.prototype_vision_prompt
+
+
+def test_a_dialog_drawn_inline_in_the_page_is_found_too(chromium, tiny, tmp_path):
+    # Session 28: a real build drew its "Leave waitlist" dialog as a plain box in the page, not a fixed overlay, and the check missed it.
+    old = 'd.style = "position:fixed;inset:20% 25%;background:white;border:2px solid black"; d.textContent = text; document.body.appendChild(d);'
+    assert old in VISION_PAGE
+    inline = VISION_PAGE.replace(old, 'd.textContent = text; document.getElementById("root").appendChild(d);')
+    (tiny / "dist" / "index.html").write_text(inline, encoding="utf-8")
+    (tiny / "design.json").write_text(json.dumps(modal_design()), encoding="utf-8")
+    _, pictures = vi.take_pictures(chromium, tiny, tmp_path / "shots")
+    assert [s["caption"] for s in pictures[0]["shots"]] == ["the screen as it opens", 'after clicking the tab "Records"', 'after clicking "Join waitlist" (a dialog opened)']

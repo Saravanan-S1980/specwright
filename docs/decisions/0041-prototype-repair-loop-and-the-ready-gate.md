@@ -51,7 +51,7 @@ The harness checks the cap after a turn, so a round can overshoot by one turn. A
 The loop needs it, and `backend/` can't import from `evals/`. `prototype_browser.py` and the click-through logic now live in `backend/app/` (`clickthrough.py`). The eval scripts import them from there and keep their reports. Playwright is a core dependency now. With no browser a build is `needs_review`, never `ready`.
 
 ### Saved eval builds
-After each scored build the eval packs `dist/` and `design.json` into `evals/results/<name>_runN_build.tar.gz` (about 110 KB each; `evals/build_archive.py unpack` restores one). A later check then runs on the exact build that was scored. `design.json` is in the archive because the click-through and vision checks read it. `src/` is not, because you asked for `dist/`.
+After each scored build the eval packs `dist/` and `design.json` into `evals/results/<name>_runN_build.tar.gz` (about 110 KB each; `evals/build_archive.py unpack` restores one). A later check then runs on the exact build that was scored. `design.json` is in the archive because the click-through and vision checks read it. `src/` was not in it at first, because the owner had asked for `dist/`. ADR 0042 adds it.
 
 ## Alternatives considered
 - **Start a fresh agent for each repair.** It would have to re-read `design.json` and its own code. Resuming keeps what it knows.
@@ -61,6 +61,6 @@ After each scored build the eval packs `dist/` and `design.json` into `evals/res
 - **A repair-specific prompt version.** The brief did not ask for one. The repair message carries the new information, and prompt v1 is unchanged.
 
 ## Consequences
-- **The loop has not met a real failure yet.** The eval built the same design twice with the loop on. Both builds passed all five checks, had 0 dead links and completed 20 of 20 flows at round 0, so no repair round ran. The Session 27 failures (3 dead links, 7 untagged criteria) did not reproduce in these two builds. The resume mechanics and the cost semantics were measured live with a toy session. The repair path, the restore and the message are tested with the scripted harness and, for dead links, a real browser on a page with a covered button planted in it. A live repair of a real failing build is the next thing to run.
+- **The loop has not met a real failure yet.** The eval built the same design twice with the loop on. Both builds passed all five checks, had 0 dead links and completed 20 of 20 flows at round 0, so no repair round ran. The Session 27 failures (3 dead links, 7 untagged criteria) did not reproduce in these two builds. The resume mechanics and the cost semantics were measured live with a toy session. The repair path, the restore and the message are tested with the scripted harness and, for dead links, a real browser on a page with a covered button planted in it. A live repair of a deliberately broken real build ran in the follow-up (ADR 0042).
 - **Two builds are not a rate.** 2 of 2 ready at round 0 says the loop costs nothing when nothing is wrong ($0.69 and $0.58, 17 and 14 turns, inside the cap). It does not say how often the first build fails.
 - The vision check now runs on whatever build is on disk or restored from an archive.

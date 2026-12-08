@@ -492,6 +492,35 @@ Session 27's two builds failed in opposite ways: one had 3 dead links with every
 - **The unexplained flags have five shapes.** (1) In the error, success and extra states of SC-4, SC-5, SC-6, SC-7 and SC-9, the body is a banner plus a "Flows" panel, and the screen's components are gone. (2) The modals (Waitlist window, Leave waitlist confirm) are never visible, because they open only on a click. (3) SC-1 Records list is on a tab that is not the default. (4) SC-6 loading has no spinner. (5) SC-2 error says the details are kept, and the form is blank.
 - **These are the model's reports, not rulings.** Shape 2 may be the check being too strict, since a modal that opens on a click is not meant to be on screen at load.
 
+#### Follow-up: builder prompt v2, a vision check that opens tabs and dialogs, and a live repair test (Session 28)
+
+After the first vision run I ruled on the flags with the owner: the builder left components out of non-default states, had no loading indicator and dropped the user's input in error states (builder defects), and the check flagged modals and tabs it never opened (check too strict). ADR 0042 has the reasoning.
+
+- **Builder prompt v2** is the default. Every state keeps the screen's components and adds the state on top. Loading shows a visible indicator. An error keeps the input the copy says it keeps. v1 is frozen.
+- **The vision check opens each tab and each dialog** (found by clicking the buttons on a screen whose spec lists a modal) before judging, and the model may count an item as visible in any picture. Its flags are advice: saved as `vision.json`, shown on the Prototype tab, never part of the `ready` gate.
+- **`src/` is in the build archive** now, beside `dist/` and `design.json`.
+- **Live repair test** (`python evals/run_repair_probe.py`): a real build, broken on purpose with a modal open on load and two criteria untagged. 4 failures, one round, 0 failures left, 4 turns, $0.04, kept.
+
+**Eval with v2** (`python evals/run_prototype_evals.py --runs 2`, loop on, same design, 2026-12-08):
+
+| Build | Round | Failures | Code checks | Dead links | Flows completed | Turns | Cost | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Run 1 | 0 (first build) | 1 | 5 of 5 | 1 | 19 of 20 | 17 | $0.75 | |
+| Run 1 | 1 (repair, kept) | 1 to 0 | 5 of 5 | 0 | 20 of 20 | 3 | $0.03 | `ready` |
+| Run 2 | 0 (first build) | 3 | 5 of 5 | 3 | 18 of 20 | 15 | $0.74 | |
+| Run 2 | 1 (repair, kept) | 3 to 0 | 5 of 5 | 0 | 20 of 20 | 3 | $0.03 | `ready` |
+
+Both builds needed their repair round, and both reached `ready`. Two builds are not a rate.
+
+**Vision results with v2** (`python evals/run_vision_evals.py`, 100 model calls, $1.42): flags went from 151 to 29.
+
+| Build | Pictures | Items checked | Flags | Explained by the state | Unexplained |
+| --- | --- | --- | --- | --- | --- |
+| Run 1 | 50 | 288 | 18 | 16 | 2 |
+| Run 2 | 50 | 288 | 11 | 10 | 1 |
+
+The three unexplained flags are one item: the SC-3 "Selection error" banner in the empty and loading states, which the build draws as a neutral "No selection problems." strip. Full list with reasons: `evals/results/2026-12-08T14-35-05Z_vision_design_v1_flagged.md`.
+
 ## Use Specwright from Claude (MCP server)
 
 **What MCP is.** The Model Context Protocol is a standard plug for AI tools. A client such as Claude Desktop or Claude Code asks a server "what tools do you have?", shows them to Claude, and runs one when Claude picks it. Think USB-C for tools: write the server once and every MCP client can use it.
