@@ -16,7 +16,7 @@ Numbers the brief asks for, per run and as a mean:
 Session 28 (ADR 0041) adds the repair loop, so the report is also PER ROUND (the first build, then each repair): code checks, dead
 links, flows completed, turns and cost, and whether a repair was kept or undone. `ready` builds are counted: the gate is a passing
 build, five of five code checks and 0 dead links. The click-through needs a browser: set SPECWRIGHT_CHROMIUM if Playwright's isn't installed.
-After each build its `dist/` and `design.json` are saved as one .tar.gz next to the results (evals/build_archive.py), so a later
+After each build its `dist/`, `design.json` and `src/` are saved as one .tar.gz next to the results (evals/build_archive.py), so a later
 check runs on the exact build that was scored.
 
 "Show me only flagged items with the reason." So `*_flagged.md` lists what failed and nothing else: each failed

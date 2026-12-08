@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ErrorNote, PageTitle, Pill, when } from "@/components/ui-bits";
 import { TracePanel, type Tags } from "@/components/trace-panel";
 import { api, errorText } from "@/lib/api";
-import type { BuildRound, DesignRecord, PrototypeRecord } from "@/lib/types";
+import type { BuildRound, DesignRecord, PrototypeRecord, VisionReport } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
 
 // Why the Build button is off, in words. The API makes the same call (409), so this only saves a click.
@@ -71,6 +71,41 @@ function RoundsTable({ rounds }: { rounds: BuildRound[] }) {
         ))}
       </tbody>
     </table>
+  );
+}
+
+// The vision check's flags. They are advice from a model that looked at pictures, so they sit apart from the gate and say so.
+function VisionCard({ vision }: { vision: VisionReport }) {
+  const shown = vision.flags.slice(0, 30);
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>
+          Vision check: {vision.flags.length} flag{vision.flags.length === 1 ? "" : "s"}
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-2 text-sm">
+        <p className="text-xs text-muted-foreground" aria-label="Vision check note">
+          Advice only. A model looked at a picture of each screen in each state and could not see these items. It is not part of the status above. You decide which flags are right.
+          {vision.summary.items_checked ? ` ${vision.summary.items_checked} items checked, ${vision.summary.flags_unexplained ?? 0} flags the screen's state does not explain.` : ""}
+        </p>
+        <ul className="space-y-1" aria-label="Vision flags">
+          {shown.map((f, i) => (
+            <li key={`${f.screen}-${f.state}-${f.name}-${i}`} data-testid="vision-flag">
+              <Pill tone={f.explained_by_state ? "indexing" : "failed"}>{f.explained_by_state ? "explained by state" : "unexplained"}</Pill>
+              <span className="ml-2 font-mono text-xs">
+                {f.screen} {f.state}
+              </span>
+              <span className="ml-2">
+                {f.kind} {f.name}
+              </span>
+              <p className="ml-12 text-xs text-muted-foreground">{f.reason}</p>
+            </li>
+          ))}
+        </ul>
+        {vision.flags.length > shown.length && <p className="text-xs text-muted-foreground">and {vision.flags.length - shown.length} more</p>}
+      </CardContent>
+    </Card>
   );
 }
 
@@ -181,6 +216,7 @@ export default function PrototypePage() {
               </CardContent>
             </Card>
           )}
+          {p.vision && <VisionCard vision={p.vision} />}
           {p.status === "needs_review" && p.report?.failures && p.report.failures.length > 0 && (
             <Card>
               <CardHeader>

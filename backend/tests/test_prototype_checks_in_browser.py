@@ -118,7 +118,8 @@ def test_the_picture_goes_to_the_model_as_an_image_block_with_the_spec_as_text(m
     out, error = vi.ask_model("SYSTEM", SCREEN, STATE, picture)
     assert error is None and out.items == []
     blocks = seen["user"]
-    assert blocks[0]["type"] == "image" and blocks[0]["source"]["media_type"] == "image/jpeg" and blocks[1]["type"] == "text" and "Order list" in blocks[1]["text"]
+    assert blocks[0] == {"type": "text", "text": "Picture 1: the screen as it opens."}
+    assert blocks[1]["type"] == "image" and blocks[1]["source"]["media_type"] == "image/jpeg" and blocks[2]["type"] == "text" and "Order list" in blocks[2]["text"]
     assert seen["output_model"] is vi.VisionVerdict
 
     def broken(*a):
@@ -128,9 +129,26 @@ def test_the_picture_goes_to_the_model_as_an_image_block_with_the_spec_as_text(m
     assert vi.ask_model("S", SCREEN, STATE, picture) == (None, "bad json")
 
 
+def test_several_pictures_go_in_order_each_with_its_caption_and_the_question_says_how_many(monkeypatch, tmp_path):
+    shots = []
+    for n in range(3):
+        f = tmp_path / f"{n}.jpg"
+        f.write_bytes(b"\xff\xd8" + bytes([n]))
+        shots.append((["the screen as it opens", "after clicking the tab \"Records\"", "after clicking \"Join waitlist\" (a dialog opened)"][n], f))
+    seen = {}
+    monkeypatch.setattr(vi.llm, "call_structured", lambda model, system, user, output_model: seen.update(user=user) or verdict())
+    vi.ask_model("S", SCREEN, STATE, shots)
+    kinds = [b["type"] for b in seen["user"]]
+    assert kinds == ["text", "image", "text", "image", "text", "image", "text"]
+    assert seen["user"][2]["text"] == 'Picture 2: after clicking the tab "Records".' and "Join waitlist" in seen["user"][4]["text"]
+    assert "The 3 pictures are above" in seen["user"][-1]["text"] and "the first as it opens" in seen["user"][-1]["text"]
+
+
 def test_the_vision_prompt_exists_and_says_the_spec_is_data():
     text = vi.load_prompt()
-    assert "data" in text and "explained_by_state" in text
+    assert "data" in text and "explained_by_state" in text and "ANY of the pictures" in text  # v2 looks in every picture
+    old = vi.load_prompt("prototype_vision_v1")  # frozen: the Session 28 first-round numbers came from it
+    assert "ANY of the pictures" not in old and "explained_by_state" in old
     with pytest.raises(ValueError):
         vi.load_prompt("../../etc/passwd")
 
@@ -214,3 +232,62 @@ def test_a_prototype_with_no_build_says_so():
     with pytest.raises(FileNotFoundError):
         with pbrowser.serve(Path("/nonexistent/dist")):
             pass
+
+
+# ---- tabs and dialogs: a screen that lists them is shown after the click that reveals them -------------------------
+
+VISION_PAGE = """<!doctype html><html><body><div id="root"></div><script>
+let tab = "Appointments";
+function draw() {
+  const screen = location.hash.replace(/^#\\/?/, "").split("?")[0];
+  let html = "<h1>" + screen + "</h1><button onclick=\\"location.hash='#/SC-2'\\">Back</button> <button onclick=\\"drawer()\\">Messages</button>";
+  if (screen === "SC-1") {
+    html += `<div role="tablist"><button role="tab" onclick="tab='Appointments';draw()">Appointments</button><button role="tab" onclick="tab='Records';draw()">Records</button></div>`;
+    html += tab === "Records" ? "<ul><li>Lab result 12 May</li></ul>" : "<ul><li>Dr Rao Tuesday</li></ul>";
+    html += `<button onclick="dialog('Pick a waitlist window')">Join waitlist</button><button onclick="void 0">Does nothing</button>`;
+  }
+  document.getElementById("root").innerHTML = html;
+}
+function dialog(text) { const d = document.createElement("div"); d.style = "position:fixed;inset:20% 25%;background:white;border:2px solid black"; d.textContent = text; document.body.appendChild(d); }
+function drawer() { const d = document.createElement("div"); d.style = "position:fixed;top:0;right:0;width:40%;height:100%;background:white"; d.textContent = "Messages drawer"; document.body.appendChild(d); }
+window.addEventListener("hashchange", () => { tab = "Appointments"; document.querySelectorAll("body > div:not(#root)").forEach(e => e.remove()); draw(); }); draw();
+</script></body></html>
+"""
+
+
+def modal_design():
+    states = [{"name": "empty", "description": "Nothing yet.", "criteria": []}]
+    comps = [{"type": "tabs", "name": "Views", "shows": ["Appointments", "Records"], "actions": ["pick a view"]},
+             {"type": "modal", "name": "Waitlist window", "shows": ["window choice"], "actions": ["confirm", "cancel"]}]
+    return {"screens": [{"id": "SC-1", "name": "One", "purpose": "p", "states": states, "components": comps},
+                        {"id": "SC-2", "name": "Two", "purpose": "p", "states": states, "components": [{"type": "list", "name": "Rows", "shows": ["a"], "actions": []}]}],
+            "flows": []}
+
+
+def test_a_screen_with_tabs_and_a_modal_is_also_shown_after_each_tab_and_after_the_click_that_opens_the_dialog(chromium, tiny, tmp_path):
+    (tiny / "dist" / "index.html").write_text(VISION_PAGE, encoding="utf-8")
+    (tiny / "design.json").write_text(json.dumps(modal_design()), encoding="utf-8")
+    _, pictures = vi.take_pictures(chromium, tiny, tmp_path / "shots")
+    one, two = pictures
+    captions = [s["caption"] for s in one["shots"]]
+    # The tab that is already showing (Appointments) adds nothing. The Messages drawer is the app's own, and "Back" only navigates.
+    assert captions == ["the screen as it opens", 'after clicking the tab "Records"', 'after clicking "Join waitlist" (a dialog opened)']
+    assert len({s["path"].read_bytes() for s in one["shots"]}) == 3  # three different pictures
+    assert [s["caption"] for s in two["shots"]] == ["the screen as it opens"]  # a screen with no tabs and no modal gets no extras
+
+
+def test_a_screen_that_lists_a_modal_no_button_opens_gets_no_dialog_picture(chromium, tiny, tmp_path):
+    (tiny / "dist" / "index.html").write_text(VISION_PAGE.replace("dialog('Pick a waitlist window')", "void 0"), encoding="utf-8")
+    d = modal_design()
+    d["screens"][0]["components"] = [c for c in d["screens"][0]["components"] if c["type"] == "modal"]
+    (tiny / "design.json").write_text(json.dumps(d), encoding="utf-8")
+    _, pictures = vi.take_pictures(chromium, tiny, tmp_path / "shots")
+    assert [s["caption"] for s in pictures[0]["shots"]] == ["the screen as it opens"]  # so the check still flags a modal that really is unreachable
+
+
+def test_the_flags_are_saved_in_the_build_folder_for_the_prototype_tab_unexplained_first(tmp_path):
+    run = {"summary": {"flags": 2}, "pictures": [{"screen": "SC-1", "screen_name": "One", "state": "empty", "flags": [
+        {"kind": "component", "name": "A", "reason": "r", "explained_by_state": True}, {"kind": "component", "name": "B", "reason": "r2", "explained_by_state": False}]}]}
+    vi.save_for_the_tab(tmp_path, run)
+    saved = json.loads((tmp_path / "vision.json").read_text())
+    assert [f["name"] for f in saved["flags"]] == ["B", "A"] and saved["flags"][0]["screen"] == "SC-1" and saved["prompt"] == vi.settings.prototype_vision_prompt

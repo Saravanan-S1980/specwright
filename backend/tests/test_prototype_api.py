@@ -5,6 +5,7 @@ The builder itself is replaced with a fake that writes a tiny dist/ and returns 
 background task before it returns, so the job has finished when the POST answer comes back to the test.
 """
 
+import json
 import shutil
 import sys
 from pathlib import Path
@@ -256,3 +257,38 @@ def test_a_build_saved_before_the_gate_existed_reads_as_needs_review_because_it_
         row.report = {**row.report, "click_through": None}
     assert client.get("/projects/demo/prototype").json()["status"] == "needs_review"
     assert client.get("/projects/demo/prototype/files/").status_code == 200
+
+
+# ---- the vision flags are advice (Session 28, ADR 0042) -----------------------------------------------------------
+
+def vision_file(flags: list[dict]) -> str:
+    return json.dumps({"prompt": "prototype_vision_v2", "model": "m", "timestamp": "2026-12-08T11:00:00+00:00", "summary": {"flags": len(flags), "flags_unexplained": 1},
+                       "flags": flags})
+
+
+def test_a_saved_vision_check_comes_with_the_build_and_never_changes_its_status(builder):
+    accepted_design()
+    client.post("/projects/demo/prototype")
+    assert client.get("/projects/demo/prototype").json()["vision"] is None  # not run on this build
+    flag = {"screen": "SC-6", "screen_name": "Pay", "state": "loading", "kind": "state", "name": "loading", "reason": "no spinner", "explained_by_state": False}
+    (prototype_dir("demo", 1) / "vision.json").write_text(vision_file([flag]), encoding="utf-8")
+    got = client.get("/projects/demo/prototype").json()
+    assert got["status"] == "ready"  # one unexplained flag, and the gate does not look
+    assert got["vision"]["flags"][0]["reason"] == "no spinner" and got["vision"]["summary"]["flags_unexplained"] == 1 and got["vision"]["prompt"] == "prototype_vision_v2"
+
+
+def test_a_vision_file_that_is_not_a_vision_report_is_ignored(builder):
+    accepted_design()
+    client.post("/projects/demo/prototype")
+    (prototype_dir("demo", 1) / "vision.json").write_text("{not json", encoding="utf-8")
+    got = client.get("/projects/demo/prototype")
+    assert got.status_code == 200 and got.json()["vision"] is None and got.json()["status"] == "ready"
+
+
+def test_a_rebuild_drops_the_vision_check_of_the_build_it_replaced(builder):
+    accepted_design()
+    client.post("/projects/demo/prototype")
+    (prototype_dir("demo", 1) / "vision.json").write_text(vision_file([]), encoding="utf-8")
+    assert client.get("/projects/demo/prototype").json()["vision"] is not None
+    client.post("/projects/demo/prototype")  # the builder starts from a clean folder
+    assert client.get("/projects/demo/prototype").json()["vision"] is None

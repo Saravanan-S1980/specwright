@@ -110,8 +110,8 @@ class Settings:
 
     # The prototype builder (Session 26, ADR 0038). It runs in the Claude Agent SDK harness, not in a loop we wrote:
     # Claude gets file tools and a shell limited to three npm commands, and works until the build passes or a limit below stops it.
-    # The prompt file is named prototype_builder_vN.md in app/prompts/. Sonnet writes the code (model_main, ADR 0006).
-    prototype_prompt: str = os.getenv("SPECWRIGHT_PROTOTYPE_PROMPT", "prototype_builder_v1")
+    # The prompt file is named prototype_builder_vN.md in app/prompts/. Sonnet writes the code (model_main, ADR 0006). v2 (Session 28, ADR 0042) keeps every component in every state; v1 stays frozen.
+    prototype_prompt: str = os.getenv("SPECWRIGHT_PROTOTYPE_PROMPT", "prototype_builder_v2")
     # A "turn" is one model response, which may call several tools. Past this the agent is stopped, built or not.
     # The eval's builds took 15 to 17 turns, so 40 leaves room for a few rounds of fixing build errors (ADR 0038).
     prototype_max_turns: int = int(os.getenv("SPECWRIGHT_PROTOTYPE_MAX_TURNS", "40"))
@@ -131,7 +131,8 @@ class Settings:
     prototype_repair_min_turns: int = int(os.getenv("SPECWRIGHT_PROTOTYPE_REPAIR_MIN_TURNS", "4"))
     # The vision check (Session 27, ADR 0040): the main model looks at a screenshot of each screen in each state, with the screen's
     # spec, and says whether each listed component and state is visibly there. The prompt is prototype_vision_vN.md in app/prompts/.
-    prototype_vision_prompt: str = os.getenv("SPECWRIGHT_PROTOTYPE_VISION_PROMPT", "prototype_vision_v1")
+    # v2 (Session 28) also sees the pictures taken after each tab is clicked and each dialog is opened through its button; v1 stays frozen.
+    prototype_vision_prompt: str = os.getenv("SPECWRIGHT_PROTOTYPE_VISION_PROMPT", "prototype_vision_v2")
     # Where built prototypes go: prototypes/{project_id}/design-v{n}/. In the repo root, gitignored.
     prototypes_dir: str = os.getenv("SPECWRIGHT_PROTOTYPES_DIR", str(Path(__file__).resolve().parents[2] / "prototypes"))
 

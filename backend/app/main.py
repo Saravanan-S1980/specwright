@@ -43,7 +43,7 @@ from app.projects import ProjectInfo, ProjectNameError, ProjectStore
 from app.prds import PrdNotAcceptableError, PrdNotFoundError, PrdRecord, PrdStore, write_and_save
 from app.prototypes import (
     BuildRunningError, NoAcceptedDesignError, PrototypeNotFoundError, PrototypeRecord, PrototypeStore, UnsafeProjectIdError, prototype_dir,
-    run_build, start_build,
+    read_vision, run_build, start_build,
 )
 from app.retrieval.projects import ProjectSearch, SearchUnavailableError, UnknownProjectError
 from app.traceability import TRACER_JS, TRACER_NAME, Trace, build_trace, with_tracer
@@ -604,9 +604,10 @@ def get_project_design(project_id: str) -> dict:
 
 
 def _prototype_json(record: PrototypeRecord) -> dict:
-    """The job and, once it has stopped, its report. `url` serves the built files, and only exists if the build check passed (also for needs_review)."""
+    """The job and, once it has stopped, its report. `url` serves the built files, and only exists if the build check passed (also for needs_review). `vision` is the vision check's flags if it was run on this build (advice, never part of `status`)."""
     url = f"/projects/{record.project_id}/prototype/files/" if record.report and record.report.build_passed and record.status in ("ready", "needs_review") else None
-    return {**record.model_dump(mode="json"), "url": url}
+    vision = read_vision(record.project_id, record.design_version) if record.report else None  # advice only: it is not part of `status`
+    return {**record.model_dump(mode="json"), "url": url, "vision": vision.model_dump(mode="json") if vision else None}
 
 
 @app.post("/projects/{project_id}/prototype", status_code=202)

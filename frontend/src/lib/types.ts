@@ -151,6 +151,25 @@ export type BuildRound = {
 
 export type BuildFailure = { key: string; kind: string; id: string; detail: string };
 
+// The vision check's flags for a build (Session 28, ADR 0042). Advice: the backend's `status` never reads it.
+export type VisionFlag = {
+  screen: string;
+  screen_name: string;
+  state: string;
+  kind: string;
+  name: string;
+  reason: string;
+  explained_by_state: boolean;
+};
+
+export type VisionReport = {
+  prompt: string;
+  model: string;
+  timestamp: string;
+  summary: { pictures?: number; items_checked?: number; flags?: number; flags_explained_by_state?: number; flags_unexplained?: number };
+  flags: VisionFlag[];
+};
+
 export type PrototypeRecord = {
   project_id: string;
   design_version: number;
@@ -160,6 +179,7 @@ export type PrototypeRecord = {
   finished_at: string | null;
   error: string | null;
   url: string | null;
+  vision?: VisionReport | null;
   report: {
     outcome: string;
     turns: number;

@@ -158,7 +158,7 @@ def test_the_flagged_report_lists_what_is_still_wrong_after_the_loop_with_its_re
     assert "## Run 2: still wrong after the repair loop: dead_link `FT-1.S1:3`" in text and "something covers it" in text and "## Run 1" not in text
 
 
-def test_a_saved_build_unpacks_to_the_same_dist_and_design(tmp_path):
+def test_a_saved_build_unpacks_to_the_same_dist_design_and_source(tmp_path):
     import build_archive
 
     folder = tmp_path / "built" / "design-v1"
@@ -167,11 +167,13 @@ def test_a_saved_build_unpacks_to_the_same_dist_and_design(tmp_path):
     (folder / "dist" / "assets" / "a.js").write_text("1")
     (folder / "design.json").write_text("{}")
     (folder / "src").mkdir()
-    (folder / "src" / "App.tsx").write_text("not saved")
+    (folder / "src" / "App.tsx").write_text("the agent's code")
+    (folder / "node_modules").mkdir()
+    (folder / "node_modules" / "big.js").write_text("not saved")
     archive = build_archive.pack(folder, tmp_path / "out" / "run1_build.tar.gz")
     again = build_archive.unpack(archive, tmp_path / "restored")
     assert (again / "dist" / "index.html").read_text() == "<html>scored</html>" and (again / "dist" / "assets" / "a.js").read_text() == "1"
-    assert (again / "design.json").exists() and not (again / "src").exists()
+    assert (again / "design.json").exists() and (again / "src" / "App.tsx").read_text() == "the agent's code" and not (again / "node_modules").exists()
 
 
 def test_a_doctored_archive_cannot_write_outside_the_folder_it_is_unpacked_into(tmp_path):

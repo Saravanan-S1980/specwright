@@ -60,6 +60,39 @@ def prototype_dir(project_id: str, design_version: int) -> Path:
     return Path(settings.prototypes_dir) / project_id / f"design-v{design_version}"
 
 
+class VisionFlag(BaseModel):
+    screen: str
+    screen_name: str = ""
+    state: str
+    kind: str  # component, state, or call (the model gave no valid answer for the picture)
+    name: str
+    reason: str
+    explained_by_state: bool = False
+
+
+class VisionReport(BaseModel):
+    """What the vision check (evals/run_vision_evals.py, ADR 0040 and 0042) saved for a build: flags only, unexplained first.
+
+    It is ADVICE. The gate (`BuildReport.status`) never reads it: a model looking at a picture can be wrong in either direction,
+    and the PM rules on each flag. It is saved as `vision.json` in the build's folder, so a rebuild (which replaces the folder) drops it.
+    """
+
+    prompt: str = ""
+    model: str = ""
+    timestamp: str = ""
+    summary: dict = {}
+    flags: list[VisionFlag] = []
+
+
+def read_vision(project_id: str, design_version: int) -> VisionReport | None:
+    """The saved vision check of a build, or None if there isn't one (or the file isn't a vision report)."""
+    try:
+        path = prototype_dir(project_id, design_version) / "vision.json"
+        return VisionReport.model_validate_json(path.read_text(encoding="utf-8")) if path.is_file() else None
+    except (OSError, ValueError, UnsafeProjectIdError):
+        return None
+
+
 class PrototypeRecord(BaseModel):
     project_id: str
     design_version: int
