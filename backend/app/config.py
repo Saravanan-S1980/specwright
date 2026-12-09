@@ -99,6 +99,10 @@ class Settings:
     # Sentences one checker run reads. Smaller batches mean more parallel runs and more repeated reading.
     citation_batch_size: int = int(os.getenv("SPECWRIGHT_CITATION_BATCH_SIZE", "8"))
 
+    # The specify stage (Session 32, ADR 0045). Sonnet writes one spec per accepted feature (specify_vN.md in app/prompts/). Every line is
+    # `evidence` (cited, and the citation checker above reads it) or `proposed` (a decision for the PM to confirm).
+    specify_prompt: str = os.getenv("SPECWRIGHT_SPECIFY_PROMPT", "specify_v1")
+
     # The design stage (Session 23, ADR 0031 and 0032). Sonnet classifies any criterion that has no surface yet
     # (design_surface_vN.md), then writes the screens, message templates and behind-the-scenes notes once
     # (design_vN.md) and then each feature's flows (design_flows_vN.md). A failed code check, and each criterion
