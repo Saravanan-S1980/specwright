@@ -48,7 +48,7 @@ def test_the_list_of_product_prompts_is_what_the_stages_use():
     names = product_prompt_names()
     # One name from each family, so a renamed setting can't silently shrink the list to nothing.
     for family in ("synthesize", "define", "prd", "prd_fix", "citation_checker", "design", "design_surface", "design_critic",
-                   "contextualize", "classify", "critic", "feature_critic"):
+                   "contextualize", "classify", "critic", "feature_critic", "specify"):
         assert any(re.fullmatch(rf"{family}_v\d+", n) for n in names), f"no default prompt found for {family}"
     for name in names:
         assert (PROMPTS / f"{name}.md").exists(), f"{name}.md is a default but the file is missing"
