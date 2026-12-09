@@ -7,24 +7,28 @@ from app.llm import StructuredOutputError
 from app.schemas import Evidence, Problem, Severity, SourceType
 from app.stages import specify as sp
 from app.stages.specify import (
-    DataField, DraftLine, EvalCase, FlowChart, FlowEdge, FlowNode, Line, Metric, ProblemStatement, ScopeBoundary,
-    SolutionOverview, SpecDraft, SpecEvals,
+    DataField, DataFieldDraft, DraftLine, EvalCase, EvalCaseDraft, FlowChart, FlowDraft, FlowEdge, FlowNode, Line, Metric,
+    MetricDraft, ProblemStatement, ScopeBoundary, SolutionOverview, SpecDraft, SpecEvals,
 )
 from app.store import StoredProblem
 from tests.test_prd import EVIDENCE, make_feature
 
 
 def ev_line(text, *ids):
-    return Line(basis="evidence", text=text, evidence_ids=list(ids), rationale="")
+    return Line(basis="evidence", text=text, evidence_ids=list(ids), feature_refs=[], rationale="", weight="none")
 
 
-def prop(text, why="A sensible default."):
-    return Line(basis="proposed", text=text, evidence_ids=[], rationale=why)
+def feat(text, *refs):
+    return Line(basis="feature", text=text, evidence_ids=[], feature_refs=list(refs), rationale="", weight="none")
+
+
+def prop(text, why="A sensible default.", weight="default"):
+    return Line(basis="proposed", text=text, evidence_ids=[], feature_refs=[], rationale=why, weight=weight)
 
 
 def make_flow(**overrides) -> FlowChart:
     base = dict(
-        basis="proposed", evidence_ids=[], rationale="The simplest path.",
+        basis="proposed", evidence_ids=[], feature_refs=[], rationale="The simplest path.", weight="default",
         nodes=[FlowNode(id="begin", label="Booking is made", kind="start"),
                FlowNode(id="soon", label="Visit within 24 hours?", kind="decision"),
                FlowNode(id="sendNow", label="Send the reminder now", kind="step"),
@@ -36,6 +40,11 @@ def make_flow(**overrides) -> FlowChart:
                FlowEdge(source="sendNow", target="done", label=""), FlowEdge(source="sendLater", target="done", label="")])
     base.update(overrides)
     return FlowChart(**base)
+
+
+def flow_draft(flow: FlowChart | None = None) -> FlowDraft:
+    flow = flow or make_flow()
+    return FlowDraft(nodes=flow.nodes, edges=flow.edges, rationale=flow.rationale, weight="default")
 
 
 def dl(part, line: Line) -> DraftLine:
@@ -62,17 +71,18 @@ def make_draft() -> SpecDraft:
             dl("open_items", prop("Who pays for SMS?")),
             dl("dependencies", ev_line("An SMS provider is in use.", "T-2")),
         ],
-        data=[DataField(basis="proposed", evidence_ids=[], rationale="Needed to time the send.", name="booking.starts_at",
-                        access="read", source="the booking")],
-        flow=make_flow(),
-        metrics=[Metric(name="Reminders on time", baseline=ev_line("One reminder came two hours after the visit.", "T-1"),
-                        target=prop("95% arrive before the visit."))],
+        data=[DataFieldDraft(name="booking.starts_at", access="read", source="the booking",
+                             rationale="Needed to time the send.", weight="default")],
+        flow=flow_draft(),
+        metrics=[MetricDraft(name="Reminders on time", baseline="One reminder came two hours after the visit.",
+                             baseline_evidence_ids=["T-1"], target="95% arrive before the visit.",
+                             target_rationale="A round, plausible target.", target_weight="decision")],
         test_cases=[])
 
 
 def make_spec(feature=None, **sections):
     """A complete spec. Pass whole sections (`scope=ScopeBoundary(...)`) to replace them."""
-    spec = sp.assemble(make_draft(), feature or make_feature(), prompt="specify_v1", model="m")
+    spec = sp.assemble(make_draft(), feature or make_feature(), prompt="specify_v2", model="m")
     for name, value in sections.items():
         assert name in type(spec).model_fields, name
         setattr(spec, name, value)
@@ -138,34 +148,98 @@ def test_an_empty_part_names_its_section_and_part():
 def test_test_cases_may_be_empty_because_only_model_driven_features_need_them():
     assert sp.check_sections(make_spec()).passed
     draft = make_draft()
-    draft.test_cases = [EvalCase(basis="proposed", evidence_ids=[], rationale="The edge case.", behaviour="Classify the reply", input="'ok thx'", expected="confirmed")]
+    draft.test_cases = [EvalCaseDraft(behaviour="Classify the reply", input="'ok thx'", expected="confirmed", rationale="The edge case.", weight="default")]
     assert sp.check_sections(sp.assemble(draft, make_feature())).passed
 
 
 # ---- the basis rules -----------------------------------------------------------------
 
 def test_an_evidence_line_must_cite_and_a_proposed_line_must_explain_itself_and_cite_nothing():
+    feature = make_feature()
     spec = make_spec(scope=ScopeBoundary(
-        in_scope=[Line(basis="evidence", text="Cites nothing.", evidence_ids=[], rationale=""),
-                  Line(basis="proposed", text="No reason given.", evidence_ids=[], rationale="  "),
-                  Line(basis="proposed", text="Cites by mistake.", rationale="why", evidence_ids=["T-1"])],
+        in_scope=[Line(basis="evidence", text="Cites nothing.", evidence_ids=[], feature_refs=[], rationale="", weight="none"),
+                  Line(basis="proposed", text="No reason given.", evidence_ids=[], feature_refs=[], rationale="  ", weight="default"),
+                  Line(basis="proposed", text="Cites by mistake.", rationale="why", evidence_ids=["T-1"], feature_refs=[], weight="default")],
         out_of_scope=[prop("Fine.")]))
-    ok, found = problems_of(sp.check_basis(spec))
+    ok, found = problems_of(sp.check_basis(spec, feature))
     assert not ok
     assert "scope.in_scope.1: an evidence line that cites nothing." in found
     assert "scope.in_scope.2: a proposed line with no rationale." in found
-    assert any(p.startswith("scope.in_scope.3: a proposed line that cites evidence") for p in found)
+    assert any(p.startswith("scope.in_scope.3: a proposed line that cites something") for p in found)
     assert len(found) == 3
 
 
 def test_a_baseline_must_be_evidence_and_a_target_must_be_proposed():
+    feature = make_feature()
     bad = Metric(name="m", baseline=prop("About 30% are late."), target=ev_line("Target 95%.", "T-1"))
-    ok, found = problems_of(sp.check_basis(make_spec(evals=SpecEvals(metrics=[bad]))))
+    ok, found = problems_of(sp.check_basis(make_spec(evals=SpecEvals(metrics=[bad])), feature))
     assert not ok
     assert any("evals.metrics.1.baseline: a baseline must be an evidence line" in p for p in found)
     assert any("evals.metrics.1.target: a target must be a proposed line" in p for p in found)
     no_baseline = Metric(name="m", baseline=None, target=prop("95%."))
-    assert sp.check_basis(make_spec(evals=SpecEvals(metrics=[no_baseline]))).passed  # null is the honest answer
+    assert sp.check_basis(make_spec(evals=SpecEvals(metrics=[no_baseline])), feature).passed  # null is the honest answer
+
+
+# ---- the feature basis (change 1) -----------------------------------------------------
+
+def test_a_feature_line_cites_a_story_criterion_or_out_of_scope_item_that_exists():
+    feature = make_feature()  # one story, one criterion, one out-of-scope item
+    good = make_spec(scope=ScopeBoundary(
+        in_scope=[feat("A patient gets a reminder so that they arrive.", "story 1"), feat("The SMS arrives within 5 minutes.", "criterion 1")],
+        out_of_scope=[feat("No email reminders.", "out-of-scope 1")]))
+    assert sp.check_basis(good, feature).passed
+    assert sp.proposals(good)[0].ref == "problem_statement.opportunity.1"  # feature lines need no confirmation: they aren't proposals
+    assert not [l for l in sp.proposals(good) if l.item.basis == "feature"]
+    assert [r.ref for r in sp.evidence_refs(good)] == [r.ref for r in sp.evidence_refs(make_spec())]  # and the checker never reads them
+
+
+@pytest.mark.parametrize("line, expected", [
+    (feat("x", "story 2"), "'story 2' doesn't exist: FT-1 has 1 of them."),
+    (feat("x", "criterion 5"), "'criterion 5' doesn't exist"),
+    (feat("x", "out-of-scope 3"), "'out-of-scope 3' doesn't exist"),
+    (feat("x", "story two"), "isn't 'story N'"),
+    (feat("x", "story 0"), "isn't 'story N'"),
+    (feat("x"), "a feature line that cites no story"),
+    (Line(basis="feature", text="x", evidence_ids=["T-1"], feature_refs=["story 1"], rationale="", weight="none"), "a feature line that cites evidence"),
+    (Line(basis="evidence", text="x", evidence_ids=["T-1"], feature_refs=["story 1"], rationale="", weight="none"), "an evidence line with feature references"),
+    (Line(basis="proposed", text="x", evidence_ids=[], feature_refs=["story 1"], rationale="why", weight="default"), "a proposed line that cites something"),
+])
+def test_a_feature_line_that_points_at_nothing_is_named(line, expected):
+    spec = make_spec(scope=ScopeBoundary(in_scope=[line], out_of_scope=[prop("Fine.")]))
+    ok, found = problems_of(sp.check_basis(spec, make_feature()))
+    assert not ok and any(expected in p for p in found), found
+
+
+# ---- the weight of a proposal (change 5) ----------------------------------------------
+
+def test_only_a_proposal_has_a_weight_and_it_is_decision_or_default():
+    feature = make_feature()
+    spec = make_spec(scope=ScopeBoundary(
+        in_scope=[Line(basis="proposed", text="No weight.", evidence_ids=[], feature_refs=[], rationale="why", weight="none"),
+                  Line(basis="evidence", text="Weighted by mistake.", evidence_ids=["T-1"], feature_refs=[], rationale="", weight="decision")],
+        out_of_scope=[prop("Fine.")]))
+    ok, found = problems_of(sp.check_basis(spec, feature))
+    assert "scope.in_scope.1: a proposed line must be weighted decision or default." in found
+    assert "scope.in_scope.2: only a proposed line has a weight." in found
+
+
+def test_decisions_are_the_proposals_weighted_decision_and_nothing_else():
+    spec = make_spec()
+    everything = sp.proposals(spec)
+    chosen = sp.decisions(spec)
+    assert [l.ref for l in chosen] == ["evals.metrics.1.target"]  # make_draft weights only the target as a decision
+    assert len(chosen) < len(everything) and all(l.item.weight == "default" for l in everything if l not in chosen)
+
+
+def test_every_basis_field_is_required_in_the_schema_the_model_gets():
+    """Strict mode treats a field with a default as optional, and the model then leaves it out (ADR 0045)."""
+    from app.llm import tool_schema
+    schema = tool_schema(SpecDraft)
+    line = schema["$defs"]["DraftLine"]
+    assert {"basis", "evidence_ids", "feature_refs", "rationale", "weight", "text", "part"} <= set(line["required"])
+    for name in ("MetricDraft", "FlowDraft", "DataFieldDraft", "EvalCaseDraft"):
+        assert set(schema["$defs"][name]["properties"]) == set(schema["$defs"][name]["required"]), name
+    assert "acceptance_criteria" not in str(schema)  # still nothing for the model to write
 
 
 def test_citations_must_exist_and_must_be_ones_the_writer_was_shown():
@@ -224,7 +298,7 @@ def test_a_flow_that_would_not_draw_is_named(change, expected):
 
 
 def test_one_node_is_too_few():
-    flow = FlowChart(basis="proposed", evidence_ids=[], rationale="r", nodes=[FlowNode(id="a", label="a", kind="start")], edges=[])
+    flow = FlowChart(basis="proposed", evidence_ids=[], feature_refs=[], rationale="r", weight="default", nodes=[FlowNode(id="a", label="a", kind="start")], edges=[])
     assert "The flow needs at least two nodes." in sp.flowchart_problems(flow)
 
 
@@ -249,9 +323,10 @@ def test_only_evidence_lines_that_cite_go_to_the_citation_checker_as_facts():
 
 
 def test_structured_lines_read_as_one_sentence_for_the_checker():
-    assert DataField(basis="evidence", evidence_ids=["T-1"], rationale="", name="a.b", access="read and write", source="the form").statement() == \
-        "The feature reads and writes a.b. Source: the form"
-    assert "Classify" in EvalCase(basis="proposed", evidence_ids=[], rationale="r", behaviour="Classify", input="i", expected="e").statement()
+    field = DataFieldDraft(name="a.b", access="read and write", source="the form", rationale="r", weight="default").to_field()
+    assert field.statement() == "The feature reads and writes a.b. Source: the form" and field.basis == "proposed"  # a field name is always a proposal
+    case = EvalCaseDraft(behaviour="Classify", input="i", expected="e", rationale="r", weight="default").to_case()
+    assert "Classify" in case.statement() and case.basis == "proposed"
     assert make_flow().statement().startswith("The flow is: Booking is made -> Visit within 24 hours?")
 
 
@@ -286,7 +361,7 @@ def test_write_spec_sends_only_allowed_evidence_and_returns_the_assembled_spec(m
     spec, allowed = sp.write_spec(feature, [], EVIDENCE)
     assert allowed == ["T-1", "T-2"] and 'id="T-3"' not in seen["user"]  # T-3 isn't cited by the feature or its problems
     assert seen["output_model"] is SpecDraft and seen["model"] == "claude-sonnet-5-5"
-    assert (spec.feature_id, spec.prompt) == ("FT-1", "specify_v1") and spec.solution_details.acceptance_criteria
+    assert (spec.feature_id, spec.prompt) == ("FT-1", "specify_v2") and spec.solution_details.acceptance_criteria
 
 
 def test_write_specs_keeps_going_when_one_feature_fails(monkeypatch):
@@ -311,8 +386,119 @@ def test_only_shipped_prompts_load():
 def test_the_markdown_marks_proposals_and_keeps_the_ids_on_evidence():
     md = sp.render_markdown(make_spec())
     assert "- A reminder was late three times in a month. [T-2]" in md
-    assert "**(Proposed.** *Why: A sensible default.***)**" in md
+    assert "**(Proposed, default.** *Why: A sensible default.***)**" in md
+    assert "**(Proposed, decision.** *Why: A round, plausible target.***)**" in md
     assert "```mermaid\nflowchart TD" in md and "1. Given a booking at 10:00, when it is 08:00, then an SMS arrives within 5 minutes" in md
     assert [h for h in md.splitlines() if h.startswith("## ")] == [
         "## 1. Problem statement", "## 2. Scope boundary", "## 3. Solution overview", "## 4. Solution details",
         "## 5. Evals", "## 6. Open items and dependencies"]
+
+
+# ---- questions travel with their answers (change 2) ---------------------------------
+
+INTERVIEW = {e.id: e for e in [
+    Evidence(id="M08-T033", source_type=SourceType.interview, text="Waitlist. Can I join a list? Count?",
+             metadata={"source": "08_support.txt", "speaker": "Dev"}),
+    Evidence(id="M08-T034", source_type=SourceType.interview, text="About 35 chats this month.",
+             metadata={"source": "08_support.txt", "speaker": "Rhea"}),
+    Evidence(id="M08-T035", source_type=SourceType.interview, text="Mostly on Mondays.",
+             metadata={"source": "08_support.txt", "speaker": "Rhea"}),  # follows an answer, not a question
+    Evidence(id="T-1", source_type=SourceType.ticket, text="Reminder came late.", metadata={"source": "tickets.csv"}),
+]}
+
+
+def test_the_question_before_an_interview_answer_is_added_before_it_in_the_citations():
+    spec = make_spec(problem_statement=ProblemStatement(
+        as_is=[ev_line("About 35 chats this month asked to join a list.", "M08-T034"),
+               ev_line("Mostly on Mondays.", "M08-T035"),
+               ev_line("A reminder came late.", "T-1"),
+               ev_line("Already cites both.", "M08-T033", "M08-T034")],
+        challenges=[prop("Not evidence, so left alone.")], opportunity=[prop("y")]))
+    assert sp.add_questions(spec, INTERVIEW) == 1
+    ids = [l.evidence_ids for l in spec.problem_statement.as_is]
+    assert ids == [["M08-T033", "M08-T034"], ["M08-T035"], ["T-1"], ["M08-T033", "M08-T034"]]  # question first, no duplicate, tickets untouched
+    assert sp.add_questions(spec, INTERVIEW) == 0  # running it again changes nothing
+
+
+def test_write_spec_adds_the_question_and_the_writer_may_cite_it(monkeypatch):
+    draft = make_draft()
+    draft.lines[0] = dl("as_is", ev_line("About 35 chats this month asked to join a list.", "M08-T034"))
+    monkeypatch.setattr(sp, "call_structured", lambda **kw: draft)
+    feature = make_feature(cites=("M08-T034",))
+    spec, allowed = sp.write_spec(feature, [], INTERVIEW)
+    assert spec.problem_statement.as_is[0].evidence_ids == ["M08-T033", "M08-T034"]
+    assert allowed == ["M08-T033", "M08-T034"]  # the same list the PRD uses, so the citation check accepts the question
+    assert not any("as_is.1" in p for p in sp.check_citations(spec, INTERVIEW, allowed).problems)  # (the draft's other lines cite tickets this feature doesn't)
+
+
+# ---- turning unsupported lines into proposals (change 4) ----------------------------
+
+def test_an_unsupported_evidence_line_becomes_a_proposal_with_the_checkers_reason_and_nothing_is_dropped():
+    feature = make_feature()
+    spec = make_spec()
+    out = sp.demote_unsupported(spec, {"problem_statement.challenges.1": "The cited item says the opposite."})
+    line = out.problem_statement.challenges[0]
+    assert (line.basis, line.evidence_ids, line.rationale, line.weight) == ("proposed", [], "The cited item says the opposite.", "decision")
+    assert line.text == spec.problem_statement.challenges[0].text  # the words stay
+    assert [(d.ref, d.evidence_ids, d.reason) for d in out.demoted] == [
+        ("problem_statement.challenges.1", ["T-2"], "The cited item says the opposite.")]  # and so do the citations it had
+    assert spec.problem_statement.challenges[0].basis == "evidence" and not spec.demoted  # the input is not changed
+    assert out.problem_statement.as_is == spec.problem_statement.as_is  # a supported line is left alone
+    assert sp.check_basis(out, feature).passed
+    assert len(sp.proposals(out)) == len(sp.proposals(spec)) + 1
+
+
+def test_a_demoted_baseline_stays_a_proposal_and_still_passes_the_basis_check():
+    spec = make_spec()
+    out = sp.demote_unsupported(spec, {"evals.metrics.1.baseline": "Only one ticket."})
+    assert out.evals.metrics[0].baseline.basis == "proposed"
+    assert sp.check_basis(out, make_feature()).passed  # the baseline rule has one exception: a line listed in `demoted`
+    out.demoted.clear()
+    assert not sp.check_basis(out, make_feature()).passed  # without the record it is the writer's fault
+
+
+def _report(findings):
+    return citation_checker.CitationReport(findings=[
+        citation_checker.CheckedSentence(ref=ref, section="x", text="t", kind="fact", evidence_ids=["T-1"], supported=ok, reason=why)
+        for ref, ok, why in findings])
+
+
+def test_verify_specs_demotes_what_the_checker_flags_and_measures_before_it_does(monkeypatch):
+    seen = {}
+
+    def fake_check(refs, evidence_by_id, budget=None, **kw):
+        seen["refs"] = [r.ref for r in refs]
+        return _report([("FT-1.problem_statement.as_is.1", True, "ok"),
+                        ("FT-1.problem_statement.challenges.1", False, "Not in the item."),
+                        ("FT-13.problem_statement.challenges.1", False, "For the other feature.")])
+
+    monkeypatch.setattr(sp.citation_checker, "check_refs", fake_check)
+    one, other = make_spec(make_feature("FT-1")), make_spec(make_feature("FT-13"))
+    out, report = sp.verify_specs([one, other], EVIDENCE)
+    assert seen["refs"][0] == "FT-1.problem_statement.as_is.1" and len(seen["refs"]) == 8  # both specs' evidence lines, in one run
+    assert [d.reason for d in out[0].demoted] == ["Not in the item."] and [d.reason for d in out[1].demoted] == ["For the other feature."]  # FT-1 doesn't catch FT-13
+    assert [len(report.findings), len(report.unsupported)] == [3, 2]  # the report is the before-picture
+    assert one.problem_statement.challenges[0].basis == "evidence"  # and the specs given in are untouched
+
+
+def test_a_line_the_checker_never_read_stays_evidence(monkeypatch):
+    monkeypatch.setattr(sp.citation_checker, "check_refs", lambda *a, **k: citation_checker.CitationReport(unchecked=["FT-1.problem_statement.as_is.1"]))
+    out, report = sp.verify_specs([make_spec()], EVIDENCE)
+    assert out[0].problem_statement.as_is[0].basis == "evidence" and out[0].demoted == [] and report.unchecked
+
+
+# ---- the brief numbers what a feature line may cite ---------------------------------
+
+def test_the_brief_numbers_stories_criteria_and_out_of_scope_items_so_a_line_can_cite_them():
+    brief = sp.build_brief(make_feature(), [], [EVIDENCE["T-1"]])
+    assert '"number": 1' in brief and '"item": "email reminders"' in brief
+    assert brief.count('"number"') == 3  # one story, one criterion, one out-of-scope item
+
+
+def test_the_default_prompt_is_the_one_that_knows_the_three_bases_and_v1_stays_frozen():
+    from app.config import settings
+    assert settings.specify_prompt == "specify_v2" and sp.available_prompts() == ["specify_v1", "specify_v2"]
+    v2, v1 = sp.load_prompt("specify_v2"), sp.load_prompt("specify_v1")
+    for word in ("feature_refs", "story 2", "always proposed", "One person's experience stays one person", "weight", "default"):
+        assert word in v2
+    assert "feature_refs" not in v1 and "weight" not in v1

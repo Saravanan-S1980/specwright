@@ -2,19 +2,22 @@
 
 The PRD says why the features exist. It never says how a feature behaves: no rules, data, states, settings, edge cases
 or integrations. No interview states those, so the PRD's rule "every sentence cites evidence" can't produce them.
-This stage keeps the rule and adds a second kind of line (ADR 0045):
+This stage keeps the rule and adds two more kinds of line (ADR 0045):
 
 - `evidence`: the cited items show it. It must cite real IDs, and the citation checker reads it against them.
-- `proposed`: the model's own design decision. No citations, a one-line rationale, and a PM confirms or changes it.
+- `feature`: it restates the accepted feature's stories, criteria or out-of-scope items and cites them by number. Code checks the number exists. The PM already approved these.
+- `proposed`: the model's own design decision. No citations, a one-line rationale, and a weight: a `decision` the PM must choose or a `default` to accept in bulk.
 
 Claude writes what needs judgment. Our code does everything with one right answer (ADR 0004 again):
 - the acceptance criteria are COPIED from the accepted feature, word for word. The model never writes them,
 - the Mermaid flowchart text is rendered from nodes and edges the model returns, so it can't be malformed,
+- the question before an interview answer is added to the line's citations (add_questions, ADR 0030),
 - the checks: sections present, basis labels well formed, citations exist, flowchart valid, criteria unchanged.
   None of them calls a model.
 
 Then the same citation checker the PRD uses (agents/citation_checker.py) reads every `evidence` line against its IDs.
-An `evidence` line the checker doesn't support is the failure that matters: a decision dressed up as a finding.
+An `evidence` line the checker doesn't support is the failure that matters: a decision dressed up as a finding. The eval
+counts those, and then `verify_specs` turns each one into a proposal with the checker's reason, so the PM sees it as a choice.
 """
 
 import json
@@ -26,7 +29,10 @@ from typing import Iterator, Literal
 
 from pydantic import BaseModel, Field
 
+from app.agents import citation_checker
+from app.agents.critic import CostBudget
 from app.config import settings
+from app.ingest.transcript import question_before
 from app.llm import StructuredOutputError, call_structured
 from app.schemas import AcceptanceCriterion, Evidence
 from app.stages.define import Feature, format_items
@@ -58,15 +64,21 @@ def load_prompt(version: str | None = None) -> str:
 # ---- what Claude writes: lines with a basis ----------------------------------
 
 class Basis(BaseModel):
-    """What a line rests on. Every item in the spec carries these three fields."""
+    """What a line rests on. Every item in the spec carries these fields."""
 
-    basis: Literal["evidence", "proposed"] = Field(
+    basis: Literal["evidence", "feature", "proposed"] = Field(
         description="evidence: cited items show it, so it MUST cite them. "
+                    "feature: it restates the accepted feature's own stories, criteria or out-of-scope items, so it cites those by number. "
                     "proposed: your own design decision, so it cites nothing and gives a rationale")
-    # No defaults on purpose. In strict mode a field with a default is optional, and the model then leaves it out:
+    # No defaults on purpose. In strict mode a field with a default is optional, and the model leaves it out:
     # the first live run came back with every evidence_ids and rationale empty (ADR 0045).
-    evidence_ids: list[str] = Field(description="IDs of the items that show it. At least one for evidence. An empty list for proposed")
-    rationale: str = Field(description="One line: why you propose this. Required for proposed. An empty string for evidence")
+    evidence_ids: list[str] = Field(description="IDs of the evidence items that show it. At least one for evidence. An empty list otherwise")
+    feature_refs: list[str] = Field(
+        description="For feature: where the accepted feature says it, like 'story 2', 'criterion 5' or 'out-of-scope 3'. An empty list otherwise")
+    rationale: str = Field(description="One line: why you propose this. Required for proposed. An empty string otherwise")
+    weight: Literal["decision", "default", "none"] = Field(
+        description="For proposed only. decision: the PM must choose, because a reasonable PM could pick differently. "
+                    "default: a sensible standard the PM can accept in bulk. none for evidence and feature lines")
 
     def statement(self) -> str:
         """The line as one sentence. The citation checker reads this against the cited items."""
@@ -81,29 +93,79 @@ class Line(Basis):
 
 
 class DataField(Basis):
-    name: str = Field(min_length=1, description="The field, e.g. 'hold.expires_at'")
+    """A field the feature reads or writes, as stored. Always `proposed`: a field name is the writer's design."""
+
+    name: str
     access: Literal["read", "write", "read and write"]
-    source: str = Field(min_length=1, description="Where the value comes from, or goes: a screen, a system, a person, a setting")
+    source: str
 
     def statement(self) -> str:
         verb = {"read": "reads", "write": "writes", "read and write": "reads and writes"}[self.access]
         return f"The feature {verb} {self.name}. Source: {self.source}"
 
 
+class DataFieldDraft(BaseModel):
+    """A data field as the model writes it: no basis to choose, because it is always a proposal."""
+
+    name: str = Field(min_length=1, description="The field, e.g. 'hold.expires_at'")
+    access: Literal["read", "write", "read and write"]
+    source: str = Field(min_length=1, description="Where the value comes from, or goes: a screen, a system, a person, a setting")
+    rationale: str = Field(description="One line: why this field is needed")
+    weight: Literal["decision", "default"]
+
+    def to_field(self) -> DataField:
+        return DataField(basis="proposed", evidence_ids=[], feature_refs=[], rationale=self.rationale, weight=self.weight,
+                         name=self.name, access=self.access, source=self.source)
+
+
 class EvalCase(Basis):
-    behaviour: str = Field(min_length=1, description="The model-driven behaviour under test")
-    input: str = Field(min_length=1, description="What the model is given")
-    expected: str = Field(min_length=1, description="What a correct answer holds")
+    """A test case for the eval set, as stored. Always `proposed`."""
+
+    behaviour: str
+    input: str
+    expected: str
 
     def statement(self) -> str:
         return f"{self.behaviour}. Given: {self.input} Expected: {self.expected}"
 
 
+class EvalCaseDraft(BaseModel):
+    behaviour: str = Field(min_length=1, description="The model-driven behaviour under test")
+    input: str = Field(min_length=1, description="What the model is given")
+    expected: str = Field(min_length=1, description="What a correct answer holds")
+    rationale: str = Field(description="One line: why this case is in the set")
+    weight: Literal["decision", "default"]
+
+    def to_case(self) -> EvalCase:
+        return EvalCase(basis="proposed", evidence_ids=[], feature_refs=[], rationale=self.rationale, weight=self.weight,
+                        behaviour=self.behaviour, input=self.input, expected=self.expected)
+
+
 class Metric(BaseModel):
+    """A metric as stored: its baseline is an `evidence` line (or null) and its target is a `proposed` line."""
+
+    name: str
+    baseline: Line | None
+    target: Line
+
+
+class MetricDraft(BaseModel):
+    """A metric as the model writes it. Flat, because the nested version used up the API's grammar budget (ADR 0045)."""
+
     name: str = Field(min_length=1, description="What is measured")
-    baseline: Line | None = Field(
-        description="basis evidence, with the current number from the cited items. null when no item gives one: never guess")
-    target: Line = Field(description="basis proposed: the number the team aims for")
+    baseline: str | None = Field(
+        description="The current number, as one statement the cited items show. null when no item gives one: never guess")
+    baseline_evidence_ids: list[str] = Field(description="IDs of the items that give the baseline. An empty list when baseline is null")
+    target: str = Field(min_length=1, description="The number the team aims for. Always a proposal")
+    target_rationale: str = Field(description="One line: why this target")
+    target_weight: Literal["decision", "default"]
+
+    def to_metric(self) -> Metric:
+        baseline = (Line(basis="evidence", text=self.baseline, evidence_ids=self.baseline_evidence_ids, feature_refs=[],
+                         rationale="", weight="none") if self.baseline else None)
+        target = Line(basis="proposed", text=self.target, evidence_ids=[], feature_refs=[],
+                      rationale=self.target_rationale, weight=self.target_weight)
+        return Metric(name=self.name, baseline=baseline, target=target)
 
 
 # ---- the flowchart: nodes and edges, drawn by code ---------------------------
@@ -120,11 +182,25 @@ class FlowEdge(BaseModel):
     label: str = Field(description="The condition on the way out of a decision, e.g. 'yes' or 'stock is zero'. Empty otherwise")
 
 
-class FlowChart(Basis):
-    """The process or logic flow. Its basis is `evidence` only when an item describes the process (an SOP step list, say)."""
+class FlowDraft(BaseModel):
+    """The flow as the model writes it. Always a proposal: nodes, edges, and why."""
 
     nodes: list[FlowNode]
     edges: list[FlowEdge]
+    rationale: str = Field(description="One line: why this is the process")
+    weight: Literal["decision", "default"]
+
+
+class FlowChart(Basis):
+    """The process or logic flow, as stored. Always `proposed`: a flow is a design, and no item draws one."""
+
+    nodes: list[FlowNode]
+    edges: list[FlowEdge]
+
+    @classmethod
+    def from_draft(cls, d: FlowDraft) -> "FlowChart":
+        return cls(basis="proposed", evidence_ids=[], feature_refs=[], rationale=d.rationale, weight=d.weight,
+                   nodes=d.nodes, edges=d.edges)
 
     def statement(self) -> str:
         labels = {n.id: n.label for n in self.nodes}
@@ -204,11 +280,20 @@ class SpecDraft(BaseModel):
     """
 
     lines: list[DraftLine] = Field(description="Every plain line of the spec, each tagged with its part")
-    data: list[DataField] = Field(description="The fields the feature reads and writes")
-    flow: FlowChart
-    metrics: list[Metric]
-    test_cases: list[EvalCase] = Field(
+    data: list[DataFieldDraft] = Field(description="The fields the feature reads and writes")
+    flow: FlowDraft
+    metrics: list[MetricDraft]
+    test_cases: list[EvalCaseDraft] = Field(
         description="Only when the feature has model-driven behaviour (a model classifies, ranks, writes or extracts). Otherwise an empty list")
+
+
+class Demotion(BaseModel):
+    """An `evidence` line the citation checker didn't support, turned into a proposal. Kept so nothing is lost (ADR 0045)."""
+
+    ref: str  # where the line sits in the spec, e.g. 'problem_statement.as_is.2'
+    text: str
+    evidence_ids: list[str]  # what it cited before
+    reason: str  # the checker's reason, also the line's rationale now
 
 
 class FeatureSpec(BaseModel):
@@ -220,6 +305,8 @@ class FeatureSpec(BaseModel):
     solution_details: SolutionDetails
     evals: SpecEvals
     open_items: OpenItems
+    # Lines the checker didn't support, now `proposed`. Code fills this in (verify_specs), never the model.
+    demoted: list[Demotion] = Field(default_factory=list)
     # How it was made, so a saved spec can be traced to a prompt and a model.
     prompt: str = ""
     model: str = ""
@@ -273,11 +360,96 @@ def evidence_refs(spec: FeatureSpec) -> list[Ref]:
 
 
 def proposals(spec: FeatureSpec) -> list[SpecLine]:
+    """The lines a PM has to look at. `feature` lines restate what the PM already approved, so they are not here."""
     return [line for line in iter_lines(spec) if line.item.basis == "proposed"]
+
+
+def decisions(spec: FeatureSpec) -> list[SpecLine]:
+    """The proposals the PM must choose (the rest are defaults to accept in bulk)."""
+    return [line for line in proposals(spec) if line.item.weight == "decision"]
 
 
 def cited_ids(spec: FeatureSpec) -> list[str]:
     return list(dict.fromkeys(i for line in iter_lines(spec) for i in line.item.evidence_ids))
+
+
+# ---- lines that restate the accepted feature ---------------------------------
+
+FEATURE_REF = re.compile(r"(story|criterion|out-of-scope) ([1-9]\d*)")
+
+
+def feature_ref_problems(refs: list[str], feature: Feature) -> list[str]:
+    """What is wrong with these references: not in the 'story 2' form, or no such story, criterion or out-of-scope item."""
+    sizes = {"story": len(feature.user_stories), "criterion": len(feature.acceptance_criteria),
+             "out-of-scope": len(feature.out_of_scope)}
+    problems = []
+    for ref in dict.fromkeys(refs):
+        m = FEATURE_REF.fullmatch(ref.strip())
+        if not m:
+            problems.append(f"{ref!r} isn't 'story N', 'criterion N' or 'out-of-scope N'.")
+        elif int(m[2]) > sizes[m[1]]:
+            problems.append(f"{ref!r} doesn't exist: {feature.id} has {sizes[m[1]]} of them.")
+    return problems
+
+
+# ---- questions travel with their answers --------------------------------------
+
+def add_questions(spec: FeatureSpec, evidence_by_id: dict[str, Evidence]) -> int:
+    """Where an `evidence` line cites an interview answer, add the question before it to the line's citations. Returns how many were added.
+
+    "About 35 chats this month" is about joining a waitlist only next to the question before it (ADR 0030). The PRD asks the
+    writer to remember; here code does it with the same `question_before`, so no line is flagged for a missing question.
+    """
+    added = 0
+    for line in iter_lines(spec):
+        if line.item.basis != "evidence":
+            continue
+        ids = []
+        for i in line.item.evidence_ids:
+            item = evidence_by_id.get(i)
+            q = question_before(item, evidence_by_id) if item else None
+            if q and q.id not in line.item.evidence_ids and q.id not in ids:
+                ids.append(q.id)
+                added += 1
+            ids.append(i)
+        line.item.evidence_ids = ids
+    return added
+
+
+# ---- turning unsupported lines into proposals ----------------------------------
+
+def demote_unsupported(spec: FeatureSpec, reasons: dict[str, str]) -> FeatureSpec:
+    """A copy of the spec where each line in `reasons` (ref in this spec -> the checker's reason) is a proposal.
+
+    Nothing is dropped (ADR 0030): the text stays, its citations move into `demoted`, and the checker's reason becomes
+    the rationale, so the PM sees why it wasn't taken as a finding. It is weighted `decision`: nobody has confirmed it.
+    """
+    out = spec.model_copy(deep=True)
+    for line in iter_lines(out):
+        reason = reasons.get(line.ref)
+        if reason is None or line.item.basis != "evidence":
+            continue
+        out.demoted.append(Demotion(ref=line.ref, text=line.item.statement(), evidence_ids=list(line.item.evidence_ids), reason=reason))
+        line.item.basis, line.item.evidence_ids, line.item.rationale, line.item.weight = "proposed", [], reason, "decision"
+    return out
+
+
+def verify_specs(
+    specs: list[FeatureSpec], evidence_by_id: dict[str, Evidence], budget: CostBudget | None = None, **kwargs,
+) -> tuple[list[FeatureSpec], "citation_checker.CitationReport"]:
+    """Read every `evidence` line against its citations, then demote the ones the checker doesn't support.
+
+    Returns the specs as a PM should see them, and the checker's report. The report is the measurement: it describes the lines as
+    the writer labelled them, before the demotion. A line the checker never read (its batch failed) stays `evidence`
+    and is listed in `report.unchecked`: nobody has said it is unsupported. `kwargs` go to the checker (workers, batch size).
+    """
+    report = citation_checker.check_refs([r for sp in specs for r in evidence_refs(sp)], evidence_by_id, budget, **kwargs)
+    reasons = {f.ref: f.reason for f in report.findings if not f.supported}
+    out = []
+    for sp in specs:
+        prefix = f"{sp.feature_id}."
+        out.append(demote_unsupported(sp, {ref[len(prefix):]: why for ref, why in reasons.items() if ref.startswith(prefix)}))
+    return out, report
 
 
 # ---- the flowchart, drawn and read back by code ------------------------------
@@ -382,7 +554,8 @@ def build_brief(feature: Feature, problems: list[StoredProblem], items: list[Evi
                     for n, s in enumerate(feature.user_stories, start=1)],
         "criteria": [{"number": n, "given": c.given, "when": c.when, "then": c.then}
                      for n, c in enumerate(feature.acceptance_criteria, start=1)],
-        "edge_cases": feature.edge_cases, "out_of_scope": feature.out_of_scope,
+        "edge_cases": feature.edge_cases,
+        "out_of_scope": [{"number": n, "item": text} for n, text in enumerate(feature.out_of_scope, start=1)],
     }
     parts = [f'<feature id="{escape(feature.id, quote=True)}">\n{escape(json.dumps(shown, indent=1, ensure_ascii=False), quote=False)}\n</feature>']
     for p in problems:
@@ -412,11 +585,11 @@ def assemble(draft: SpecDraft, feature: Feature, *, prompt: str = "", model: str
         feature_id=feature.id, title=feature.title,
         problem_statement=ProblemStatement(as_is=part("as_is"), challenges=part("challenges"), opportunity=part("opportunity")),
         scope=ScopeBoundary(in_scope=part("in_scope"), out_of_scope=part("out_of_scope")),
-        solution_overview=SolutionOverview(description=part("description"), flow=draft.flow),
+        solution_overview=SolutionOverview(description=part("description"), flow=FlowChart.from_draft(draft.flow)),
         solution_details=SolutionDetails(
-            data=draft.data, acceptance_criteria=[c.model_copy(deep=True) for c in feature.acceptance_criteria],
+            data=[d.to_field() for d in draft.data], acceptance_criteria=[c.model_copy(deep=True) for c in feature.acceptance_criteria],
             **{name: part(name) for name in DETAIL_PARTS if name != "data"}),
-        evals=SpecEvals(metrics=draft.metrics, test_cases=draft.test_cases),
+        evals=SpecEvals(metrics=[m.to_metric() for m in draft.metrics], test_cases=[c.to_case() for c in draft.test_cases]),
         open_items=OpenItems(open_items=part("open_items"), dependencies=part("dependencies")),
         prompt=prompt, model=model)
 
@@ -435,7 +608,9 @@ def write_spec(
     items = [evidence_by_id[i] for i in allowed if i in evidence_by_id]
     draft = call_structured(model=model, system=load_prompt(prompt_version),
                             user=build_brief(feature, problems, items), output_model=SpecDraft)
-    return assemble(draft, feature, prompt=prompt_version, model=model), allowed
+    spec = assemble(draft, feature, prompt=prompt_version, model=model)
+    add_questions(spec, evidence_by_id)
+    return spec, allowed
 
 
 def write_specs(
@@ -490,21 +665,40 @@ def check_sections(spec: FeatureSpec) -> CheckResult:
     return CheckResult(name="sections_present", passed=not problems, problems=problems)
 
 
-def check_basis(spec: FeatureSpec) -> CheckResult:
-    """Every line is labelled the way the rules say. An `evidence` line cites, a `proposed` line gives a reason and cites nothing.
+def check_basis(spec: FeatureSpec, feature: Feature) -> CheckResult:
+    """Every line is labelled the way the rules say.
 
-    A metric's baseline is an `evidence` line and its target is a `proposed` one: a target is a decision.
+    - evidence: cites at least one item, cites no feature reference.
+    - feature: cites at least one reference that exists ('story 2', 'criterion 5', 'out-of-scope 3'), and no evidence.
+    - proposed: gives a rationale, cites nothing, and has a weight of `decision` or `default`.
+    - any other basis has a weight of `none`.
+    A metric's baseline is an `evidence` line and its target is a `proposed` one. The one exception: a baseline
+    the checker didn't support was demoted to a proposal (`spec.demoted`), and stays so.
     """
     problems = []
+    demoted = {d.ref for d in spec.demoted}
     for line in iter_lines(spec):
         b = line.item
         if b.basis == "evidence" and not b.evidence_ids:
             problems.append(f"{line.ref}: an evidence line that cites nothing.")
-        if b.basis == "proposed" and b.evidence_ids:
-            problems.append(f"{line.ref}: a proposed line that cites evidence. Cite it as an evidence line, or drop the IDs.")
-        if b.basis == "proposed" and not b.rationale.strip():
-            problems.append(f"{line.ref}: a proposed line with no rationale.")
-        if line.ref.endswith(".baseline") and b.basis != "evidence":
+        if b.basis == "evidence" and b.feature_refs:
+            problems.append(f"{line.ref}: an evidence line with feature references. Make it a feature line, or drop them.")
+        if b.basis == "feature":
+            if not b.feature_refs:
+                problems.append(f"{line.ref}: a feature line that cites no story, criterion or out-of-scope item.")
+            problems += [f"{line.ref}: {p}" for p in feature_ref_problems(b.feature_refs, feature)]
+            if b.evidence_ids:
+                problems.append(f"{line.ref}: a feature line that cites evidence. Make it an evidence line, or drop the IDs.")
+        if b.basis == "proposed":
+            if b.evidence_ids or b.feature_refs:
+                problems.append(f"{line.ref}: a proposed line that cites something. Cite it as an evidence or feature line, or drop the citations.")
+            if not b.rationale.strip():
+                problems.append(f"{line.ref}: a proposed line with no rationale.")
+            if b.weight not in ("decision", "default"):
+                problems.append(f"{line.ref}: a proposed line must be weighted decision or default.")
+        elif b.weight != "none":
+            problems.append(f"{line.ref}: only a proposed line has a weight.")
+        if line.ref.endswith(".baseline") and b.basis != "evidence" and line.ref not in demoted:
             problems.append(f"{line.ref}: a baseline must be an evidence line. With no number in the evidence, leave it null.")
         if line.ref.endswith(".target") and b.basis != "proposed":
             problems.append(f"{line.ref}: a target must be a proposed line.")
@@ -539,17 +733,19 @@ def check_criteria(spec: FeatureSpec, feature: Feature) -> CheckResult:
 def run_code_checks(spec: FeatureSpec, feature: Feature, evidence_by_id: dict[str, Evidence],
                     allowed: list[str] | None = None) -> list[CheckResult]:
     """All five code checks. No model, no network, same answer every time."""
-    return [check_sections(spec), check_basis(spec), check_citations(spec, evidence_by_id, allowed),
+    return [check_sections(spec), check_basis(spec, feature), check_citations(spec, evidence_by_id, allowed),
             check_flowchart(spec), check_criteria(spec, feature)]
 
 
 # ---- the Markdown file -------------------------------------------------------
 
 def _mark(b: Basis) -> str:
-    """What follows a line: an evidence line ends with its IDs, a proposal says it is one and why."""
+    """What follows a line: evidence ends with its IDs, a feature line says where the feature says it, a proposal says why and how heavy."""
     if b.basis == "evidence":
         return f"[{', '.join(dict.fromkeys(b.evidence_ids))}]"
-    return f"**(Proposed.** *Why: {b.rationale.strip()}***)**"
+    if b.basis == "feature":
+        return f"*(Accepted feature: {', '.join(dict.fromkeys(b.feature_refs))}.)*"
+    return f"**(Proposed, {b.weight}.** *Why: {b.rationale.strip()}***)**"
 
 
 def _line(b: Basis) -> str:
