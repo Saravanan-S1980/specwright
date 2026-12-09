@@ -56,15 +56,14 @@ def load_prompt(version: str | None = None) -> str:
     return (PROMPT_DIR / f"{version}.md").read_text(encoding="utf-8")
 
 
+# A component as the fix writer answers it: no `shown_in` (ADR 0043).
+#
+#     DesignFixes holds screens, flows, messages and notes in one strict tool schema, and that schema was already at the API's
+#     grammar size limit: adding even one required string to it made the API refuse the call as "too large". So the fix writer
+#     does not write `shown_in`. When a fix replaces a screen, `apply_fixes` copies each component's `shown_in` over from the
+#     screen it replaces, matching by name. A component the fix adds is in every state.
+#     
 class FixComponent(BaseModel):
-    """A component as the fix writer answers it: no `shown_in` (ADR 0043).
-
-    DesignFixes holds screens, flows, messages and notes in one strict tool schema, and that schema was already at the API's
-    grammar size limit: adding even one required string to it made the API refuse the call as "too large". So the fix writer
-    does not write `shown_in`. When a fix replaces a screen, `apply_fixes` copies each component's `shown_in` over from the
-    screen it replaces, matching by name. A component the fix adds is in every state.
-    """
-
     model_config = ConfigDict(from_attributes=True)  # tests and code may pass a full Component; its shown_in is ignored here
 
     type: str = Field(description="One name from the design system")
@@ -73,9 +72,8 @@ class FixComponent(BaseModel):
     actions: list[str] = Field(description="The actions it offers the user, one short phrase each")
 
 
+# A screen as the fix writer answers it: a Screen whose components are FixComponents.
 class FixScreen(BaseModel):
-    """A screen as the fix writer answers it: a Screen whose components are FixComponents."""
-
     model_config = ConfigDict(from_attributes=True)
 
     id: str

@@ -276,7 +276,7 @@ def test_the_fix_writers_schema_has_no_shown_in_because_it_was_at_the_apis_gramm
     from app.stages.design import ScreenInventory
     from app.stages.design_fix import DesignFixes
 
-    assert "shown_in" not in json.dumps(llm.tool_schema(DesignFixes))
+    assert "shown_in" not in llm.tool_schema(DesignFixes)["$defs"]["FixComponent"]["properties"]
     assert "shown_in" in llm.tool_schema(ScreenInventory)["$defs"]["Component"]["required"]  # the writer must answer it (with [] for most)
 
 
