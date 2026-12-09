@@ -168,6 +168,8 @@ def render(result: dict) -> str:
         f"- **Cost: ${s['cost_usd']:.4f}** (writer and checker)", "",
         "Only flagged lines are listed below.", "",
     ]
+    if result.get("stopped"):
+        lines[2:2] = [f"- **INCOMPLETE: {result['stopped']}**"]
     for n, r in enumerate(result["runs"], start=1):
         sc = r["score"]
         lines += [f"## Run {n}", "",
@@ -238,15 +240,23 @@ def main() -> None:
     evidence = load_evidence(evidence_dir)
     print(f"{dataset_description(evidence_dir)}\n{len(evidence)} evidence items, {len(features)} accepted features. Writing {args.runs} run(s) of specs...")
 
-    runs = []
+    runs, stopped = [], None
     for n in range(1, args.runs + 1):
-        run = run_once(features, problems, evidence, args)
+        try:
+            run = run_once(features, problems, evidence, args)
+        except Exception as exc:  # e.g. the API account ran out of credit: keep the runs that did finish, they cost money
+            stopped = f"run {n} failed: {type(exc).__name__}: {str(exc)[:200]}"
+            print(f"  {stopped}")
+            break
         runs.append(run)
         sc = run["score"]
         print(f"  run {n}: specs {sc['specs_written']}/{sc['features']}, sections {sc['sections_complete']}/{sc['sections_total']}, checks {sc['code_checks_passed']}/{sc['code_checks_total']},"
               f" evidence lines supported {sc['evidence_lines_supported']}/{sc['evidence_lines_read']}, unlabelled {len(sc['unlabelled_proposals'])} (demoted {sc['demoted']}),"
               f" proposals per feature {sc['proposals_per_feature']}, decisions per feature {sc['decisions_per_feature']}, ${run['usage']['cost_usd']:.2f}")
+    if not runs:
+        sys.exit(f"No run finished. {stopped}")
     result = {
+        "stopped": stopped,
         "dataset": args.dataset, "prompt": args.prompt, "writer_model": settings.model_main, "checker_model": settings.model_deep,
         "checker_prompt": settings.citation_checker_prompt,
         "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H-%M-%SZ"),
