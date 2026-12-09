@@ -10,10 +10,14 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
-# The default database is a file inside backend/, not relative to wherever you run from.
+# Default file paths are built from where this file lives, not from wherever you run from.
 # Claude Desktop starts the MCP server from a folder we don't control, and the API and the
-# MCP server should see the same projects.
-DEFAULT_DATABASE_URL = f"sqlite:///{Path(__file__).resolve().parents[1] / '.data' / 'specwright.db'}"
+# MCP server should see the same projects and the same caches. (A relative cache path once made the
+# server write to, and look for embeddings in, whatever folder it happened to start in.)
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+DEFAULT_DATABASE_URL = f"sqlite:///{BACKEND_DIR / '.data' / 'specwright.db'}"
+DEFAULT_EMBED_CACHE = str(BACKEND_DIR / ".cache" / "embeddings")
+DEFAULT_CONTEXT_CACHE = str(BACKEND_DIR / ".cache" / "contexts")
 
 
 @dataclass(frozen=True)
@@ -42,11 +46,11 @@ class Settings:
     embed_model: str = os.getenv("SPECWRIGHT_EMBED_MODEL", "voyage-4-lite")
     rerank_model: str = os.getenv("SPECWRIGHT_RERANK_MODEL", "rerank-2.5")
     # Embeddings are cached on disk so re-running an eval doesn't pay twice.
-    # Relative to where you run from, like traces/. Gitignored.
-    embed_cache_dir: str = os.getenv("SPECWRIGHT_EMBED_CACHE", ".cache/embeddings")
+    # An absolute path inside backend/ (like the database), so it doesn't depend on where you run from. Gitignored.
+    embed_cache_dir: str = os.getenv("SPECWRIGHT_EMBED_CACHE", DEFAULT_EMBED_CACHE)
     # Contextual chunks (Session 15c): a one-off Haiku call per chunk. Cached on
     # disk too, so changing nothing means paying nothing. Gitignored with .cache/.
-    context_cache_dir: str = os.getenv("SPECWRIGHT_CONTEXT_CACHE", ".cache/contexts")
+    context_cache_dir: str = os.getenv("SPECWRIGHT_CONTEXT_CACHE", DEFAULT_CONTEXT_CACHE)
     context_prompt: str = os.getenv("SPECWRIGHT_CONTEXT_PROMPT", "contextualize_v2")
     # What the product searches with (Session 16). These are the winners from
     # Session 15c: contextual chunks, hybrid search, reranked. Plain strings so
