@@ -267,3 +267,29 @@ def test_a_design_with_no_shown_in_is_not_opened_at_all(tmp_path):
         c["shown_in"] = []
     (tmp_path / "design.json").write_text(json.dumps(d), encoding="utf-8")  # no dist/: a browser would raise, so this proves none is started
     assert sc.check_folder(tmp_path) == {"checked": 0, "problems": []}
+
+
+# ---- the fix loop keeps shown_in without writing it (ADR 0043) -------------------------------------------------
+
+def test_the_fix_writers_schema_has_no_shown_in_because_it_was_at_the_apis_grammar_limit_but_the_design_writers_has_it():
+    from app import llm
+    from app.stages.design import ScreenInventory
+    from app.stages.design_fix import DesignFixes
+
+    assert "shown_in" not in json.dumps(llm.tool_schema(DesignFixes))
+    assert "shown_in" in llm.tool_schema(ScreenInventory)["$defs"]["Component"]["required"]  # the writer must answer it (with [] for most)
+
+
+def test_a_replaced_screen_keeps_each_components_shown_in_by_name_and_a_new_component_is_in_every_state():
+    from app.stages.design_fix import DesignFixes, FixScreen, apply_fixes
+
+    spec = banner_spec()
+    old = spec.screens[1]  # SC-2: Settings form, Phone number, Error banner (error only)
+    renamed = old.model_copy(update={"purpose": "Changed by the fix"})
+    fixed = FixScreen.model_validate(renamed)
+    fixed.components.append(type(fixed.components[0])(type="button", name="Retry", shows=["label"], actions=["click"]))
+    new, changed, _ = apply_fixes(spec, DesignFixes(screens=[fixed]))
+    by_name = {c.name: c.shown_in for c in new.screen("SC-2").components}
+    assert changed == {"screens": 1} and new.screen("SC-2").purpose == "Changed by the fix"
+    assert by_name == {"Settings form": [], "Phone number": [], "Error banner": ["error"], "Retry": []}
+    assert [c.shown_in for c in spec.screen("SC-2").components] == [[], [], ["error"]]  # the original is untouched

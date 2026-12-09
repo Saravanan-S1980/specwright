@@ -28,14 +28,14 @@ import re
 from pathlib import Path
 from typing import Callable
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.agents.design_critic import DesignReport, Finding
 from app.config import settings
 from app.design_system import describe, describe_channels
 from app.llm import StructuredOutputError, call_structured
 from app.stages.design import (
-    DesignFixRound, DesignSpec, Flow, Message, Screen, SystemCheck, _json, run_code_checks,
+    Component, DesignFixRound, DesignSpec, Flow, Message, Screen, ScreenState, SystemCheck, _json, run_code_checks,
 )
 from app.stages.prd import CheckResult
 
@@ -56,10 +56,41 @@ def load_prompt(version: str | None = None) -> str:
     return (PROMPT_DIR / f"{version}.md").read_text(encoding="utf-8")
 
 
+class FixComponent(BaseModel):
+    """A component as the fix writer answers it: no `shown_in` (ADR 0043).
+
+    DesignFixes holds screens, flows, messages and notes in one strict tool schema, and that schema was already at the API's
+    grammar size limit: adding even one required string to it made the API refuse the call as "too large". So the fix writer
+    does not write `shown_in`. When a fix replaces a screen, `apply_fixes` copies each component's `shown_in` over from the
+    screen it replaces, matching by name. A component the fix adds is in every state.
+    """
+
+    model_config = ConfigDict(from_attributes=True)  # tests and code may pass a full Component; its shown_in is ignored here
+
+    type: str = Field(description="One name from the design system")
+    name: str = Field(min_length=1, description="What this one is, e.g. 'Profile list'")
+    shows: list[str] = Field(description="The data it shows, one short phrase each")
+    actions: list[str] = Field(description="The actions it offers the user, one short phrase each")
+
+
+class FixScreen(BaseModel):
+    """A screen as the fix writer answers it: a Screen whose components are FixComponents."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    name: str = Field(min_length=1)
+    purpose: str = Field(min_length=1)
+    persona: str = Field(min_length=1)
+    story_ids: list[str]
+    states: list[ScreenState]
+    components: list[FixComponent]
+
+
 class DesignFixes(BaseModel):
     """What the writer answers: only the items it changed or added, each in full."""
 
-    screens: list[Screen] = Field(default_factory=list, description="A screen with its id. Replaces that screen, or adds it")
+    screens: list[FixScreen] = Field(default_factory=list, description="A screen with its id. Replaces that screen, or adds it")
     flows: list[Flow] = Field(default_factory=list, description="A flow with its story_id. Replaces every flow for that story")
     messages: list[Message] = Field(default_factory=list, description="A template with its id. Replaces that template, or adds it")
     behind_the_scenes: list[SystemCheck] = Field(default_factory=list, description="An entry with its criterion. Replaces that entry, or adds it")
@@ -94,10 +125,14 @@ def apply_fixes(spec: DesignSpec, fixes: DesignFixes) -> tuple[DesignSpec, dict[
     changed = {"screens": 0, "flows": 0, "messages": 0, "behind_the_scenes": 0}
     ignored: list[str] = []
 
-    for s in fixes.screens:
-        if not SCREEN_ID.match(s.id):
-            ignored.append(f"screen {s.id!r}")
+    for fixed in fixes.screens:
+        if not SCREEN_ID.match(fixed.id):
+            ignored.append(f"screen {fixed.id!r}")
             continue
+        old = next((x for x in spec.screens if x.id == fixed.id), None)
+        kept_shown_in = {c.name: c.shown_in for c in old.components} if old else {}
+        s = Screen(**fixed.model_dump(exclude={"components"}),
+                   components=[Component(**c.model_dump(), shown_in=kept_shown_in.get(c.name, [])) for c in fixed.components])
         new.screens = [s if x.id == s.id else x for x in new.screens]
         if not any(x.id == s.id for x in spec.screens):
             new.screens.append(s)

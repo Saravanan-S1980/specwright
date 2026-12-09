@@ -44,7 +44,7 @@ from html import escape
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.config import settings
 from app.design_system import CHANNELS, COMPONENTS, STANDARD_STATES, describe, describe_channels
@@ -142,10 +142,18 @@ class Component(BaseModel):
     shows: list[str] = Field(description="The data it shows, one short phrase each")
     actions: list[str] = Field(description="The actions it offers the user, one short phrase each")
     # Session 29, ADR 0043. A banner that says "could not save" has no business on screen while nothing has gone wrong. Empty means "in every
-    # state", which is what every design before design_v4 meant, so old saved designs stay valid and mean the same thing as before.
+    # state", which is what every design before design_v4 meant.
+    # Required in the schema Claude sees, but a design saved before Session 29 still loads (the validator below fills in []). Why: strict tool
+    # use gives every optional field a share of a grammar size limit, and with `shown_in` optional the fix loop's schema (DesignFixes) was refused as "too large".
     shown_in: list[str] = Field(
-        default_factory=list,
-        description="The states this component is on screen in, by name (like ['error']). Leave empty when it is there in every state")
+        description="The states this component is on screen in, by name (like ['error']). [] when it is there in every state")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _saved_before_shown_in_existed(cls, data):
+        if isinstance(data, dict) and "shown_in" not in data:
+            return {**data, "shown_in": []}
+        return data
 
 
 class ScreenDraft(BaseModel):
