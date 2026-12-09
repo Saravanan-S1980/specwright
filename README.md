@@ -1,10 +1,71 @@
 # Specwright
 
-Specwright turns messy product inputs into a spec you can build from, and then into a prototype you can click.
+Specwright turns messy product inputs (interview notes, SOPs, support tickets, ideas) into a ranked problem list, features, a cited PRD, UX flows and a clickable prototype, and every screen traces back to the evidence that justified it.
+
+**[Try the live demo](https://specwright-saravanan.vercel.app).** It replays saved runs of a fictional clinic-booking app (CareSlot), read only, with no model behind it. Click a citation in the PRD, or a button in the prototype, and see the interview line it came from. The API sleeps when idle, so the first load can take about a minute.
+
+## The pipeline
+
+A human approves the output of every stage before the next one runs.
+
+```mermaid
+flowchart LR
+  A["1. Ingest<br/>files become citable evidence"] -->|approve| B["2. Synthesize<br/>ranked problems"]
+  B -->|approve| C["3. Define<br/>features, stories, criteria"]
+  C -->|approve| D["4. Specify<br/>PRD, every sentence cited"]
+  D -->|approve| E["5. Design<br/>screens, states, flows"]
+  E -->|approve| F["6. Prototype<br/>clickable, traceable"]
+```
+
+## What it looks like
+
+These are screenshots of the live demo, taken 2026-12-09.
+
+| | |
+| --- | --- |
+| ![Inputs: 11 files, each with its detected type, item count and index status](docs/screenshots/demo-1-inputs.jpg) | ![PRD citation panel: a cited interview answer shown with the question asked before it](docs/screenshots/demo-2-prd-citation.jpg) |
+| **Inputs.** 11 files become 350 citable items, each with a detected type you can correct. | **PRD citation panel.** Click any citation to read the evidence. An answer comes with the question before it. |
+| ![Design flows: one flow diagram per user story with the criteria it covers](docs/screenshots/demo-3-design-flows.jpg) | ![Prototype trace panel: a clicked button shows its story, acceptance criterion and evidence IDs](docs/screenshots/demo-4-prototype-trace.jpg) |
+| **Design flows.** One diagram per story (20 in this design), with each acceptance criterion mapped to a step. | **Prototype trace panel.** Click a button in the prototype and see its story, its criterion and the evidence behind it. |
+
+## Headline results
+
+Every number comes from a saved file in [`evals/results/`](evals/results). The last column says what the number does not show. The datasets are synthetic and mine, and most samples are small.
+
+| Stage | Result | Source | Why, and what it doesn't show |
+| --- | --- | --- | --- |
+| Problems (CareSlot, 350 items) | 11 of 11 planted problems found in all 3 runs, 0 of 2 red herrings raised, $0.098 a run | [summary](evals/results/2026-12-06T17-49-10Z_clinic_mixed_v1.1_synthesize_v5_claude-sonnet-5-5_summary.json) | ADRs [0012](docs/decisions/0012-mixed-dataset-and-what-the-scores-show.md), [0014](docs/decisions/0014-latent-process-problems.md), [0015](docs/decisions/0015-add-p11-to-the-mixed-answer-key.md). I added one answer (P11) to the key after the model raised it, so that one is partly circular. |
+| Problems (Ledgerly, a second domain) | 10 of 10 found in all 3 runs, 0 of 2 red herrings raised, $0.083 a run | [summary](evals/results/2026-12-06T17-50-43Z_expense_mixed_v1_synthesize_v5_claude-sonnet-5-5_summary.json) | ADR [0035](docs/decisions/0035-domain-neutral-prompts-and-a-second-dataset.md). Same shape as the first dataset, and I wrote it, so it shows no drop on a new domain, not general quality. |
+| Search | Capped precision@5 0.850 against a gate of 0.85, hit@5 1.000. Keyword search alone: 0.463 and 0.788 | [run](evals/results/2026-12-01T10-35-58Z_retrieval_v1_voyage-4-lite_contextual_pooled_v2.json) | ADRs [0016](docs/decisions/0016-hybrid-retrieval.md), [0019](docs/decisions/0019-contextual-chunks.md). A borderline pass: one question flips it. The labels have kappa 0.512 against my own audit. |
+| Critic agent | 8 of 8 injected faults caught, 0 of 13 real problems dropped. Sonnet also caught 8 of 8 but removed 27.3 real citations a run, Opus 3.7 | [Opus](evals/results/2026-12-01T12-07-39Z_critic_v1_critic_v1_claude-opus-5-5_summary.json), [Sonnet](evals/results/2026-12-01T12-09-18Z_critic_v1_critic_v1_claude-sonnet-5-5_summary.json) | ADR [0023](docs/decisions/0023-critic-agent.md). The citation count picked Opus, because the fault count tied. I wrote the 8 faults, so this doesn't show the critic is right on faults I didn't think of. |
+| Features | Testable criteria went from 74% (`define_v1`) to 92% (`define_v2`). The default, `define_v5`, scores 87% | [v1](evals/results/2026-12-01T16-13-56Z_define_v1_define_v1_claude-sonnet-5-5.json), [v2](evals/results/2026-12-02T02-13-28Z_define_v1_define_v2_claude-sonnet-5-5.json), [v5](evals/results/2026-12-07T01-47-34Z_define_v1_define_v5_claude-sonnet-5-5.json) | ADRs [0024](docs/decisions/0024-define-features.md), [0025](docs/decisions/0025-define-v2-and-folding-duplicates.md). One run each, labelled by an Opus judge. In my 15-label audit the judge was stricter than I was on 6. |
+| PRD | Cited sentences supported: 82 of 95 as written, 94 of 94 after the fix loop. 0 numbers without a source | [run](evals/results/2026-12-06T14-29-56Z_prd_v1_prd_v1_claude-sonnet-5-5.json) | ADRs [0027](docs/decisions/0027-write-the-prd-with-every-claim-cited.md), [0028](docs/decisions/0028-fix-loop-accept-prd-and-choices-to-confirm.md), [0030](docs/decisions/0030-never-drop-a-claim-and-answers-with-their-questions.md). 94 of 94 is the checker passing rewrites of its own flags. It isn't a person's judgment. |
+| Design | Code checks 7 of 8 before the fix loop, 8 of 8 after. 29 of 29 screen and message criteria covered. Critic flags 3 before, 0 after. $1.42 | [run](evals/results/2026-12-09T02-45-21Z_design_v1_design_v4_claude-sonnet-5-5.json) | ADRs [0031](docs/decisions/0031-design-stage-screens-then-flows.md), [0032](docs/decisions/0032-surfaces-messages-and-the-design-fix-loop.md), [0043](docs/decisions/0043-components-shown-only-in-their-states.md). One run. A design that passes every check isn't proven to be a good design. |
+| Prototype | 2 of 2 builds reached `ready`. Both needed their repair round: 1 and 3 dead links before, 0 after. $1.56 for both | [run](evals/results/2026-12-08T14-14-39Z_prototype_design_v1_prototype_builder_v2_claude-sonnet-5-5.json) | ADRs [0038](docs/decisions/0038-prototype-builder-in-the-agent-sdk-harness.md), [0041](docs/decisions/0041-prototype-repair-loop-and-the-ready-gate.md), [0042](docs/decisions/0042-builder-prompt-v2-vision-opens-tabs-and-dialogs.md). Two builds are not a failure rate. |
+
+## How it was built
+
+I'm a product manager learning to build AI products hands-on. I wrote the brief for each of 30 sessions ([`docs/sessions/`](docs/sessions)), Claude Code wrote the code, and I decided what stayed. The repo is the evidence:
+
+- **Evals before opinions.** 14 synthetic datasets in [`evals/datasets/`](evals/datasets) and one saved result per run in [`evals/results/`](evals/results). A prompt change ships when its numbers say so, and the older prompt stays frozen so old rows keep their meaning.
+- **Human audits of the model judges.** I labelled 30 retrieval judgments (90% agreement, kappa 0.706), then 28 on the second label set (89%, kappa 0.512), 15 feature judgments (the judge agreed on 9) and 12 PRD judgments (it agreed on 11). The ADRs say what I changed because of them: [0019](docs/decisions/0019-contextual-chunks.md), [0024](docs/decisions/0024-define-features.md), [0027](docs/decisions/0027-write-the-prd-with-every-claim-cited.md).
+- **44 decision records** in [`docs/decisions/`](docs/decisions), each with the alternatives I turned down. [0005](docs/decisions/0005-one-off-noise-in-eval-dataset.md) is the first time an eval was wrong and the dataset was the bug.
+- **Rules that held.** Ask before adding anything beyond the brief. One task per pull request. Tests run with no API key, and `pytest` in `backend/` runs them all. Uploaded content is data and never gets to give the model instructions.
+- **What went wrong, in public.** Five of the lessons are written up in [`docs/posts/`](docs/posts).
+
+**What isn't proven.** The Docker images have not been built end to end. The `define_v6` prompt is written but never ran, because the API usage limit stopped the eval. The live check of the `shown_in` repair call never ran for the same reason. Every dataset is synthetic.
+
+## Where to start running it
+
+Locally: [Run it](#run-it) and [Run it yourself](#run-it-yourself) below. Use Specwright from Claude Desktop or Claude Code: [MCP server](#use-specwright-from-claude-mcp-server).
+
+---
+
+## Details and history
+
+Everything below is the long version: how each stage works, every eval table, and the setup guides. It is kept in build order.
 
 Feed it support tickets, interview notes, SOPs or a one-line idea. It finds the real problems, defines features with testable acceptance criteria, writes the PRD, maps the UX flows and generates a clickable prototype. Every screen traces back to the ticket or interview line that justified it.
-
-> Status: week 1 of a 12-week public build. Follow along in the commit history.
 
 **Specwright is domain-neutral.** It works on any product's evidence: a clinic app, an expense tool, an online store. **CareSlot** (a clinic-booking app) and **Ledgerly** (a B2B expense-approval app) are fictional demo datasets, written only to test and show the tool. Neither company exists, every name and number in them is invented, and no product prompt names either one. A test (`backend/tests/test_prompts_are_domain_neutral.py`) fails if a clinic word gets into a prompt the product runs.
 
@@ -113,7 +174,7 @@ Given a PM's question, return the evidence items that answer it. `backend/app/re
 | **hybrid + `rerank-2.5` (kept)** | 0.909 | 0.564, **gate failed** | 0.606 | 0.554 | 0.829 | 394 ms | $0.042 | 2026-12-01 |
 | hybrid + `rerank-3` | 0.909 | 0.576, gate failed | 0.615 | 0.553 | 0.862 | 460 ms | price not known | 2026-12-01 |
 
-Run the Session 15 numbers with `python evals/run_retrieval_evals.py --chunking plain --labels answer_key --rerank-models rerank-2.5,rerank-3`. It needs `VOYAGE_API_KEY`. Embeddings are cached in `.cache/embeddings/`, so only the first run pays to embed the evidence. On Voyage's free tier (3 requests a minute) a run takes about 13 minutes.
+Run the Session 15 numbers with `python evals/run_retrieval_evals.py --chunking plain --labels answer_key --rerank-models rerank-2.5,rerank-3`. It needs `VOYAGE_API_KEY`. Embeddings are cached in `backend/.cache/embeddings/` (set `SPECWRIGHT_EMBED_CACHE` to move it), so only the first run pays to embed the evidence. The folder doesn't depend on where you run from. On Voyage's free tier (3 requests a minute) a run takes about 13 minutes.
 
 A perfect retriever scores 0.891 on precision@5 here, because three problems have fewer than 5 relevant items. Capped precision@5 divides by min(5, relevant), so perfect is 1.0. Most of the gap is the labels, not the search: the answer key lists which items prove a problem, not every item on the topic, so a requirements line like "A parent can book a visit for a child" counts as wrong for "Can a parent book a visit for their child?". Interviewer questions and short turns like "No." also take top-5 slots. See ADR 0016 for the full read-through and the next steps.
 
@@ -599,6 +660,8 @@ Quit Claude Desktop from the system tray and reopen it. Then ask: "Use specwrigh
 - **Edit Config opens the wrong file** on installs from claude.ai/download (MSIX packaging). The app reads `%LOCALAPPDATA%\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Roaming\Claude\claude_desktop_config.json`. Create the `Claude` folder there if it's missing. Check it worked under Settings, Desktop app, Extensions: the server should show as **Running** under Local MCP servers.
 - **"An Application Control policy has blocked this file"** means Windows Smart App Control is blocking unsigned native packages (pywin32, rpds). The server stubs pywin32 on its own (`mcp_server/win32_shim.py`), but other packages need Smart App Control turned off.
 - **Claude Desktop starts the server itself.** Don't run `server.py` in a terminal for it.
+- **Search needs `VOYAGE_API_KEY` in the config's `env` block.** Claude Desktop doesn't read your shell's environment, so a key you exported in a terminal never reaches the server. Without it, the search tools fail. Put it next to `SPECWRIGHT_API_KEY`: `"env": { "SPECWRIGHT_API_KEY": "sk-ant-...", "VOYAGE_API_KEY": "pa-..." }`.
+- **After you change the config, end every `python.exe` before you reopen Claude Desktop.** Quitting the app doesn't stop the server it started, so the old copy keeps running with the old settings. Open Task Manager, end each `python.exe` under Details, then start Claude Desktop again.
 
 ## Run it
 
