@@ -405,7 +405,7 @@ cd backend && pip install -e ".[dev]"
 cd ../frontend && npm install && npm run e2e
 ```
 
-They start the scripted API (`backend/tests/scripted_server.py`, localhost only, refuses to start without `SPECWRIGHT_TEST_ONLY_SCRIPTED_MODELS=1`) and the built web app, and rewrite the screenshots in `docs/screenshots/`.
+They start the scripted API (`backend/app/demo/scripted_server.py`, localhost only, refuses to start without `SPECWRIGHT_TEST_ONLY_SCRIPTED_MODELS=1`) and the built web app, and rewrite the screenshots in `docs/screenshots/`.
 
 ### The prototype builder (Session 26)
 
@@ -618,6 +618,45 @@ cd frontend
 npm install
 npm run dev        # http://localhost:3000. Set SPECWRIGHT_API_URL if the API is elsewhere.
 ```
+
+## Run it yourself
+
+One command starts the API, the web app, the MCP server and a prototype builder in a container of its own. You need Docker, an Anthropic API key and a Voyage AI key.
+
+```bash
+cp .env.example .env              # then put your two keys in .env
+docker compose up --build
+```
+
+| Open | What it is |
+| --- | --- |
+| http://localhost:3000 | The web app |
+| http://localhost:8000/docs | The API, with its own docs page |
+| http://localhost:8001/mcp | The MCP server, over streamable HTTP. Point an MCP client here (Claude Desktop starts its own copy over stdio, see above) |
+
+Stop it with `docker compose down`. Add `-v` to also delete the saved projects and built prototypes.
+
+**Every button that calls a model spends your keys.** A prototype build is capped at $3.00 (ADR 0038). A design run cost $1.42 in Session 29. Ports are published on `localhost` only, because the API has no login.
+
+**The builder is fenced by the network.** The prototype builder runs code a model wrote, so it lives in its own container on a docker network with no route to the internet. Its only way out is a small proxy (`docker/egress_proxy.py`) that tunnels HTTPS to two hosts: `registry.npmjs.org` for `npm install` and `api.anthropic.com`, because the agent has to reach its model. Everything else is refused. The container also drops all Linux capabilities. This is the OS-level wall ADR 0038 said was missing. The API and the MCP server mount the built prototypes read only.
+
+**Status.** The compose file, the builder service and the proxy are covered by tests (`test_compose_file.py`, `test_remote_builder.py`, `test_egress_proxy.py`). The images themselves haven't been built end to end yet, because the session that wrote them had no Docker. If `docker compose up --build` fails for you, that is the first place to look (ADR 0044).
+
+## The public demo
+
+The demo is the real API answering from saved eval runs, plus the web app. It can't run a model, an agent, a shell or a Voyage search, because none of those can be reached: the server holds no keys and refuses to start if it finds one, every live entry point raises, and it answers only GET requests. Uploads, generate and build buttons say "Run Specwright locally to try this with your own inputs" and link here.
+
+- **CareSlot** shows every tab: 13 problems with the critic's verdicts, 5 features, the PRD with its citation panel, the design with its flows, and the built prototype with its trace panel.
+- **Ledgerly** shows inputs and problems only. Its synthesis is the only Ledgerly run I saved, so the later tabs are empty.
+
+`backend/tests/test_demo_server.py` is the guard. It builds the demo with traps on every way a live call starts, sends every method to every route, and fails if a write gets through or a trap fires. `npm run e2e:demo` clicks through the built demo in a real browser (every CareSlot tab, a citation, the prototype trace panel, the refused buttons, both Ledgerly views) and fails if any write gets past the server.
+
+To deploy your own copy:
+
+1. **API on Render.** New, Blueprint, pick this repository. `render.yaml` has no secrets and nothing to fill in. Free web services sleep after 15 minutes and take about a minute to wake, so the first visit after a nap is slow.
+2. **Web app on Vercel.** New project, set the root directory to `frontend`, and add one environment variable, `SPECWRIGHT_API_URL`, set to the Render address (for example `https://specwright-demo-api.onrender.com`). It is read when the app is built, so redeploy after changing it.
+
+ADR 0044 has the reasoning, what the demo can and can't do, and what I did not check.
 
 ## License
 

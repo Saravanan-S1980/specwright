@@ -8,6 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Cite } from "@/components/evidence-panel";
 import { ErrorNote, PageTitle, Pill } from "@/components/ui-bits";
 import { api, errorText } from "@/lib/api";
+import { useDemo } from "@/lib/demo";
 import type { Evidence, FileEntry } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
 
@@ -20,6 +21,7 @@ export default function InputsPage() {
   // While any file is still "indexing", ask again every two seconds so the badge turns to "ready" by itself.
   const files = useApi<FileEntry[]>(`/projects/${id}/files`, { pollMs: 2000, keepGoingWhile: (f) => f.some((x) => x.status === "indexing") });
   const evidence = useApi<Evidence[]>(`/projects/${id}/evidence`);
+  const demo = useDemo();
   const picker = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [results, setResults] = useState<Uploaded[]>([]);
@@ -68,7 +70,8 @@ export default function InputsPage() {
     <section className="space-y-4">
       <PageTitle title="Inputs">
         <input ref={picker} type="file" multiple hidden aria-label="Choose files" onChange={(e) => upload(e.target.files)} />
-        <Button onClick={() => picker.current?.click()} disabled={uploading}>
+        {/* In the public demo there is nothing to pick a file for: say so instead of opening the file dialog. */}
+        <Button onClick={() => (demo ? setProblem(demo.message) : picker.current?.click())} disabled={uploading}>
           {uploading ? "Uploading..." : "Upload files"}
         </Button>
       </PageTitle>

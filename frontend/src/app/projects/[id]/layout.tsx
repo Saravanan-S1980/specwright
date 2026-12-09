@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { EvidenceProvider } from "@/components/evidence-panel";
+import { useDemo } from "@/lib/demo";
 import type { ProjectInfo } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
 import { cn } from "@/lib/utils";
@@ -22,6 +23,7 @@ export default function ProjectLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { data: projects } = useApi<ProjectInfo[]>("/projects");
   const project = projects?.find((p) => p.id === id);
+  const note = useDemo()?.project_notes[id];
 
   return (
     <EvidenceProvider projectId={id}>
@@ -31,6 +33,7 @@ export default function ProjectLayout({ children }: { children: ReactNode }) {
             All projects
           </Link>
           <h1 className="text-2xl font-semibold">{project?.name ?? id}</h1>
+          {note && <p className="mt-1 text-sm text-muted-foreground">{note}</p>}
         </header>
         <nav aria-label="Project steps" className="mb-6 flex gap-1 border-b">
           {TABS.map(([slug, label]) => {

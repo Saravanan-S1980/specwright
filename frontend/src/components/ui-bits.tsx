@@ -1,6 +1,9 @@
+"use client";
+
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { useDemo } from "@/lib/demo";
 
 // Small display helpers used on several screens. They only choose a colour. They never decide anything.
 const TONE: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
@@ -14,10 +17,23 @@ export function Pill({ children, tone }: { children: ReactNode; tone?: string })
 }
 
 export function ErrorNote({ error }: { error: string | null | undefined }) {
+  const demo = useDemo();
   if (!error) return null;
+  // In the public demo the API refuses every write with its own message. Show it with the way to run the app yourself.
+  const refused = demo !== null && error === demo.message;
   return (
     <Alert variant="destructive" role="alert">
-      <AlertDescription>{error}</AlertDescription>
+      <AlertDescription>
+        {error}
+        {refused && (
+          <>
+            {" "}
+            <a href={demo.readme} className="font-medium underline" target="_blank" rel="noreferrer">
+              Open the README
+            </a>
+          </>
+        )}
+      </AlertDescription>
     </Alert>
   );
 }

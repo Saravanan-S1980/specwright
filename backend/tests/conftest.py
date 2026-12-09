@@ -3,7 +3,7 @@
 The app wires a real search index (Voyage embeddings, Haiku context lines) into
 every upload. Without this fixture, any test that uploads a file would call the
 real services whenever a key is set, and fail without one. So each test gets a
-search index backed by the fakes in tests/fakes.py.
+search index backed by the fakes in app/demo/fakes.py.
 """
 
 import pytest
@@ -13,7 +13,7 @@ from app.db import database
 from app.retrieval.contextualize import Contextualizer
 from app.retrieval.embed import Embedder
 from app.retrieval.projects import ProjectSearch
-from tests.fakes import FakeVoyage, fake_context_call
+from app.demo.fakes import FakeVoyage, fake_context_call
 
 
 @pytest.fixture(autouse=True)

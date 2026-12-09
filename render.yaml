@@ -1,0 +1,24 @@
+# The public demo API on Render's free tier (Session 30, ADR 0044).
+#
+# It runs the real API in read-only replay mode: it answers from saved eval runs, holds no API key and can't call a model,
+# Voyage or the prototype builder. Render's free web service sleeps after 15 minutes without a visit and takes about a
+# minute to wake up. The first request after a nap is slow, and every wake-up fills the database again (a few seconds).
+#
+# Deploy: Render dashboard > New > Blueprint > pick this repository. There is nothing to fill in.
+services:
+  - type: web
+    name: specwright-demo-api
+    runtime: python
+    plan: free
+    region: oregon
+    rootDir: backend
+    # The base install is enough: the demo is app code (backend/app/demo/), not test code.
+    buildCommand: pip install -e .
+    startCommand: python -m app.demo.server
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.3"
+      # The server refuses to start without this, and refuses to start if any API key is present on the host.
+      - key: SPECWRIGHT_PUBLIC_DEMO
+        value: "1"

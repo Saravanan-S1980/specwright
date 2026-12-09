@@ -1,0 +1,17 @@
+# Keep keys, history and build output out of every image. .env is the important one: the keys are passed at run time, never baked in.
+.env
+.git
+.github
+**/node_modules
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.venv
+**/*.egg-info
+frontend/.next
+backend/.data
+prototypes
+traces
+.cache
+docs
+evals/results

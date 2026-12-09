@@ -15,7 +15,7 @@ from app.retrieval.projects import ProjectSearch  # noqa: E402
 from app.schemas import Problem, ProblemList, Severity  # noqa: E402
 from app.store import EvidenceStore, ProblemStore  # noqa: E402
 from mcp_server import server  # noqa: E402
-from tests.fakes import FakeVoyage, fake_context_call  # noqa: E402
+from app.demo.fakes import FakeVoyage, fake_context_call  # noqa: E402
 
 CSV = "ticket_id,subject,body\nT-1,Late,Reminder came late\nT-2,Late,Reminder after visit\n"
 

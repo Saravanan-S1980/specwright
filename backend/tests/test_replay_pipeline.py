@@ -1,4 +1,4 @@
-"""Session 24: the whole path (upload to design) with the scripted models in tests/replay.py. No key, no network.
+"""Session 24: the whole path (upload to design) with the scripted models in app/demo/replay.py. No key, no network.
 
 This is the same replay the web app's browser tests run against, so a break in it shows up here in seconds
 instead of in a browser.
@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 
 from app.agents import citation_checker, critic, design_critic, feature_critic
 from app.main import app
-from tests import replay
+from app.demo import replay
 
 client = TestClient(app)
 P = "careslot"

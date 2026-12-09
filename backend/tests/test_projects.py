@@ -14,7 +14,7 @@ from app.retrieval.index import EvidenceIndex, Mode
 from app.retrieval.projects import ProjectSearch, SearchUnavailableError, UnknownProjectError
 from app.schemas import Evidence, SourceType
 from app.store import EvidenceStore
-from tests.fakes import FakeVoyage
+from app.demo.fakes import FakeVoyage
 
 
 def ticket(id_, text):

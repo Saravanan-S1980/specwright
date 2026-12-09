@@ -1,8 +1,8 @@
 """Start the real Specwright API with scripted models, for the web app's browser tests. Session 24.
 
-    SPECWRIGHT_TEST_ONLY_SCRIPTED_MODELS=1 python -m tests.scripted_server --port 8765
+    SPECWRIGHT_TEST_ONLY_SCRIPTED_MODELS=1 python -m app.demo.scripted_server --port 8765
 
-Every model call and every Voyage call is replaced (tests/replay.py, tests/fakes.py), and the database is a
+Every model call and every Voyage call is replaced (app/demo/replay.py, app/demo/fakes.py), and the database is a
 fresh temporary file. That makes this server unfit for real use, so it is fenced two ways:
 
 1. It refuses to start unless the flag above is set. Nobody gets it by accident.
@@ -26,8 +26,10 @@ def check_allowed(env: dict[str, str]) -> None:
         sys.exit(f"Refusing to start. This server answers from saved eval runs, not from models. Set {FLAG}=1 if this is a test run.")
 
 
-def build_app(workdir: Path, setattr=setattr):
+def install_scripted(workdir: Path, setattr=setattr):
     """The real FastAPI app, with scripted models, fake embeddings and an empty database in `workdir`.
+
+    Returns `(app, replay)`. The public demo (demo_server.py) starts from here too, and adds its own fence.
 
     `setattr` is the builtin for the launcher (the patches stay for the life of the process) and `monkeypatch.setattr`
     in a test (they are undone when it ends).
@@ -39,8 +41,8 @@ def build_app(workdir: Path, setattr=setattr):
     from app.retrieval.contextualize import Contextualizer
     from app.retrieval.embed import Embedder
     from app.retrieval.projects import ProjectSearch
-    from tests import replay
-    from tests.fakes import FakeVoyage, fake_context_call
+    from app.demo import replay
+    from app.demo.fakes import FakeVoyage, fake_context_call
 
     database.configure(f"sqlite:///{workdir / 'specwright_scripted.db'}")
     # The agents append a trace line per step. Keep those out of the repo.
@@ -59,13 +61,19 @@ def build_app(workdir: Path, setattr=setattr):
         contextualizer_factory=lambda: Contextualizer(model="test", cache_dir=None, call=fake_context_call),
         chunking="contextual", mode="hybrid_rerank", duplicate_threshold=0.9)
     setattr(main, "SEARCH", scripted_search)
-    return with_controls(main.app, scripted)
+    return main.app, scripted
+
+
+def build_app(workdir: Path, setattr=setattr):
+    """The scripted API plus the one test-only switch (see `with_controls`)."""
+    api, scripted = install_scripted(workdir, setattr)
+    return with_controls(api, scripted)
 
 
 def with_controls(api, scripted):
     """Wrap the API in a thin app that adds one test-only switch: POST /__replay/flag-prd {"on": true}.
 
-    While it is on, the next PRDs come out with one sentence the checker flags (tests/replay.py, "flagged mode").
+    While it is on, the next PRDs come out with one sentence the checker flags (app/demo/replay.py, "flagged mode").
     The switch lives on the wrapper, not on the real app, so it can't leak into the real routes.
     """
     from fastapi import FastAPI

@@ -43,3 +43,5 @@ jobs:
       - run: npx playwright install --with-deps chromium
       # Starts the scripted server (saved eval runs, no API key) and the built web app, then clicks through the path.
       - run: npm run e2e
+      # The public demo: the same app against the read-only API. No keys, no model.
+      - run: npm run e2e:demo

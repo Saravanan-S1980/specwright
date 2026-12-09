@@ -26,6 +26,7 @@ Run it:  python -m mcp_server.server   (talks over stdin/stdout, "stdio")
 
 import json
 import logging
+import os
 import sys
 import threading
 from pathlib import Path
@@ -70,7 +71,9 @@ logging.basicConfig(stream=sys.stderr, level=logging.INFO)
 
 DATASETS_DIR = Path(__file__).resolve().parent.parent / "evals" / "datasets"
 
-mcp = FastMCP("specwright")
+# Host and port only matter for the HTTP transport (docker compose, ADR 0044). The `mcp` package ignores FASTMCP_* variables when a
+# FastMCP is built in code, so we read ours here.
+mcp = FastMCP("specwright", host=os.getenv("SPECWRIGHT_MCP_HOST", "127.0.0.1"), port=int(os.getenv("SPECWRIGHT_MCP_PORT", "8000")))
 
 # The evidence loaded through this server lives in one project, saved in the same database the
 # API uses, so it is still there after a restart. The search index is rebuilt from it in the background.
@@ -475,4 +478,6 @@ def accept_prd(version: int | None = None) -> dict:
 if __name__ == "__main__":
     # The search index is in memory, so rebuild it from the saved evidence (disk caches make this cheap).
     threading.Thread(target=SEARCH.sync_all_quietly, daemon=True).start()
-    mcp.run()  # default transport is stdio
+    # stdio is the default: Claude Desktop starts this file and talks over stdin/stdout. docker compose has nobody to start it that way,
+    # so it sets SPECWRIGHT_MCP_TRANSPORT=streamable-http, and SPECWRIGHT_MCP_HOST and SPECWRIGHT_MCP_PORT say where to listen (ADR 0044).
+    mcp.run(transport=os.getenv("SPECWRIGHT_MCP_TRANSPORT", "stdio"))
