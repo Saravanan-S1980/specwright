@@ -1,8 +1,8 @@
 """The public demo API: Specwright in read-only replay mode. Session 30, ADR 0044.
 
-    SPECWRIGHT_PUBLIC_DEMO=1 python -m tests.demo_server          (Render runs exactly this; it reads $PORT)
+    SPECWRIGHT_PUBLIC_DEMO=1 python -m app.demo.server          (Render runs exactly this; it reads $PORT)
 
-It is the real FastAPI app with the scripted models of tests/replay.py, started on a fresh database that it fills
+It is the real FastAPI app with the scripted models of app/demo/replay.py, started on a fresh database that it fills
 from saved eval runs, and then fenced so that nothing can change and nothing can cost money:
 
 1. It refuses to start if any API key is set. The demo is meant to hold no secrets, so a key on the host is a mistake.
@@ -23,8 +23,8 @@ import time
 from pathlib import Path
 from typing import Callable
 
-from tests import replay
-from tests.scripted_server import install_scripted
+from app.demo import replay
+from app.demo.scripted_server import install_scripted
 
 FLAG = "SPECWRIGHT_PUBLIC_DEMO"
 # Any of these on the host means someone could pay for a call. The demo stores no secrets, so it won't start with one.

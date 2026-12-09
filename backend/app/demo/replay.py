@@ -44,7 +44,7 @@ from app.stages.prd_fix import CorrectionSet
 from app.stages.design import FlowSet, ScreenDraft, MessageDraft, ScreenInventory, SurfaceItem, SurfaceSet, SystemCheck
 from app.stages.prd import PrdDraft
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(__file__).resolve().parents[3]  # backend/app/demo/replay.py -> the repo root
 DATASET = REPO / "evals/datasets/clinic_mixed_v1.1"
 PROBLEMS = REPO / "evals/datasets/define_v1/problems.json"
 DEFINE_RUN = REPO / "evals/results/2026-12-02T02-13-28Z_define_v1_define_v2_claude-sonnet-5-5.json"

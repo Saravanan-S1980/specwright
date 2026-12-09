@@ -2,7 +2,7 @@
 
 import pytest
 
-from tests import scripted_server
+from app.demo import scripted_server
 
 
 def test_it_refuses_to_start_without_the_flag():

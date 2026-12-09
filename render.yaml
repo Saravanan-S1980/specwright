@@ -12,9 +12,9 @@ services:
     plan: free
     region: oregon
     rootDir: backend
-    # [dev] because the replay it answers from lives with the tests (httpx drives the seeding, numpy is in the base list).
-    buildCommand: pip install -e ".[dev]"
-    startCommand: python -m tests.demo_server
+    # The base install is enough: the demo is app code (backend/app/demo/), not test code.
+    buildCommand: pip install -e .
+    startCommand: python -m app.demo.server
     healthCheckPath: /health
     envVars:
       - key: PYTHON_VERSION

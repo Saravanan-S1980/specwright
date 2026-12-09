@@ -1,6 +1,6 @@
 """Session 30: the public demo can't reach a live model, Voyage or the prototype builder, and can't change anything.
 
-The demo (tests/demo_server.py) is the real API answering from saved runs. These tests are the proof that "read-only,
+The demo (app/demo/server.py) is the real API answering from saved runs. These tests are the proof that "read-only,
 no keys, no cost" holds. They build the demo with every live entry point set to a trap, then send a request to every
 route the real API has, so a route added later is covered without anyone remembering to add it here.
 """
@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 from app import llm, main, prototypes
 from app.agents import prototype_builder
 from app.retrieval import embed
-from tests import demo_server
+from app.demo import server as demo_server
 
 KEYS = demo_server.KEY_VARS
 
@@ -188,7 +188,7 @@ def test_the_prototype_trace_panel_answers(demo):
 
 def test_the_hosting_files_hold_no_secrets():
     """Render's blueprint is read by anyone who reads the repo. It names no key, and asks for none to be filled in."""
-    from tests.replay import REPO
+    from app.demo.replay import REPO
 
     blueprint = (REPO / "render.yaml").read_text(encoding="utf-8")
     assert "sync: false" not in blueprint and "value: sk-" not in blueprint

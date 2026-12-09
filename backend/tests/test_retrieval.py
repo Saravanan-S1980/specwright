@@ -13,7 +13,7 @@ from app.retrieval.embed import Embedder, batches
 from app.retrieval.index import EvidenceIndex, Mode, reciprocal_rank_fusion
 from app.retrieval.keyword import KeywordIndex, tokenize
 from app.schemas import Evidence, SourceType
-from tests.fakes import DIM, FakeVoyage
+from app.demo.fakes import DIM, FakeVoyage
 
 def ev(id_: str, text: str) -> Evidence:
     return Evidence(id=id_, source_type=SourceType.ticket, text=text)

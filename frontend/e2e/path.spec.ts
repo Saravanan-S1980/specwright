@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 // The whole path, clicked through in a real browser against the real API. The models are scripted: they replay saved
-// CareSlot eval runs (backend/tests/replay.py), so the problems, features, PRD and design on screen are real model output.
+// CareSlot eval runs (backend/app/demo/replay.py), so the problems, features, PRD and design on screen are real model output.
 // The screenshots land in docs/screenshots/ for the README.
 
 const DATASET = path.resolve(__dirname, "../../evals/datasets/clinic_mixed_v1.1/files");

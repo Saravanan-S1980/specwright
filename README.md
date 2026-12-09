@@ -405,7 +405,7 @@ cd backend && pip install -e ".[dev]"
 cd ../frontend && npm install && npm run e2e
 ```
 
-They start the scripted API (`backend/tests/scripted_server.py`, localhost only, refuses to start without `SPECWRIGHT_TEST_ONLY_SCRIPTED_MODELS=1`) and the built web app, and rewrite the screenshots in `docs/screenshots/`.
+They start the scripted API (`backend/app/demo/scripted_server.py`, localhost only, refuses to start without `SPECWRIGHT_TEST_ONLY_SCRIPTED_MODELS=1`) and the built web app, and rewrite the screenshots in `docs/screenshots/`.
 
 ### The prototype builder (Session 26)
 
@@ -649,7 +649,7 @@ The demo is the real API answering from saved eval runs, plus the web app. It ca
 - **CareSlot** shows every tab: 13 problems with the critic's verdicts, 5 features, the PRD with its citation panel, the design with its flows, and the built prototype with its trace panel.
 - **Ledgerly** shows inputs and problems only. Its synthesis is the only Ledgerly run I saved, so the later tabs are empty.
 
-`backend/tests/test_demo_server.py` is the guard. It builds the demo with traps on every way a live call starts, sends every method to every route, and fails if a write gets through or a trap fires.
+`backend/tests/test_demo_server.py` is the guard. It builds the demo with traps on every way a live call starts, sends every method to every route, and fails if a write gets through or a trap fires. `npm run e2e:demo` clicks through the built demo in a real browser (every CareSlot tab, a citation, the prototype trace panel, the refused buttons, both Ledgerly views) and fails if any write gets past the server.
 
 To deploy your own copy:
 

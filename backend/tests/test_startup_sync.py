@@ -12,7 +12,7 @@ from app.retrieval.embed import Embedder
 from app.retrieval.projects import ProjectSearch
 from app.schemas import Evidence, SourceType
 from app.store import EvidenceStore
-from tests.fakes import FakeVoyage, fake_context_call
+from app.demo.fakes import FakeVoyage, fake_context_call
 
 
 def item(item_id, text):

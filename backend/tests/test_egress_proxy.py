@@ -5,7 +5,7 @@ import importlib.util
 
 import pytest
 
-from tests.replay import REPO
+from app.demo.replay import REPO
 
 spec = importlib.util.spec_from_file_location("egress_proxy", REPO / "docker" / "egress_proxy.py")
 proxy = importlib.util.module_from_spec(spec)

@@ -8,7 +8,7 @@ import re
 import pytest
 import yaml
 
-from tests.replay import REPO
+from app.demo.replay import REPO
 
 compose = yaml.safe_load((REPO / "docker-compose.yml").read_text(encoding="utf-8"))
 services = compose["services"]
