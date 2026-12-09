@@ -44,7 +44,9 @@ The web app learns it is the demo from `GET /demo`, a route on a wrapper around 
 ### The test that guards the demo
 `backend/tests/test_demo_server.py` builds the demo with traps on every way a live call starts (the Anthropic client, the Voyage client, the Agent SDK's `query` and `ClaudeSDKClient`, `subprocess.run` and `Popen`). It then sends a request to every route in the real API's route table, with every method. Every write must be refused with the message, every read must answer, and no trap may fire. It also checks that all live entry points raise once the demo is built, that the start-up guard refuses each key variable, and that `render.yaml` names no secret. Two changes I made on purpose to see it fail (letting POST through, skipping the lock) each failed it.
 
-`tests/test_compose_file.py` and `tests/test_egress_proxy.py` check the self-hosting claims the same way: the builder is on the internal network only and publishes no port, the proxy is the only container on both networks, its allowlist is the two hosts, the builder holds no Voyage key, and the proxy refuses wrong hosts, wrong ports and plain HTTP while tunnelling an allowed one.
+`frontend/e2e/demo.spec.ts` (run with `npm run e2e:demo`, and in CI) makes the same claim from a visitor's side. It clicks through every CareSlot tab, a citation and the prototype trace panel in a real browser, presses the refused buttons, and fails if any non-GET request gets anything but the refusal.
+
+`backend/tests/test_compose_file.py` and `backend/tests/test_egress_proxy.py` check the self-hosting claims the same way: the builder is on the internal network only and publishes no port, the proxy is the only container on both networks, its allowlist is the two hosts, the builder holds no Voyage key, and the proxy refuses wrong hosts, wrong ports and plain HTTP while tunnelling an allowed one.
 
 ## Alternatives considered
 - **A static site: export every API answer as JSON and host that.** No server to sleep, no cold start, free forever. It would also have meant a second implementation of the read routes, and the brief asks for the API in replay mode. The wrapper approach shows the real API.
