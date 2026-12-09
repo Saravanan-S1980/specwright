@@ -484,6 +484,29 @@ def default_click_through(out_dir: Path) -> dict:
     return click_through(out_dir)
 
 
+StateCheckRunner = Callable[[Path], dict]  # folder -> {"checked": n, "problems": [{screen, component, state, reason}]}, like state_check.check_folder
+
+
+def default_state_check(out_dir: Path) -> dict:
+    from app.state_check import check_folder  # imported here for the same reason: Playwright is needed only when a build is really checked
+
+    return check_folder(out_dir)
+
+
+LabelCheckRunner = Callable[[Path], dict]  # folder -> {"screens": n, "problems": [{screen, control, states, reason}]}, like label_check.check_folder
+
+
+def default_label_check(out_dir: Path) -> dict:
+    from app.label_check import check_folder  # imported here for the same reason: Playwright is needed only when a build is really checked
+
+    return check_folder(out_dir)
+
+
+def has_state_components(spec: DesignSpec) -> bool:
+    """Does the design have a component with a `shown_in`? If not, there is nothing for the state check to look at and it is not run."""
+    return any(c.shown_in for s in spec.screens for c in s.components)
+
+
 def summarize_click_through(result: dict) -> ClickThroughSummary:
     s = result["score"]
     problems = [ClickProblem(id=r["id"], screen=r["screen"], action=r["action"], next_screen=r["next_screen"], status=r["status"], reason=r["reason"])
@@ -511,7 +534,8 @@ class Evaluation:
                         flows_total=self.click.flows_total, failures=len(self.failures))
 
 
-def collect_failures(spec: DesignSpec, sources: dict[str, str], checks: list[CheckResult], click: ClickThroughSummary) -> list[Failure]:
+def collect_failures(spec: DesignSpec, sources: dict[str, str], checks: list[CheckResult], click: ClickThroughSummary,
+                     state_problems: list[dict] | None = None, label_problems: list[dict] | None = None) -> list[Failure]:
     """Every item the code checks and the click-through found wrong, each with a key that is the same from one run to the next."""
     out: dict[str, Failure] = {}
     build = next((c for c in checks if c.name == "build"), None)
@@ -531,20 +555,66 @@ def collect_failures(spec: DesignSpec, sources: dict[str, str], checks: list[Che
         out[f"step:{p.id}"] = Failure(key=f"step:{p.id}", kind=kind, id=p.id, detail=f"on {p.screen}, \"{p.action[:80]}\", should go to {p.next_screen}. {p.reason}"[:500])
     if not click.ran:
         out["click_through"] = Failure(key="click_through", kind="click_through_unavailable", id="click_through", detail=click.error or "")
+    for p in state_problems or []:
+        key = f"component:{p['screen']}:{p['component']}:{p['state']}"
+        out[key] = Failure(key=key, kind="component_state", id=f"{p['screen']} {p['component']} ({p['state']})", detail=p["reason"][:500])
+    state_check = next((c for c in checks if c.name == STATE_CHECK_NAME), None)
+    if state_check is not None and not state_problems and not state_check.passed:  # it passed or failed on its own problems; this is "could not run"
+        out["state_check"] = Failure(key="state_check", kind="state_check_unavailable", id="state_check", detail="; ".join(state_check.problems)[:300])
+    for p in label_problems or []:
+        key = f"label:{p['screen']}:{p['control']}"
+        out[key] = Failure(key=key, kind="unlabeled_control", id=f"{p['screen']} {p['control']}", detail=f"{p['reason']}. Found in the states: {', '.join(p['states'])}."[:500])
+    label_check = next((c for c in checks if c.name == LABEL_CHECK_NAME), None)
+    if label_check is not None and not label_problems and not label_check.passed:
+        out["label_check"] = Failure(key="label_check", kind="label_check_unavailable", id="label_check", detail="; ".join(label_check.problems)[:300])
     return list(out.values())
 
 
-def evaluate(spec: DesignSpec, out_dir: Path, run_command: CommandRunner, run_click_through: ClickThroughRunner) -> Evaluation:
-    """Run the code checks and, if the build passed, the click-through. The click-through reads dist/, so with no build there is nothing to click."""
+STATE_CHECK_NAME = "component_states"
+
+
+def run_state_check(spec: DesignSpec, out_dir: Path, runner: StateCheckRunner) -> tuple[CheckResult | None, list[dict]]:
+    """The state check as a code check, or None when the design has no state-specific component. Returns (check, the problems it found)."""
+    if not has_state_components(spec):
+        return None, []
+    try:
+        found = runner(out_dir)["problems"]
+    except Exception as exc:  # no browser, the page would not load: a failed check, so the build is never called ready on a check that did not run
+        return CheckResult(name=STATE_CHECK_NAME, passed=False, problems=[f"The state check could not run: {type(exc).__name__}: {str(exc)[:300]}"]), []
+    return CheckResult(name=STATE_CHECK_NAME, passed=not found, problems=[p["reason"] for p in found]), found
+
+
+LABEL_CHECK_NAME = "labels"
+
+
+def run_label_check(out_dir: Path, runner: LabelCheckRunner) -> tuple[CheckResult, list[dict]]:
+    """The label check as a code check. Returns (check, the problems it found). Unlike the state check it applies to every design."""
+    try:
+        found = runner(out_dir)["problems"]
+    except Exception as exc:  # no browser, the page would not load: a failed check, so the build is never called ready on a check that did not run
+        return CheckResult(name=LABEL_CHECK_NAME, passed=False, problems=[f"The label check could not run: {type(exc).__name__}: {str(exc)[:300]}"]), []
+    return CheckResult(name=LABEL_CHECK_NAME, passed=not found, problems=[f"{p['screen']}: {p['reason']}" for p in found]), found
+
+
+def evaluate(spec: DesignSpec, out_dir: Path, run_command: CommandRunner, run_click_through: ClickThroughRunner,
+             run_state_check_: StateCheckRunner | None = None, run_label_check_: LabelCheckRunner | None = None) -> Evaluation:
+    """Run the code checks and, if the build passed, the click-through, the state check and the label check. All three read dist/, so with no build there is nothing to open."""
     checks = run_checks(spec, out_dir, run_command)
+    state_problems: list[dict] = []
+    label_problems: list[dict] = []
     if next(c for c in checks if c.name == "build").passed:
         try:
             click = summarize_click_through(run_click_through(out_dir))
         except Exception as exc:  # no browser installed, the page would not load: say so, and never call the build ready
             click = ClickThroughSummary(ran=False, error=f"{type(exc).__name__}: {str(exc)[:300]}")
+        state_check, state_problems = run_state_check(spec, out_dir, run_state_check_ or default_state_check)
+        if state_check is not None:
+            checks.append(state_check)  # joins the code checks, so the gate (all checks pass) covers it
+        label_check, label_problems = run_label_check(out_dir, run_label_check_ or default_label_check)
+        checks.append(label_check)
     else:
         click = ClickThroughSummary(ran=False, error="The build did not pass, so there was nothing to click.")
-    return Evaluation(checks, click, collect_failures(spec, read_sources(out_dir), checks, click))
+    return Evaluation(checks, click, collect_failures(spec, read_sources(out_dir), checks, click, state_problems, label_problems))
 
 
 # ---- running the agent ---------------------------------------------------------------------
@@ -670,7 +740,8 @@ def _cannot_repair(report: BuildReport) -> str:
 
 
 def _repair_rounds(report: BuildReport, spec: DesignSpec, out_dir: Path, current: Evaluation, *, system_prompt: str, denials: list[Denial],
-                   run_agent: AgentRunner, run_command: CommandRunner, run_click_through: ClickThroughRunner, trace_path: Path) -> Evaluation:
+                   run_agent: AgentRunner, run_command: CommandRunner, run_click_through: ClickThroughRunner,
+                   run_state_check_: StateCheckRunner | None, run_label_check_: LabelCheckRunner | None, trace_path: Path) -> Evaluation:
     """Resume the agent with the failures, check again, and keep each round only if it helped. Returns the evaluation of the build that stays."""
     restored = ""
     for n in range(1, settings.prototype_repair_rounds + 1):
@@ -691,7 +762,7 @@ def _repair_rounds(report: BuildReport, spec: DesignSpec, out_dir: Path, current
                 asyncio.run(_drive(run_agent(prompt=message, options=options), scratch, trace_path, turn_offset=len(report.turn_log), round_no=n))
             except Exception as exc:  # the harness crashed in the middle of a round: judge what it left, like the first run
                 scratch.outcome, scratch.error = "error", f"{type(exc).__name__}: {exc}"[:500]
-            after = evaluate(spec, out_dir, run_command, run_click_through)
+            after = evaluate(spec, out_dir, run_command, run_click_through, run_state_check_, run_label_check_)
             keep, reason = judge_round(current.failures, after.failures)
             if keep:
                 current, restored = after, ""
@@ -720,7 +791,7 @@ def _repair_rounds(report: BuildReport, spec: DesignSpec, out_dir: Path, current
 def build_prototype(
     spec: DesignSpec, scope: list[ScopeItem], out_dir: Path, *, project_id: str = "", design_version: int = 0,
     run_agent: AgentRunner | None = None, run_command: CommandRunner | None = None, run_click_through: ClickThroughRunner | None = None,
-    trace_path: Path | None = None,
+    run_state_check_: StateCheckRunner | None = None, run_label_check_: LabelCheckRunner | None = None, trace_path: Path | None = None,
 ) -> BuildReport:
     """Build the prototype for an accepted design into `out_dir`, check it, repair it, and say what happened. Blocking: it takes minutes.
 
@@ -728,7 +799,7 @@ def build_prototype(
     failures, up to `prototype_repair_rounds` times, and each round is kept only if it helped (ADR 0041). The report's `status`
     is the gate: `ready` or `needs_review`.
 
-    `run_agent`, `run_command` and `run_click_through` are what tests replace: a scripted harness, a fake npm and a fake browser.
+    `run_agent`, `run_command`, `run_click_through`, `run_state_check_` and `run_label_check_` are what tests replace: a scripted harness, a fake npm and a fake browser.
     Never raises for what the model or the harness does (a stopped or failed run is a report with an outcome); it raises
     ValueError if `out_dir` holds something that isn't a prototype folder, and RuntimeError if there is no API key.
     """
@@ -753,13 +824,13 @@ def build_prototype(
     except Exception as exc:  # the harness crashed or lost its connection: report it, and still check what was written
         report.outcome, report.error = "error", f"{type(exc).__name__}: {exc}"[:500]
     _fill_from_turns(report)
-    current = evaluate(spec, out_dir, run_command, run_click_through)
+    current = evaluate(spec, out_dir, run_command, run_click_through, run_state_check_, run_label_check_)
     report.rounds.append(BuildRound(round=0, after=current.standing, turns=report.turns, tool_calls=report.tool_calls, cost_usd=report.cost_usd,
                                     duration_s=round(time.monotonic() - started, 1), stop_reason=report.stop_reason, error=report.error))
     write_trace({"event": "checks", "round": 0, "failed": [c.name for c in current.checks if not c.passed], "dead_links": current.click.dead_links,
                  "failures": len(current.failures)}, trace_path)
     current = _repair_rounds(report, spec, out_dir, current, system_prompt=system_prompt, denials=denials, run_agent=run_agent,
-                             run_command=run_command, run_click_through=run_click_through, trace_path=trace_path)
+                             run_command=run_command, run_click_through=run_click_through, run_state_check_=run_state_check_, run_label_check_=run_label_check_, trace_path=trace_path)
     report.duration_s = round(time.monotonic() - started, 1)
     report.denied = [DeniedCall(tool=d.tool, reason=d.reason, detail=d.detail) for d in denials]
     for d in report.denied:

@@ -55,3 +55,12 @@ def offline_search(monkeypatch, fake_voyage) -> ProjectSearch:
     )
     monkeypatch.setattr(main, "SEARCH", search)
     return search
+
+
+@pytest.fixture(autouse=True)
+def no_real_browser_for_the_label_check(monkeypatch):
+    """The builder's label check opens a real browser, like the click-through. Every test that builds passes its own click-through stand-in; this is the same for the
+    label check, so a test that doesn't care about labels doesn't need Chromium. tests/test_label_check.py tests the real one."""
+    from app.agents import prototype_builder
+
+    monkeypatch.setattr(prototype_builder, "default_label_check", lambda folder: {"screens": 0, "problems": []})

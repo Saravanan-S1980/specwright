@@ -1,0 +1,4062 @@
+{
+ "source_run": "2026-12-09T02-45-21Z_design_v1_design_v4_claude-sonnet-5-5.json",
+ "source_run_number": 1,
+ "prd_version": 1,
+ "scope": [
+  {
+   "feature_id": "FT-1",
+   "title": "Manage multiple patient profiles under one login",
+   "user_stories": [
+    {
+     "story": "As a parent booking for a child, I want to pick which person in my family a visit is for from a list of profiles under my login, so that the clinic opens the child's chart and not mine.",
+     "evidence_ids": [
+      "M03-T016",
+      "M03-T008",
+      "T-040",
+      "D09-P005"
+     ],
+     "assumption": null
+    },
+    {
+     "story": "As a parent or carer booking for my mother and my kids from my own phone, I want to add each of them as a separate person with their own profile, so that I no longer type their names into a notes box.",
+     "evidence_ids": [
+      "T-008",
+      "M03-T006",
+      "M03-T014",
+      "M03-T040"
+     ],
+     "assumption": "Assumes a dependent's profile can be created without the dependent having their own phone number; Deepa says the kids and her mother-in-law have no phone."
+    },
+    {
+     "story": "As front-desk staff, I want each booking to record the actual patient's name, so that I open the right chart and don't have to catch mismatches by hand.",
+     "evidence_ids": [
+      "D10-P010",
+      "M04-T020",
+      "M04-T022",
+      "D09-P003"
+     ],
+     "assumption": null
+    },
+    {
+     "story": "As one of a couple sharing a phone, I want my own profile separate from my partner's, so that we don't see each other's appointments and records.",
+     "evidence_ids": [
+      "T-050",
+      "D09-P004"
+     ],
+     "assumption": null
+    },
+    {
+     "story": "As a parent booking for a child, I want the booking to carry the child's profile, so that the doctor does not see the wrong history or prescribe for the wrong person.",
+     "evidence_ids": [
+      "M03-T010",
+      "M03-T012",
+      "M08-T030",
+      "M08-T031"
+     ],
+     "assumption": null
+    }
+   ],
+   "acceptance_criteria": [
+    {
+     "given": "A logged-in account holder with 3 profiles: Deepa Nair, Arjun Nair (child) and a mother-in-law",
+     "when": "She starts a new booking",
+     "then": "The booking screen shows a required 'Who is this visit for?' selector listing all 3 profiles.",
+     "surface": null
+    },
+    {
+     "given": "An account holder with one profile and no dependents",
+     "when": "She taps 'Add family member' and submits a name and date of birth for a child with no phone number",
+     "then": "A new profile for the child appears in the profile list within 5 seconds.",
+     "surface": null
+    },
+    {
+     "given": "A booking made for the profile 'Arjun Nair', date of birth 4 Mar 2016, under Deepa's login",
+     "when": "Front-desk staff open the booking in the clinic system",
+     "then": "The patient name field shows 'Arjun Nair' and the account holder is shown separately as 'Deepa Nair'.",
+     "surface": null
+    },
+    {
+     "given": "A booking for Arjun Nair exists",
+     "when": "Front-desk staff open the chart from that booking",
+     "then": "The chart that opens is Arjun Nair's, not the account holder's.",
+     "surface": null
+    },
+    {
+     "given": "A login with two profiles, 'Asha' and 'Ravi', each with a booking",
+     "when": "Asha's profile is selected",
+     "then": "Only Asha's appointments are listed, with none of Ravi's.",
+     "surface": null
+    },
+    {
+     "given": "A login with two profiles, Asha and Ravi, where Ravi has medical records on file",
+     "when": "Asha's profile is selected and she opens the records view",
+     "then": "Ravi's records are not displayed.",
+     "surface": null
+    },
+    {
+     "given": "An account holder who has chosen to continue booking",
+     "when": "She tries to submit a booking without selecting a profile",
+     "then": "The booking is blocked and an error message 'Select who the visit is for' is shown.",
+     "surface": null
+    },
+    {
+     "given": "An existing account with old bookings that have the patient's name only in the notes field",
+     "when": "The account holder opens the app after release",
+     "then": "The account holder's own profile is the only profile and the old bookings remain visible under it, unchanged.",
+     "surface": null
+    }
+   ]
+  },
+  {
+   "feature_id": "FT-4",
+   "title": "Send reminders on time, in the patient's local time",
+   "user_stories": [
+    {
+     "story": "As a patient relying on appointment reminders, I want each reminder to arrive at its scheduled time, so that I am told before the appointment and not after it.",
+     "evidence_ids": [
+      "M01-T038",
+      "M01-T010",
+      "M07-T005"
+     ],
+     "assumption": null
+    },
+    {
+     "story": "As a patient, I want the reminder to show my appointment's correct time and day in my own time zone, so that I turn up at the right time instead of guessing which of the app and the reminder is right.",
+     "evidence_ids": [
+      "T-009",
+      "T-047",
+      "T-038",
+      "M07-T006"
+     ],
+     "assumption": null
+    },
+    {
+     "story": "As a parent booking a child's vaccination, I want the reminder to arrive before the slot, so that we do not miss it and wait three weeks for the next one.",
+     "evidence_ids": [
+      "M03-T020"
+     ],
+     "assumption": null
+    },
+    {
+     "story": "As front-desk staff, I want patients to receive their reminders before the appointment, so that fewer patients become no-shows, which cost the clinic money.",
+     "evidence_ids": [
+      "M04-T030",
+      "M04-T032"
+     ],
+     "assumption": null
+    },
+    {
+     "story": "As a patient who stopped trusting the app's reminders, I want to be able to rely on them, so that I do not need to keep my own calendar or diary.",
+     "evidence_ids": [
+      "M01-T012",
+      "M02-T020",
+      "M02-T018"
+     ],
+     "assumption": "Assumes reliable reminders would remove the need for a personal calendar or diary; no cited item says patients would stop using them."
+    }
+   ],
+   "acceptance_criteria": [
+    {
+     "given": "A patient has a 10:00 appointment with a reminder scheduled for 08:00, and 500 other reminders are scheduled for the same hour",
+     "when": "the scheduled time of 08:00 arrives",
+     "then": "the patient's reminder is handed to the SMS provider by 08:05",
+     "surface": null
+    },
+    {
+     "given": "A busy morning with 1,000 reminders scheduled for the same hour",
+     "when": "that hour's reminders are sent",
+     "then": "at least 99% of them are delivered within 15 minutes of their scheduled time",
+     "surface": null
+    },
+    {
+     "given": "A patient whose appointment is stored as 14:30 local time (UTC stored in the database) and whose profile time zone is Asia/Kolkata",
+     "when": "the reminder text is generated",
+     "then": "the reminder shows 2:30 pm",
+     "surface": null
+    },
+    {
+     "given": "An appointment on Wednesday 14 May at 10:00 local time",
+     "when": "the reminder is generated",
+     "then": "the reminder shows the weekday Wednesday and the date 14 May",
+     "surface": null
+    },
+    {
+     "given": "A patient whose appointment is in Asia/Kolkata and whose phone is currently in a time zone 5 hours behind",
+     "when": "the reminder is generated",
+     "then": "the reminder shows the appointment time in the clinic's time zone with its zone label",
+     "surface": null
+    },
+    {
+     "given": "A reminder that could not be sent before the appointment start time",
+     "when": "the send time passes the appointment start",
+     "then": "no reminder is sent to the patient",
+     "surface": "system"
+    },
+    {
+     "given": "A reminder that is still unsent 30 minutes after its scheduled time",
+     "when": "the 30 minute mark passes",
+     "then": "the reminder is listed as delayed on a front-desk staff report",
+     "surface": "screen"
+    },
+    {
+     "given": "A reminder scheduled for 02:00 local time",
+     "when": "the reminder is due",
+     "then": "it is held until 08:00 local time, unless the appointment starts before 10:00",
+     "surface": "message"
+    }
+   ]
+  },
+  {
+   "feature_id": "FT-5",
+   "title": "Waitlist with cancellation alerts for fully booked doctors",
+   "user_stories": [
+    {
+     "story": "As a patient wanting an earlier slot, I want to join a waitlist for a fully booked doctor for a date window such as the next two weeks, so that I get a cancelled slot instead of being too late after checking the app by hand.",
+     "evidence_ids": [
+      "M01-T028",
+      "M03-T024",
+      "T-011"
+     ],
+     "assumption": null
+    },
+    {
+     "story": "As a patient wanting an earlier slot, I want a push notification the moment a slot opens with my doctor, so that I can stop checking the app every morning or 10 times a day.",
+     "evidence_ids": [
+      "M01-T026",
+      "T-030",
+      "I05"
+     ],
+     "assumption": null
+    },
+    {
+     "story": "As front-desk staff, I want the waitlist for a fully booked doctor to be kept in the system instead of a paper notebook, so that cancellations don't depend on one person phoning the next name.",
+     "evidence_ids": [
+      "M04-T034",
+      "M04-T036",
+      "M07-T019"
+     ],
+     "assumption": null
+    },
+    {
+     "story": "As a patient who is told everything is booked out for the next month, I want to see a waitlist option on a fully booked doctor, so that I have something to do other than ask support for a list.",
+     "evidence_ids": [
+      "T-045",
+      "T-053",
+      "M08-T034"
+     ],
+     "assumption": "Assumes an in-app option cuts the chats to support (about 35 a month); no cited item says patients would stop asking once the option exists."
+    }
+   ],
+   "acceptance_criteria": [
+    {
+     "given": "A signed-in patient views Dr. Rao, who has no free slots in the next 30 days",
+     "when": "The patient taps 'Join waitlist' and selects the date window 'next 14 days'",
+     "then": "The patient's waitlist screen shows an entry for Dr. Rao with status 'Waiting' and the 14-day window.",
+     "surface": null
+    },
+    {
+     "given": "A signed-in patient views a doctor who has at least one free slot in the next 30 days",
+     "when": "The doctor's page loads",
+     "then": "No 'Join waitlist' button is shown.",
+     "surface": null
+    },
+    {
+     "given": "A patient is 'Waiting' for Dr. Rao with a window of the next 14 days, and no one else is on that waitlist",
+     "when": "Another patient cancels a Dr. Rao slot on day 5 of that window",
+     "then": "The waiting patient receives a push notification naming Dr. Rao and the slot time within 2 minutes.",
+     "surface": null
+    },
+    {
+     "given": "Patient A joined Dr. Iyer's waitlist at 09:00 and Patient B at 09:30, both with matching windows",
+     "when": "A slot with Dr. Iyer opens",
+     "then": "Only Patient A is notified first.",
+     "surface": "system"
+    },
+    {
+     "given": "Patient A was notified of an open slot and has not booked it",
+     "when": "30 minutes pass",
+     "then": "Patient B, the next matching name on the waitlist, receives a push notification for that slot.",
+     "surface": "message"
+    },
+    {
+     "given": "A patient has received a notification for an open slot",
+     "when": "The patient books that slot within the 30 minutes",
+     "then": "The waitlist entry's status changes to 'Fulfilled' and it no longer receives alerts.",
+     "surface": "screen"
+    },
+    {
+     "given": "A patient has a 'Waiting' entry for Dr. Rao",
+     "when": "The patient taps 'Leave waitlist'",
+     "then": "The entry is removed and no further notifications for Dr. Rao are sent to that patient.",
+     "surface": "system"
+    },
+    {
+     "given": "Three patients are 'Waiting' for Dr. Iyer",
+     "when": "Front-desk staff open Dr. Iyer's waitlist in the staff view",
+     "then": "The screen lists all 3 patient names in join order with the join date and time of each.",
+     "surface": null
+    }
+   ]
+  },
+  {
+   "feature_id": "FT-8",
+   "title": "Prevent duplicate charges on appointment payments",
+   "user_stories": [
+    {
+     "story": "As a patient paying for an appointment, I want the Pay button to stop accepting taps once my payment is submitted, so that a stuck spinner doesn't lead me to press Pay again and get billed twice.",
+     "evidence_ids": [
+      "T-022",
+      "T-002"
+     ],
+     "assumption": null
+    },
+    {
+     "story": "As a patient paying for an appointment, I want only one charge to be created for one copay or appointment, so that I don't have to call my bank or support to get the second charge reversed.",
+     "evidence_ids": [
+      "T-022",
+      "T-037",
+      "T-049"
+     ],
+     "assumption": null
+    },
+    {
+     "story": "As a patient who was charged twice for one appointment, I want the duplicate charge to be refunded automatically and to be told it happened, so that I don't have to chase my bank and the merchant while each says to ask the other.",
+     "evidence_ids": [
+      "T-037",
+      "T-049",
+      "T-022"
+     ],
+     "assumption": null
+    },
+    {
+     "story": "As a patient who was charged twice more than once, I want to see what happened to my payment on screen, so that I know whether it went through before I try again.",
+     "evidence_ids": [
+      "T-049",
+      "T-022"
+     ],
+     "assumption": "Assumes a visible payment status would answer the 'why does this keep happening' question; no cited item asks for a status screen directly."
+    }
+   ],
+   "acceptance_criteria": [
+    {
+     "given": "A patient on the payment page for a $30 copay on appointment A-100",
+     "when": "the patient taps Pay twice within 2 seconds",
+     "then": "exactly one charge of $30 is created for A-100",
+     "surface": null
+    },
+    {
+     "given": "A patient who tapped Pay once and the page has shown a spinner for 10 seconds",
+     "when": "the patient looks at the Pay button",
+     "then": "the Pay button is disabled",
+     "surface": null
+    },
+    {
+     "given": "A patient whose first payment attempt for appointment A-100 is still pending",
+     "when": "the patient submits a second payment for A-100 from a new page load",
+     "then": "the system rejects the second payment and creates no new charge",
+     "surface": null
+    },
+    {
+     "given": "A payment request that timed out after 30 seconds with no response from the payment provider",
+     "when": "the patient reopens the payment page for the same appointment",
+     "then": "the page shows the status of the earlier attempt (pending, paid or failed) before offering Pay",
+     "surface": null
+    },
+    {
+     "given": "Two successful charges exist for the same copay on appointment A-100",
+     "when": "the duplicate is detected",
+     "then": "a refund of the second charge is started within 1 business day without the patient asking",
+     "surface": null
+    },
+    {
+     "given": "A duplicate charge refund has been started for a patient",
+     "when": "the refund is created",
+     "then": "the patient receives a message within 15 minutes stating the refunded amount and the appointment it relates to",
+     "surface": null
+    },
+    {
+     "given": "A patient whose bank returns them to the merchant page after authorising a $30 payment",
+     "when": "the patient lands on the page and the payment is already recorded",
+     "then": "the page shows the payment as paid and offers no Pay button",
+     "surface": null
+    },
+    {
+     "given": "A patient whose first attempt failed with a declined card",
+     "when": "the patient taps Pay again with a different card",
+     "then": "one new charge of $30 is created",
+     "surface": "system"
+    }
+   ]
+  },
+  {
+   "feature_id": "FT-13",
+   "title": "Save insurance details and pre-fill billing screen",
+   "user_stories": [
+    {
+     "story": "As front-desk staff, I want to save a patient's insurance policy number and group once, so that I don't have to retype them at every visit.",
+     "evidence_ids": [
+      "D10-P009"
+     ],
+     "assumption": null
+    },
+    {
+     "story": "As front-desk staff, I want saved insurance details to appear on the billing screen automatically, so that I no longer type the policy number and group by hand.",
+     "evidence_ids": [
+      "D10-P009"
+     ],
+     "assumption": "Assumes pre-filling removes typing errors; the cited SOP step mentions the repeated work but not errors."
+    }
+   ],
+   "acceptance_criteria": [
+    {
+     "given": "A patient with no saved insurance and a front-desk user on the patient record",
+     "when": "the user enters policy number \"ABC123456\" and group \"G-7788\" and taps Save",
+     "then": "the patient record shows policy number \"ABC123456\" and group \"G-7788\" as saved insurance details",
+     "surface": null
+    },
+    {
+     "given": "A patient whose insurance was saved at a visit on 3 May",
+     "when": "front desk opens the billing screen for a new visit on 10 June",
+     "then": "the policy number field is pre-filled with the saved policy number",
+     "surface": null
+    },
+    {
+     "given": "A patient whose insurance was saved at a visit on 3 May",
+     "when": "front desk opens the billing screen for a new visit on 10 June",
+     "then": "the group field is pre-filled with the saved group",
+     "surface": null
+    },
+    {
+     "given": "A patient with saved policy number \"ABC123456\"",
+     "when": "front desk changes it to \"XYZ987654\" and saves",
+     "then": "the next billing screen opened for that patient pre-fills \"XYZ987654\"",
+     "surface": null
+    },
+    {
+     "given": "A patient with no saved insurance",
+     "when": "front desk opens the billing screen",
+     "then": "the policy number and group fields are empty and accept typed input",
+     "surface": null
+    },
+    {
+     "given": "A front-desk user on the insurance form with the policy number field blank",
+     "when": "the user taps Save",
+     "then": "an error message names the policy number field and no record is saved",
+     "surface": null
+    },
+    {
+     "given": "A patient with saved insurance and a billing screen pre-filled with it",
+     "when": "front desk overwrites the pre-filled group for this visit and completes billing",
+     "then": "the billing record for that visit stores the overwritten group",
+     "surface": null
+    }
+   ]
+  }
+ ],
+ "spec": {
+  "entry_screen": "SC-1",
+  "stories": [
+   {
+    "id": "FT-1.S1",
+    "feature_id": "FT-1",
+    "number": 1,
+    "text": "As a parent booking for a child, I want to pick which person in my family a visit is for from a list of profiles under my login, so that the clinic opens the child's chart and not mine."
+   },
+   {
+    "id": "FT-1.S2",
+    "feature_id": "FT-1",
+    "number": 2,
+    "text": "As a parent or carer booking for my mother and my kids from my own phone, I want to add each of them as a separate person with their own profile, so that I no longer type their names into a notes box."
+   },
+   {
+    "id": "FT-1.S3",
+    "feature_id": "FT-1",
+    "number": 3,
+    "text": "As front-desk staff, I want each booking to record the actual patient's name, so that I open the right chart and don't have to catch mismatches by hand."
+   },
+   {
+    "id": "FT-1.S4",
+    "feature_id": "FT-1",
+    "number": 4,
+    "text": "As one of a couple sharing a phone, I want my own profile separate from my partner's, so that we don't see each other's appointments and records."
+   },
+   {
+    "id": "FT-1.S5",
+    "feature_id": "FT-1",
+    "number": 5,
+    "text": "As a parent booking for a child, I want the booking to carry the child's profile, so that the doctor does not see the wrong history or prescribe for the wrong person."
+   },
+   {
+    "id": "FT-4.S1",
+    "feature_id": "FT-4",
+    "number": 1,
+    "text": "As a patient relying on appointment reminders, I want each reminder to arrive at its scheduled time, so that I am told before the appointment and not after it."
+   },
+   {
+    "id": "FT-4.S2",
+    "feature_id": "FT-4",
+    "number": 2,
+    "text": "As a patient, I want the reminder to show my appointment's correct time and day in my own time zone, so that I turn up at the right time instead of guessing which of the app and the reminder is right."
+   },
+   {
+    "id": "FT-4.S3",
+    "feature_id": "FT-4",
+    "number": 3,
+    "text": "As a parent booking a child's vaccination, I want the reminder to arrive before the slot, so that we do not miss it and wait three weeks for the next one."
+   },
+   {
+    "id": "FT-4.S4",
+    "feature_id": "FT-4",
+    "number": 4,
+    "text": "As front-desk staff, I want patients to receive their reminders before the appointment, so that fewer patients become no-shows, which cost the clinic money."
+   },
+   {
+    "id": "FT-4.S5",
+    "feature_id": "FT-4",
+    "number": 5,
+    "text": "As a patient who stopped trusting the app's reminders, I want to be able to rely on them, so that I do not need to keep my own calendar or diary."
+   },
+   {
+    "id": "FT-5.S1",
+    "feature_id": "FT-5",
+    "number": 1,
+    "text": "As a patient wanting an earlier slot, I want to join a waitlist for a fully booked doctor for a date window such as the next two weeks, so that I get a cancelled slot instead of being too late after checking the app by hand."
+   },
+   {
+    "id": "FT-5.S2",
+    "feature_id": "FT-5",
+    "number": 2,
+    "text": "As a patient wanting an earlier slot, I want a push notification the moment a slot opens with my doctor, so that I can stop checking the app every morning or 10 times a day."
+   },
+   {
+    "id": "FT-5.S3",
+    "feature_id": "FT-5",
+    "number": 3,
+    "text": "As front-desk staff, I want the waitlist for a fully booked doctor to be kept in the system instead of a paper notebook, so that cancellations don't depend on one person phoning the next name."
+   },
+   {
+    "id": "FT-5.S4",
+    "feature_id": "FT-5",
+    "number": 4,
+    "text": "As a patient who is told everything is booked out for the next month, I want to see a waitlist option on a fully booked doctor, so that I have something to do other than ask support for a list."
+   },
+   {
+    "id": "FT-8.S1",
+    "feature_id": "FT-8",
+    "number": 1,
+    "text": "As a patient paying for an appointment, I want the Pay button to stop accepting taps once my payment is submitted, so that a stuck spinner doesn't lead me to press Pay again and get billed twice."
+   },
+   {
+    "id": "FT-8.S2",
+    "feature_id": "FT-8",
+    "number": 2,
+    "text": "As a patient paying for an appointment, I want only one charge to be created for one copay or appointment, so that I don't have to call my bank or support to get the second charge reversed."
+   },
+   {
+    "id": "FT-8.S3",
+    "feature_id": "FT-8",
+    "number": 3,
+    "text": "As a patient who was charged twice for one appointment, I want the duplicate charge to be refunded automatically and to be told it happened, so that I don't have to chase my bank and the merchant while each says to ask the other."
+   },
+   {
+    "id": "FT-8.S4",
+    "feature_id": "FT-8",
+    "number": 4,
+    "text": "As a patient who was charged twice more than once, I want to see what happened to my payment on screen, so that I know whether it went through before I try again."
+   },
+   {
+    "id": "FT-13.S1",
+    "feature_id": "FT-13",
+    "number": 1,
+    "text": "As front-desk staff, I want to save a patient's insurance policy number and group once, so that I don't have to retype them at every visit."
+   },
+   {
+    "id": "FT-13.S2",
+    "feature_id": "FT-13",
+    "number": 2,
+    "text": "As front-desk staff, I want saved insurance details to appear on the billing screen automatically, so that I no longer type the policy number and group by hand."
+   }
+  ],
+  "criteria": [
+   {
+    "id": "FT-1.AC1",
+    "feature_id": "FT-1",
+    "number": 1,
+    "given": "A logged-in account holder with 3 profiles: Deepa Nair, Arjun Nair (child) and a mother-in-law",
+    "when": "She starts a new booking",
+    "then": "The booking screen shows a required 'Who is this visit for?' selector listing all 3 profiles.",
+    "surface": "screen",
+    "surface_source": "design",
+    "surface_certain": true,
+    "surface_reason": "Booking screen shows a required selector listing 3 profiles."
+   },
+   {
+    "id": "FT-1.AC2",
+    "feature_id": "FT-1",
+    "number": 2,
+    "given": "An account holder with one profile and no dependents",
+    "when": "She taps 'Add family member' and submits a name and date of birth for a child with no phone number",
+    "then": "A new profile for the child appears in the profile list within 5 seconds.",
+    "surface": "screen",
+    "surface_source": "design",
+    "surface_certain": true,
+    "surface_reason": "New child profile appears in the profile list on screen."
+   },
+   {
+    "id": "FT-1.AC3",
+    "feature_id": "FT-1",
+    "number": 3,
+    "given": "A booking made for the profile 'Arjun Nair', date of birth 4 Mar 2016, under Deepa's login",
+    "when": "Front-desk staff open the booking in the clinic system",
+    "then": "The patient name field shows 'Arjun Nair' and the account holder is shown separately as 'Deepa Nair'.",
+    "surface": "screen",
+    "surface_source": "design",
+    "surface_certain": true,
+    "surface_reason": "Staff view of the booking shows patient name and account holder fields."
+   },
+   {
+    "id": "FT-1.AC4",
+    "feature_id": "FT-1",
+    "number": 4,
+    "given": "A booking for Arjun Nair exists",
+    "when": "Front-desk staff open the chart from that booking",
+    "then": "The chart that opens is Arjun Nair's, not the account holder's.",
+    "surface": "screen",
+    "surface_source": "design",
+    "surface_certain": true,
+    "surface_reason": "Opening the chart from a booking lands on the right patient's chart screen."
+   },
+   {
+    "id": "FT-1.AC5",
+    "feature_id": "FT-1",
+    "number": 5,
+    "given": "A login with two profiles, 'Asha' and 'Ravi', each with a booking",
+    "when": "Asha's profile is selected",
+    "then": "Only Asha's appointments are listed, with none of Ravi's.",
+    "surface": "screen",
+    "surface_source": "design",
+    "surface_certain": true,
+    "surface_reason": "Appointment list shows only Asha's appointments."
+   },
+   {
+    "id": "FT-1.AC6",
+    "feature_id": "FT-1",
+    "number": 6,
+    "given": "A login with two profiles, Asha and Ravi, where Ravi has medical records on file",
+    "when": "Asha's profile is selected and she opens the records view",
+    "then": "Ravi's records are not displayed.",
+    "surface": "screen",
+    "surface_source": "design",
+    "surface_certain": true,
+    "surface_reason": "Records view must not display Ravi's records."
+   },
+   {
+    "id": "FT-1.AC7",
+    "feature_id": "FT-1",
+    "number": 7,
+    "given": "An account holder who has chosen to continue booking",
+    "when": "She tries to submit a booking without selecting a profile",
+    "then": "The booking is blocked and an error message 'Select who the visit is for' is shown.",
+    "surface": "screen",
+    "surface_source": "design",
+    "surface_certain": true,
+    "surface_reason": "Blocked submission with visible error message on the booking screen."
+   },
+   {
+    "id": "FT-1.AC8",
+    "feature_id": "FT-1",
+    "number": 8,
+    "given": "An existing account with old bookings that have the patient's name only in the notes field",
+    "when": "The account holder opens the app after release",
+    "then": "The account holder's own profile is the only profile and the old bookings remain visible under it, unchanged.",
+    "surface": "screen",
+    "surface_source": "design",
+    "surface_certain": true,
+    "surface_reason": "After release, user sees one profile and old bookings still visible in the app."
+   },
+   {
+    "id": "FT-4.AC1",
+    "feature_id": "FT-4",
+    "number": 1,
+    "given": "A patient has a 10:00 appointment with a reminder scheduled for 08:00, and 500 other reminders are scheduled for the same hour",
+    "when": "the scheduled time of 08:00 arrives",
+    "then": "the patient's reminder is handed to the SMS provider by 08:05",
+    "surface": "system",
+    "surface_source": "design",
+    "surface_certain": true,
+    "surface_reason": "Check is hand-off time to the SMS provider, seen in provider or log data."
+   },
+   {
+    "id": "FT-4.AC2",
+    "feature_id": "FT-4",
+    "number": 2,
+    "given": "A busy morning with 1,000 reminders scheduled for the same hour",
+    "when": "that hour's reminders are sent",
+    "then": "at least 99% of them are delivered within 15 minutes of their scheduled time",
+    "surface": "system",
+    "surface_source": "design",
+    "surface_certain": true,
+    "surface_reason": "Delivery rate across 1,000 reminders; only an internal number is checked."
+   },
+   {
+    "id": "FT-4.AC3",
+    "feature_id": "FT-4",
+    "number": 3,
+    "given": "A patient whose appointment is stored as 14:30 local time (UTC stored in the database) and whose profile time zone is Asia/Kolkata",
+    "when": "the reminder text is generated",
+    "then": "the reminder shows 2:30 pm",
+    "surface": "message",
+    "surface_source": "design",
+    "surface_certain": true,
+    "surface_reason": "Reminder text content must show 2:30 pm."
+   },
+   {
+    "id": "FT-4.AC4",
+    "feature_id": "FT-4",
+    "number": 4,
+    "given": "An appointment on Wednesday 14 May at 10:00 local time",
+    "when": "the reminder is generated",
+    "then": "the reminder shows the weekday Wednesday and the date 14 May",
+    "surface": "message",
+    "surface_source": "design",
+    "surface_certain": true,
+    "surface_reason": "Reminder text must show weekday and date."
+   },
+   {
+    "id": "FT-4.AC5",
+    "feature_id": "FT-4",
+    "number": 5,
+    "given": "A patient whose appointment is in Asia/Kolkata and whose phone is currently in a time zone 5 hours behind",
+    "when": "the reminder is generated",
+    "then": "the reminder shows the appointment time in the clinic's time zone with its zone label",
+    "surface": "message",
+    "surface_source": "design",
+    "surface_certain": true,
+    "surface_reason": "Reminder text shows clinic time with zone label."
+   },
+   {
+    "id": "FT-4.AC6",
+    "feature_id": "FT-4",
+    "number": 6,
+    "given": "A reminder that could not be sent before the appointment start time",
+    "when": "the send time passes the appointment start",
+    "then": "no reminder is sent to the patient",
+    "surface": "system",
+    "surface_source": "feature",
+    "surface_certain": true,
+    "surface_reason": ""
+   },
+   {
+    "id": "FT-4.AC7",
+    "feature_id": "FT-4",
+    "number": 7,
+    "given": "A reminder that is still unsent 30 minutes after its scheduled time",
+    "when": "the 30 minute mark passes",
+    "then": "the reminder is listed as delayed on a front-desk staff report",
+    "surface": "screen",
+    "surface_source": "feature",
+    "surface_certain": true,
+    "surface_reason": ""
+   },
+   {
+    "id": "FT-4.AC8",
+    "feature_id": "FT-4",
+    "number": 8,
+    "given": "A reminder scheduled for 02:00 local time",
+    "when": "the reminder is due",
+    "then": "it is held until 08:00 local time, unless the appointment starts before 10:00",
+    "surface": "message",
+    "surface_source": "feature",
+    "surface_certain": true,
+    "surface_reason": ""
+   },
+   {
+    "id": "FT-5.AC1",
+    "feature_id": "FT-5",
+    "number": 1,
+    "given": "A signed-in patient views Dr. Rao, who has no free slots in the next 30 days",
+    "when": "The patient taps 'Join waitlist' and selects the date window 'next 14 days'",
+    "then": "The patient's waitlist screen shows an entry for Dr. Rao with status 'Waiting' and the 14-day window.",
+    "surface": "screen",
+    "surface_source": "design",
+    "surface_certain": true,
+    "surface_reason": "Waitlist screen shows entry with status and window."
+   },
+   {
+    "id": "FT-5.AC2",
+    "feature_id": "FT-5",
+    "number": 2,
+    "given": "A signed-in patient views a doctor who has at least one free slot in the next 30 days",
+    "when": "The doctor's page loads",
+    "then": "No 'Join waitlist' button is shown.",
+    "surface": "screen",
+    "surface_source": "design",
+    "surface_certain": true,
+    "surface_reason": "Doctor page must not show the Join waitlist button."
+   },
+   {
+    "id": "FT-5.AC3",
+    "feature_id": "FT-5",
+    "number": 3,
+    "given": "A patient is 'Waiting' for Dr. Rao with a window of the next 14 days, and no one else is on that waitlist",
+    "when": "Another patient cancels a Dr. Rao slot on day 5 of that window",
+    "then": "The waiting patient receives a push notification naming Dr. Rao and the slot time within 2 minutes.",
+    "surface": "message",
+    "surface_source": "design",
+    "surface_certain": true,
+    "surface_reason": "Push notification content and arrival time within 2 minutes for one patient."
+   },
+   {
+    "id": "FT-5.AC4",
+    "feature_id": "FT-5",
+    "number": 4,
+    "given": "Patient A joined Dr. Iyer's waitlist at 09:00 and Patient B at 09:30, both with matching windows",
+    "when": "A slot with Dr. Iyer opens",
+    "then": "Only Patient A is notified first.",
+    "surface": "system",
+    "surface_source": "feature",
+    "surface_certain": true,
+    "surface_reason": ""
+   },
+   {
+    "id": "FT-5.AC5",
+    "feature_id": "FT-5",
+    "number": 5,
+    "given": "Patient A was notified of an open slot and has not booked it",
+    "when": "30 minutes pass",
+    "then": "Patient B, the next matching name on the waitlist, receives a push notification for that slot.",
+    "surface": "message",
+    "surface_source": "feature",
+    "surface_certain": true,
+    "surface_reason": ""
+   },
+   {
+    "id": "FT-5.AC6",
+    "feature_id": "FT-5",
+    "number": 6,
+    "given": "A patient has received a notification for an open slot",
+    "when": "The patient books that slot within the 30 minutes",
+    "then": "The waitlist entry's status changes to 'Fulfilled' and it no longer receives alerts.",
+    "surface": "screen",
+    "surface_source": "feature",
+    "surface_certain": true,
+    "surface_reason": ""
+   },
+   {
+    "id": "FT-5.AC7",
+    "feature_id": "FT-5",
+    "number": 7,
+    "given": "A patient has a 'Waiting' entry for Dr. Rao",
+    "when": "The patient taps 'Leave waitlist'",
+    "then": "The entry is removed and no further notifications for Dr. Rao are sent to that patient.",
+    "surface": "system",
+    "surface_source": "feature",
+    "surface_certain": true,
+    "surface_reason": ""
+   },
+   {
+    "id": "FT-5.AC8",
+    "feature_id": "FT-5",
+    "number": 8,
+    "given": "Three patients are 'Waiting' for Dr. Iyer",
+    "when": "Front-desk staff open Dr. Iyer's waitlist in the staff view",
+    "then": "The screen lists all 3 patient names in join order with the join date and time of each.",
+    "surface": "screen",
+    "surface_source": "design",
+    "surface_certain": true,
+    "surface_reason": "Staff view screen lists patient names in join order with date and time."
+   },
+   {
+    "id": "FT-8.AC1",
+    "feature_id": "FT-8",
+    "number": 1,
+    "given": "A patient on the payment page for a $30 copay on appointment A-100",
+    "when": "the patient taps Pay twice within 2 seconds",
+    "then": "exactly one charge of $30 is created for A-100",
+    "surface": "system",
+    "surface_source": "design",
+    "surface_certain": true,
+    "surface_reason": "Checked by counting charges created in payment records, not on screen."
+   },
+   {
+    "id": "FT-8.AC2",
+    "feature_id": "FT-8",
+    "number": 2,
+    "given": "A patient who tapped Pay once and the page has shown a spinner for 10 seconds",
+    "when": "the patient looks at the Pay button",
+    "then": "the Pay button is disabled",
+    "surface": "screen",
+    "surface_source": "design",
+    "surface_certain": true,
+    "surface_reason": "Pay button disabled state is visible on the payment page."
+   },
+   {
+    "id": "FT-8.AC3",
+    "feature_id": "FT-8",
+    "number": 3,
+    "given": "A patient whose first payment attempt for appointment A-100 is still pending",
+    "when": "the patient submits a second payment for A-100 from a new page load",
+    "then": "the system rejects the second payment and creates no new charge",
+    "surface": "system",
+    "surface_source": "design",
+    "surface_certain": true,
+    "surface_reason": "System rejects second payment and creates no charge; verified in backend records."
+   },
+   {
+    "id": "FT-8.AC4",
+    "feature_id": "FT-8",
+    "number": 4,
+    "given": "A payment request that timed out after 30 seconds with no response from the payment provider",
+    "when": "the patient reopens the payment page for the same appointment",
+    "then": "the page shows the status of the earlier attempt (pending, paid or failed) before offering Pay",
+    "surface": "screen",
+    "surface_source": "design",
+    "surface_certain": true,
+    "surface_reason": "Payment page shows earlier attempt status before offering Pay."
+   },
+   {
+    "id": "FT-8.AC5",
+    "feature_id": "FT-8",
+    "number": 5,
+    "given": "Two successful charges exist for the same copay on appointment A-100",
+    "when": "the duplicate is detected",
+    "then": "a refund of the second charge is started within 1 business day without the patient asking",
+    "surface": "system",
+    "surface_source": "design",
+    "surface_certain": true,
+    "surface_reason": "Refund starts automatically within 1 business day; checked in payment records."
+   },
+   {
+    "id": "FT-8.AC6",
+    "feature_id": "FT-8",
+    "number": 6,
+    "given": "A duplicate charge refund has been started for a patient",
+    "when": "the refund is created",
+    "then": "the patient receives a message within 15 minutes stating the refunded amount and the appointment it relates to",
+    "surface": "message",
+    "surface_source": "design",
+    "surface_certain": true,
+    "surface_reason": "Patient receives a message with refunded amount and appointment within 15 minutes."
+   },
+   {
+    "id": "FT-8.AC7",
+    "feature_id": "FT-8",
+    "number": 7,
+    "given": "A patient whose bank returns them to the merchant page after authorising a $30 payment",
+    "when": "the patient lands on the page and the payment is already recorded",
+    "then": "the page shows the payment as paid and offers no Pay button",
+    "surface": "screen",
+    "surface_source": "design",
+    "surface_certain": true,
+    "surface_reason": "Returned page shows paid status and no Pay button."
+   },
+   {
+    "id": "FT-8.AC8",
+    "feature_id": "FT-8",
+    "number": 8,
+    "given": "A patient whose first attempt failed with a declined card",
+    "when": "the patient taps Pay again with a different card",
+    "then": "one new charge of $30 is created",
+    "surface": "system",
+    "surface_source": "feature",
+    "surface_certain": true,
+    "surface_reason": ""
+   },
+   {
+    "id": "FT-13.AC1",
+    "feature_id": "FT-13",
+    "number": 1,
+    "given": "A patient with no saved insurance and a front-desk user on the patient record",
+    "when": "the user enters policy number \"ABC123456\" and group \"G-7788\" and taps Save",
+    "then": "the patient record shows policy number \"ABC123456\" and group \"G-7788\" as saved insurance details",
+    "surface": "screen",
+    "surface_source": "design",
+    "surface_certain": true,
+    "surface_reason": "Patient record screen shows the saved policy and group."
+   },
+   {
+    "id": "FT-13.AC2",
+    "feature_id": "FT-13",
+    "number": 2,
+    "given": "A patient whose insurance was saved at a visit on 3 May",
+    "when": "front desk opens the billing screen for a new visit on 10 June",
+    "then": "the policy number field is pre-filled with the saved policy number",
+    "surface": "screen",
+    "surface_source": "design",
+    "surface_certain": true,
+    "surface_reason": "Billing screen policy number field is pre-filled."
+   },
+   {
+    "id": "FT-13.AC3",
+    "feature_id": "FT-13",
+    "number": 3,
+    "given": "A patient whose insurance was saved at a visit on 3 May",
+    "when": "front desk opens the billing screen for a new visit on 10 June",
+    "then": "the group field is pre-filled with the saved group",
+    "surface": "screen",
+    "surface_source": "design",
+    "surface_certain": true,
+    "surface_reason": "Billing screen group field is pre-filled."
+   },
+   {
+    "id": "FT-13.AC4",
+    "feature_id": "FT-13",
+    "number": 4,
+    "given": "A patient with saved policy number \"ABC123456\"",
+    "when": "front desk changes it to \"XYZ987654\" and saves",
+    "then": "the next billing screen opened for that patient pre-fills \"XYZ987654\"",
+    "surface": "screen",
+    "surface_source": "design",
+    "surface_certain": true,
+    "surface_reason": "Next billing screen pre-fills the updated policy number."
+   },
+   {
+    "id": "FT-13.AC5",
+    "feature_id": "FT-13",
+    "number": 5,
+    "given": "A patient with no saved insurance",
+    "when": "front desk opens the billing screen",
+    "then": "the policy number and group fields are empty and accept typed input",
+    "surface": "screen",
+    "surface_source": "design",
+    "surface_certain": true,
+    "surface_reason": "Billing fields are empty and accept typed input."
+   },
+   {
+    "id": "FT-13.AC6",
+    "feature_id": "FT-13",
+    "number": 6,
+    "given": "A front-desk user on the insurance form with the policy number field blank",
+    "when": "the user taps Save",
+    "then": "an error message names the policy number field and no record is saved",
+    "surface": "screen",
+    "surface_source": "design",
+    "surface_certain": true,
+    "surface_reason": "Error message naming the policy number field appears on the form."
+   },
+   {
+    "id": "FT-13.AC7",
+    "feature_id": "FT-13",
+    "number": 7,
+    "given": "A patient with saved insurance and a billing screen pre-filled with it",
+    "when": "front desk overwrites the pre-filled group for this visit and completes billing",
+    "then": "the billing record for that visit stores the overwritten group",
+    "surface": "system",
+    "surface_source": "design",
+    "surface_certain": false,
+    "surface_reason": "Checks the stored billing record, which is a data check; could be seen on a billing screen."
+   }
+  ],
+  "screens": [
+   {
+    "name": "Appointments and records",
+    "purpose": "See the appointments and records of the selected family member and start anything else from here.",
+    "persona": "a couple sharing a phone",
+    "story_ids": [
+     "FT-1.S4",
+     "FT-4.S2"
+    ],
+    "states": [
+     {
+      "name": "empty",
+      "description": "The selected profile has no appointments or records yet. The empty message is what the user sees, with the action to book a visit.",
+      "criteria": []
+     },
+     {
+      "name": "loading",
+      "description": "A loading spinner banner is shown while the selected profile's appointments and records load.",
+      "criteria": []
+     },
+     {
+      "name": "error",
+      "description": "An error banner says the appointments could not be loaded, with a link to try again.",
+      "criteria": []
+     },
+     {
+      "name": "success",
+      "description": "The selected profile's own appointments and records are listed, with times in the patient's time zone. Old bookings with names in notes show unchanged under the account holder's own profile. Nothing from other profiles is listed.",
+      "criteria": [
+       "FT-1.AC5",
+       "FT-1.AC6",
+       "FT-1.AC8"
+      ]
+     }
+    ],
+    "components": [
+     {
+      "type": "page_header",
+      "name": "Home header",
+      "shows": [
+       "screen title",
+       "selected profile name"
+      ],
+      "actions": [
+       "open family profiles"
+      ],
+      "shown_in": []
+     },
+     {
+      "type": "field",
+      "name": "Profile picker",
+      "shows": [
+       "profiles under this login",
+       "currently selected profile"
+      ],
+      "actions": [
+       "pick a profile"
+      ],
+      "shown_in": []
+     },
+     {
+      "type": "tabs",
+      "name": "Appointments or records tabs",
+      "shows": [
+       "Appointments view",
+       "Records view"
+      ],
+      "actions": [
+       "pick a view"
+      ],
+      "shown_in": []
+     },
+     {
+      "type": "list",
+      "name": "Appointment list",
+      "shows": [
+       "doctor",
+       "day and date",
+       "time in the patient's time zone",
+       "payment status"
+      ],
+      "actions": [
+       "open an appointment",
+       "pay copay"
+      ],
+      "shown_in": []
+     },
+     {
+      "type": "list",
+      "name": "Records list",
+      "shows": [
+       "record title",
+       "record date"
+      ],
+      "actions": [
+       "open a record"
+      ],
+      "shown_in": []
+     },
+     {
+      "type": "empty_state",
+      "name": "No appointments message",
+      "shows": [
+       "a sentence saying this profile has nothing booked"
+      ],
+      "actions": [
+       "book a visit"
+      ],
+      "shown_in": [
+       "empty"
+      ]
+     },
+     {
+      "type": "banner",
+      "name": "Loading spinner",
+      "shows": [
+       "loading message"
+      ],
+      "actions": [],
+      "shown_in": [
+       "loading"
+      ]
+     },
+     {
+      "type": "banner",
+      "name": "Load error banner",
+      "shows": [
+       "could not load message"
+      ],
+      "actions": [
+       "try again",
+       "dismiss"
+      ],
+      "shown_in": [
+       "error"
+      ]
+     },
+     {
+      "type": "button",
+      "name": "Book a visit",
+      "shows": [
+       "label"
+      ],
+      "actions": [
+       "start a new booking"
+      ],
+      "shown_in": []
+     },
+     {
+      "type": "button",
+      "name": "Find a doctor",
+      "shows": [
+       "label"
+      ],
+      "actions": [
+       "open a doctor's page"
+      ],
+      "shown_in": []
+     },
+     {
+      "type": "button",
+      "name": "My waitlist",
+      "shows": [
+       "label"
+      ],
+      "actions": [
+       "open my waitlist"
+      ],
+      "shown_in": []
+     },
+     {
+      "type": "button",
+      "name": "Staff area",
+      "shows": [
+       "label"
+      ],
+      "actions": [
+       "open the staff area"
+      ],
+      "shown_in": []
+     }
+    ],
+    "id": "SC-1"
+   },
+   {
+    "name": "Family profiles",
+    "purpose": "See the people under this login and add a family member with their own profile.",
+    "persona": "a parent or carer booking for family",
+    "story_ids": [
+     "FT-1.S2",
+     "FT-1.S4"
+    ],
+    "states": [
+     {
+      "name": "empty",
+      "description": "Only the account holder's own profile is listed and the add-family-member form is untouched.",
+      "criteria": []
+     },
+     {
+      "name": "loading",
+      "description": "A loading spinner banner is shown while profiles load or a new profile is saved.",
+      "criteria": []
+     },
+     {
+      "name": "error",
+      "description": "An error banner says the profile could not be saved or loaded. The form keeps what was typed.",
+      "criteria": []
+     },
+     {
+      "name": "success",
+      "description": "The new family member appears in the profile list within 5 seconds, with no phone number needed.",
+      "criteria": [
+       "FT-1.AC2"
+      ]
+     }
+    ],
+    "components": [
+     {
+      "type": "page_header",
+      "name": "Profiles header",
+      "shows": [
+       "screen title"
+      ],
+      "actions": [
+       "back"
+      ],
+      "shown_in": []
+     },
+     {
+      "type": "list",
+      "name": "Profile list",
+      "shows": [
+       "profile name",
+       "date of birth",
+       "own profile marker"
+      ],
+      "actions": [
+       "select a profile"
+      ],
+      "shown_in": []
+     },
+     {
+      "type": "button",
+      "name": "Add family member",
+      "shows": [
+       "label"
+      ],
+      "actions": [
+       "open the add form"
+      ],
+      "shown_in": []
+     },
+     {
+      "type": "form",
+      "name": "Add family member form",
+      "shows": [
+       "name",
+       "date of birth",
+       "optional phone number"
+      ],
+      "actions": [
+       "submit",
+       "cancel"
+      ],
+      "shown_in": []
+     },
+     {
+      "type": "field",
+      "name": "Name field",
+      "shows": [
+       "name, required"
+      ],
+      "actions": [
+       "type"
+      ],
+      "shown_in": []
+     },
+     {
+      "type": "field",
+      "name": "Date of birth field",
+      "shows": [
+       "date of birth, required"
+      ],
+      "actions": [
+       "pick a date"
+      ],
+      "shown_in": []
+     },
+     {
+      "type": "banner",
+      "name": "Loading spinner",
+      "shows": [
+       "loading message"
+      ],
+      "actions": [],
+      "shown_in": [
+       "loading"
+      ]
+     },
+     {
+      "type": "banner",
+      "name": "Profile error banner",
+      "shows": [
+       "error message"
+      ],
+      "actions": [
+       "dismiss"
+      ],
+      "shown_in": [
+       "error"
+      ]
+     },
+     {
+      "type": "banner",
+      "name": "Profile added banner",
+      "shows": [
+       "profile added note"
+      ],
+      "actions": [
+       "dismiss"
+      ],
+      "shown_in": [
+       "success"
+      ]
+     }
+    ],
+    "id": "SC-2"
+   },
+   {
+    "name": "New booking",
+    "purpose": "Choose who the visit is for and book it.",
+    "persona": "a parent or carer booking for family",
+    "story_ids": [
+     "FT-1.S1",
+     "FT-1.S5"
+    ],
+    "states": [
+     {
+      "name": "empty",
+      "description": "An untouched booking form. The required 'Who is this visit for?' selector lists all profiles under the login.",
+      "criteria": [
+       "FT-1.AC1"
+      ]
+     },
+     {
+      "name": "loading",
+      "description": "A loading spinner banner is shown while the booking is sent.",
+      "criteria": []
+     },
+     {
+      "name": "error",
+      "description": "The booking is blocked and an error banner says 'Select who the visit is for' when no profile is chosen.",
+      "criteria": [
+       "FT-1.AC7"
+      ]
+     },
+     {
+      "name": "success",
+      "description": "A success banner confirms the booking for the chosen profile.",
+      "criteria": []
+     }
+    ],
+    "components": [
+     {
+      "type": "page_header",
+      "name": "Booking header",
+      "shows": [
+       "screen title"
+      ],
+      "actions": [
+       "back"
+      ],
+      "shown_in": []
+     },
+     {
+      "type": "form",
+      "name": "Booking form",
+      "shows": [
+       "who the visit is for",
+       "doctor",
+       "date and time"
+      ],
+      "actions": [
+       "submit",
+       "cancel"
+      ],
+      "shown_in": []
+     },
+     {
+      "type": "field",
+      "name": "Who is this visit for selector",
+      "shows": [
+       "all profiles under the login",
+       "required rule"
+      ],
+      "actions": [
+       "pick a profile"
+      ],
+      "shown_in": []
+     },
+     {
+      "type": "field",
+      "name": "Doctor and slot field",
+      "shows": [
+       "doctor",
+       "available slots"
+      ],
+      "actions": [
+       "pick a slot"
+      ],
+      "shown_in": []
+     },
+     {
+      "type": "button",
+      "name": "Add family member",
+      "shows": [
+       "label"
+      ],
+      "actions": [
+       "open family profiles"
+      ],
+      "shown_in": []
+     },
+     {
+      "type": "banner",
+      "name": "Loading spinner",
+      "shows": [
+       "loading message"
+      ],
+      "actions": [],
+      "shown_in": [
+       "loading"
+      ]
+     },
+     {
+      "type": "banner",
+      "name": "Booking error banner",
+      "shows": [
+       "error message"
+      ],
+      "actions": [
+       "dismiss"
+      ],
+      "shown_in": [
+       "error"
+      ]
+     },
+     {
+      "type": "banner",
+      "name": "Booking success banner",
+      "shows": [
+       "booking confirmed for the chosen profile"
+      ],
+      "actions": [
+       "dismiss"
+      ],
+      "shown_in": [
+       "success"
+      ]
+     }
+    ],
+    "id": "SC-3"
+   },
+   {
+    "name": "Doctor page",
+    "purpose": "See a doctor's free slots, or join the waitlist when there are none.",
+    "persona": "a patient wanting an earlier slot",
+    "story_ids": [
+     "FT-5.S1",
+     "FT-5.S4"
+    ],
+    "states": [
+     {
+      "name": "empty",
+      "description": "The doctor has no free slots in the next 30 days. The empty message is shown with the 'Join waitlist' form and date window choice.",
+      "criteria": []
+     },
+     {
+      "name": "loading",
+      "description": "A loading spinner banner is shown while the doctor's page loads.",
+      "criteria": []
+     },
+     {
+      "name": "error",
+      "description": "An error banner says the page or the waitlist request failed.",
+      "criteria": []
+     },
+     {
+      "name": "success",
+      "description": "The doctor has at least one free slot in the next 30 days. Slots are listed and no 'Join waitlist' button is shown.",
+      "criteria": [
+       "FT-5.AC2"
+      ]
+     }
+    ],
+    "components": [
+     {
+      "type": "page_header",
+      "name": "Doctor header",
+      "shows": [
+       "doctor name",
+       "speciality"
+      ],
+      "actions": [
+       "back"
+      ],
+      "shown_in": []
+     },
+     {
+      "type": "card",
+      "name": "Doctor card",
+      "shows": [
+       "doctor name",
+       "clinic"
+      ],
+      "actions": [],
+      "shown_in": []
+     },
+     {
+      "type": "list",
+      "name": "Free slots list",
+      "shows": [
+       "slot day and time"
+      ],
+      "actions": [
+       "book a slot"
+      ],
+      "shown_in": []
+     },
+     {
+      "type": "empty_state",
+      "name": "Fully booked message",
+      "shows": [
+       "a sentence saying no free slots in the next 30 days"
+      ],
+      "actions": [
+       "join waitlist"
+      ],
+      "shown_in": [
+       "empty"
+      ]
+     },
+     {
+      "type": "form",
+      "name": "Join waitlist form",
+      "shows": [
+       "date window choice such as next 14 days"
+      ],
+      "actions": [
+       "submit with Join waitlist",
+       "cancel"
+      ],
+      "shown_in": [
+       "empty"
+      ]
+     },
+     {
+      "type": "banner",
+      "name": "Loading spinner",
+      "shows": [
+       "loading message"
+      ],
+      "actions": [],
+      "shown_in": [
+       "loading"
+      ]
+     },
+     {
+      "type": "banner",
+      "name": "Page error banner",
+      "shows": [
+       "error message"
+      ],
+      "actions": [
+       "try again",
+       "dismiss"
+      ],
+      "shown_in": [
+       "error"
+      ]
+     }
+    ],
+    "id": "SC-4"
+   },
+   {
+    "name": "My waitlist",
+    "purpose": "Follow waitlist entries and leave a waitlist.",
+    "persona": "a patient wanting an earlier slot",
+    "story_ids": [
+     "FT-5.S1",
+     "FT-5.S2",
+     "FT-5.S4"
+    ],
+    "states": [
+     {
+      "name": "empty",
+      "description": "The patient is on no waitlists. The empty message is shown with a way to find a doctor.",
+      "criteria": []
+     },
+     {
+      "name": "loading",
+      "description": "A loading spinner banner is shown while entries load.",
+      "criteria": []
+     },
+     {
+      "name": "error",
+      "description": "An error banner says the waitlist could not be loaded or the entry could not be removed.",
+      "criteria": []
+     },
+     {
+      "name": "success",
+      "description": "An entry for the doctor shows status 'Waiting' and the chosen date window, such as 14 days.",
+      "criteria": [
+       "FT-5.AC1"
+      ]
+     },
+     {
+      "name": "fulfilled",
+      "description": "After the patient books the offered slot within 30 minutes, the entry shows status 'Fulfilled' and gets no more alerts.",
+      "criteria": [
+       "FT-5.AC6"
+      ]
+     }
+    ],
+    "components": [
+     {
+      "type": "page_header",
+      "name": "Waitlist header",
+      "shows": [
+       "screen title"
+      ],
+      "actions": [
+       "back"
+      ],
+      "shown_in": []
+     },
+     {
+      "type": "list",
+      "name": "Waitlist entries",
+      "shows": [
+       "doctor name",
+       "status (Waiting or Fulfilled)",
+       "date window"
+      ],
+      "actions": [
+       "leave waitlist"
+      ],
+      "shown_in": []
+     },
+     {
+      "type": "modal",
+      "name": "Leave waitlist confirm",
+      "shows": [
+       "question about leaving this doctor's waitlist",
+       "no more alerts for this doctor"
+      ],
+      "actions": [
+       "confirm",
+       "cancel"
+      ],
+      "shown_in": []
+     },
+     {
+      "type": "empty_state",
+      "name": "No waitlist message",
+      "shows": [
+       "a sentence saying no waitlist entries yet"
+      ],
+      "actions": [
+       "find a doctor"
+      ],
+      "shown_in": [
+       "empty"
+      ]
+     },
+     {
+      "type": "banner",
+      "name": "Loading spinner",
+      "shows": [
+       "loading message"
+      ],
+      "actions": [],
+      "shown_in": [
+       "loading"
+      ]
+     },
+     {
+      "type": "banner",
+      "name": "Waitlist error banner",
+      "shows": [
+       "error message"
+      ],
+      "actions": [
+       "dismiss"
+      ],
+      "shown_in": [
+       "error"
+      ]
+     }
+    ],
+    "id": "SC-5"
+   },
+   {
+    "name": "Pay copay",
+    "purpose": "Pay the copay for one appointment once and see the state of the payment.",
+    "persona": "a patient paying for an appointment",
+    "story_ids": [
+     "FT-8.S1",
+     "FT-8.S2",
+     "FT-8.S3",
+     "FT-8.S4"
+    ],
+    "states": [
+     {
+      "name": "empty",
+      "description": "The payment page is open before any payment. The copay summary is shown with an active Pay button.",
+      "criteria": []
+     },
+     {
+      "name": "loading",
+      "description": "A loading spinner banner is shown after Pay is tapped. The Pay button is disabled, even after 10 seconds.",
+      "criteria": [
+       "FT-8.AC2"
+      ]
+     },
+     {
+      "name": "error",
+      "description": "An error banner says the payment failed, for example a declined card. The Pay button is offered again to try another card.",
+      "criteria": []
+     },
+     {
+      "name": "success",
+      "description": "The payment shows as paid, including when the patient returns from the bank and it is already recorded. No Pay button is shown.",
+      "criteria": [
+       "FT-8.AC7"
+      ]
+     },
+     {
+      "name": "earlier attempt",
+      "description": "After a timeout, reopening the page first shows the status of the earlier attempt (pending, paid or failed) in a banner before Pay is offered.",
+      "criteria": [
+       "FT-8.AC4"
+      ]
+     }
+    ],
+    "components": [
+     {
+      "type": "page_header",
+      "name": "Payment header",
+      "shows": [
+       "screen title",
+       "appointment"
+      ],
+      "actions": [
+       "back"
+      ],
+      "shown_in": []
+     },
+     {
+      "type": "card",
+      "name": "Copay summary",
+      "shows": [
+       "appointment",
+       "doctor",
+       "copay amount"
+      ],
+      "actions": [],
+      "shown_in": []
+     },
+     {
+      "type": "banner",
+      "name": "Earlier attempt status",
+      "shows": [
+       "status of the earlier attempt: pending, paid or failed"
+      ],
+      "actions": [],
+      "shown_in": [
+       "earlier attempt"
+      ]
+     },
+     {
+      "type": "banner",
+      "name": "Loading spinner",
+      "shows": [
+       "payment in progress message"
+      ],
+      "actions": [],
+      "shown_in": [
+       "loading"
+      ]
+     },
+     {
+      "type": "banner",
+      "name": "Payment error banner",
+      "shows": [
+       "payment failed message"
+      ],
+      "actions": [
+       "dismiss"
+      ],
+      "shown_in": [
+       "error"
+      ]
+     },
+     {
+      "type": "banner",
+      "name": "Paid banner",
+      "shows": [
+       "payment recorded as paid"
+      ],
+      "actions": [
+       "dismiss"
+      ],
+      "shown_in": [
+       "success"
+      ]
+     },
+     {
+      "type": "button",
+      "name": "Pay button",
+      "shows": [
+       "Pay label",
+       "disabled once submitted"
+      ],
+      "actions": [
+       "pay"
+      ],
+      "shown_in": [
+       "empty",
+       "loading",
+       "error",
+       "earlier attempt"
+      ]
+     }
+    ],
+    "id": "SC-6"
+   },
+   {
+    "name": "Clinic booking",
+    "purpose": "Check who a booking is for and open the right chart.",
+    "persona": "front-desk staff",
+    "story_ids": [
+     "FT-1.S3",
+     "FT-1.S5"
+    ],
+    "states": [
+     {
+      "name": "empty",
+      "description": "No booking is open yet. An empty message asks staff to pick a booking.",
+      "criteria": []
+     },
+     {
+      "name": "loading",
+      "description": "A loading spinner banner is shown while the booking and chart load.",
+      "criteria": []
+     },
+     {
+      "name": "error",
+      "description": "An error banner says the booking or chart could not be opened.",
+      "criteria": []
+     },
+     {
+      "name": "success",
+      "description": "The patient name shows the actual patient (Arjun Nair) and the account holder (Deepa Nair) is shown separately. The chart that opens is the patient's, not the account holder's.",
+      "criteria": [
+       "FT-1.AC3",
+       "FT-1.AC4"
+      ]
+     }
+    ],
+    "components": [
+     {
+      "type": "page_header",
+      "name": "Booking header",
+      "shows": [
+       "screen title"
+      ],
+      "actions": [
+       "back"
+      ],
+      "shown_in": []
+     },
+     {
+      "type": "card",
+      "name": "Booking card",
+      "shows": [
+       "patient name",
+       "date of birth",
+       "account holder name",
+       "doctor",
+       "appointment time"
+      ],
+      "actions": [
+       "open chart"
+      ],
+      "shown_in": []
+     },
+     {
+      "type": "card",
+      "name": "Patient chart",
+      "shows": [
+       "chart owner name",
+       "chart summary"
+      ],
+      "actions": [
+       "open patient insurance",
+       "open billing"
+      ],
+      "shown_in": []
+     },
+     {
+      "type": "empty_state",
+      "name": "No booking message",
+      "shows": [
+       "a sentence saying no booking is open"
+      ],
+      "actions": [
+       "pick a booking"
+      ],
+      "shown_in": [
+       "empty"
+      ]
+     },
+     {
+      "type": "banner",
+      "name": "Loading spinner",
+      "shows": [
+       "loading message"
+      ],
+      "actions": [],
+      "shown_in": [
+       "loading"
+      ]
+     },
+     {
+      "type": "banner",
+      "name": "Booking error banner",
+      "shows": [
+       "error message"
+      ],
+      "actions": [
+       "try again",
+       "dismiss"
+      ],
+      "shown_in": [
+       "error"
+      ]
+     }
+    ],
+    "id": "SC-7"
+   },
+   {
+    "name": "Patient insurance",
+    "purpose": "Save a patient's policy number and group once.",
+    "persona": "front-desk staff",
+    "story_ids": [
+     "FT-13.S1"
+    ],
+    "states": [
+     {
+      "name": "empty",
+      "description": "The patient has no saved insurance. The insurance form is untouched.",
+      "criteria": []
+     },
+     {
+      "name": "loading",
+      "description": "A loading spinner banner is shown while the details are saved.",
+      "criteria": []
+     },
+     {
+      "name": "error",
+      "description": "An error banner names the policy number field when it is blank. Nothing is saved.",
+      "criteria": [
+       "FT-13.AC6"
+      ]
+     },
+     {
+      "name": "success",
+      "description": "The patient record shows the saved policy number and group as saved insurance details.",
+      "criteria": [
+       "FT-13.AC1"
+      ]
+     }
+    ],
+    "components": [
+     {
+      "type": "page_header",
+      "name": "Patient record header",
+      "shows": [
+       "patient name"
+      ],
+      "actions": [
+       "back"
+      ],
+      "shown_in": []
+     },
+     {
+      "type": "form",
+      "name": "Insurance form",
+      "shows": [
+       "saved policy number",
+       "saved group"
+      ],
+      "actions": [
+       "save",
+       "cancel"
+      ],
+      "shown_in": []
+     },
+     {
+      "type": "field",
+      "name": "Policy number field",
+      "shows": [
+       "policy number, required"
+      ],
+      "actions": [
+       "type"
+      ],
+      "shown_in": []
+     },
+     {
+      "type": "field",
+      "name": "Group field",
+      "shows": [
+       "group"
+      ],
+      "actions": [
+       "type"
+      ],
+      "shown_in": []
+     },
+     {
+      "type": "card",
+      "name": "Saved insurance details",
+      "shows": [
+       "policy number",
+       "group"
+      ],
+      "actions": [],
+      "shown_in": [
+       "success"
+      ]
+     },
+     {
+      "type": "banner",
+      "name": "Loading spinner",
+      "shows": [
+       "loading message"
+      ],
+      "actions": [],
+      "shown_in": [
+       "loading"
+      ]
+     },
+     {
+      "type": "banner",
+      "name": "Insurance error banner",
+      "shows": [
+       "error naming the policy number field"
+      ],
+      "actions": [
+       "dismiss"
+      ],
+      "shown_in": [
+       "error"
+      ]
+     },
+     {
+      "type": "button",
+      "name": "Open billing",
+      "shows": [
+       "label"
+      ],
+      "actions": [
+       "open billing for a visit"
+      ],
+      "shown_in": []
+     }
+    ],
+    "id": "SC-8"
+   },
+   {
+    "name": "Billing",
+    "purpose": "Complete billing for a visit with insurance details pre-filled.",
+    "persona": "front-desk staff",
+    "story_ids": [
+     "FT-13.S2"
+    ],
+    "states": [
+     {
+      "name": "empty",
+      "description": "The patient has no saved insurance. The policy number and group fields are empty and accept typed input.",
+      "criteria": [
+       "FT-13.AC5"
+      ]
+     },
+     {
+      "name": "loading",
+      "description": "A loading spinner banner is shown while billing loads or is completed.",
+      "criteria": []
+     },
+     {
+      "name": "error",
+      "description": "An error banner says billing could not be loaded or completed.",
+      "criteria": []
+     },
+     {
+      "name": "success",
+      "description": "A success banner says billing is complete for the visit.",
+      "criteria": []
+     },
+     {
+      "name": "pre-filled",
+      "description": "The patient has saved insurance. The policy number and group fields are pre-filled with the saved values, including a changed policy number, and can be overwritten for this visit.",
+      "criteria": [
+       "FT-13.AC2",
+       "FT-13.AC3",
+       "FT-13.AC4"
+      ]
+     }
+    ],
+    "components": [
+     {
+      "type": "page_header",
+      "name": "Billing header",
+      "shows": [
+       "screen title",
+       "patient name",
+       "visit date"
+      ],
+      "actions": [
+       "back"
+      ],
+      "shown_in": []
+     },
+     {
+      "type": "form",
+      "name": "Billing form",
+      "shows": [
+       "policy number",
+       "group",
+       "visit charges"
+      ],
+      "actions": [
+       "complete billing",
+       "cancel"
+      ],
+      "shown_in": []
+     },
+     {
+      "type": "field",
+      "name": "Policy number field",
+      "shows": [
+       "policy number, pre-filled if saved"
+      ],
+      "actions": [
+       "type"
+      ],
+      "shown_in": []
+     },
+     {
+      "type": "field",
+      "name": "Group field",
+      "shows": [
+       "group, pre-filled if saved"
+      ],
+      "actions": [
+       "type"
+      ],
+      "shown_in": []
+     },
+     {
+      "type": "banner",
+      "name": "Loading spinner",
+      "shows": [
+       "loading message"
+      ],
+      "actions": [],
+      "shown_in": [
+       "loading"
+      ]
+     },
+     {
+      "type": "banner",
+      "name": "Billing error banner",
+      "shows": [
+       "error message"
+      ],
+      "actions": [
+       "dismiss"
+      ],
+      "shown_in": [
+       "error"
+      ]
+     },
+     {
+      "type": "banner",
+      "name": "Billing complete banner",
+      "shows": [
+       "billing complete note"
+      ],
+      "actions": [
+       "dismiss"
+      ],
+      "shown_in": [
+       "success"
+      ]
+     }
+    ],
+    "id": "SC-9"
+   },
+   {
+    "name": "Doctor waitlist (staff)",
+    "purpose": "See who is waiting for a fully booked doctor, in join order.",
+    "persona": "front-desk staff",
+    "story_ids": [
+     "FT-5.S3"
+    ],
+    "states": [
+     {
+      "name": "empty",
+      "description": "No one is waiting for this doctor. The empty message is shown.",
+      "criteria": []
+     },
+     {
+      "name": "loading",
+      "description": "A loading spinner banner is shown while the waitlist loads.",
+      "criteria": []
+     },
+     {
+      "name": "error",
+      "description": "An error banner says the waitlist could not be loaded.",
+      "criteria": []
+     },
+     {
+      "name": "success",
+      "description": "All waiting patients are listed in join order with the join date and time of each.",
+      "criteria": [
+       "FT-5.AC8"
+      ]
+     }
+    ],
+    "components": [
+     {
+      "type": "page_header",
+      "name": "Staff waitlist header",
+      "shows": [
+       "doctor name",
+       "screen title"
+      ],
+      "actions": [
+       "back"
+      ],
+      "shown_in": []
+     },
+     {
+      "type": "list",
+      "name": "Waiting patients",
+      "shows": [
+       "patient name",
+       "join date",
+       "join time",
+       "date window"
+      ],
+      "actions": [],
+      "shown_in": []
+     },
+     {
+      "type": "empty_state",
+      "name": "Nobody waiting message",
+      "shows": [
+       "a sentence saying nobody is waiting for this doctor"
+      ],
+      "actions": [],
+      "shown_in": [
+       "empty"
+      ]
+     },
+     {
+      "type": "banner",
+      "name": "Loading spinner",
+      "shows": [
+       "loading message"
+      ],
+      "actions": [],
+      "shown_in": [
+       "loading"
+      ]
+     },
+     {
+      "type": "banner",
+      "name": "Waitlist error banner",
+      "shows": [
+       "error message"
+      ],
+      "actions": [
+       "try again",
+       "dismiss"
+      ],
+      "shown_in": [
+       "error"
+      ]
+     }
+    ],
+    "id": "SC-10"
+   },
+   {
+    "name": "Delayed reminders report",
+    "purpose": "See reminders that are still unsent 30 minutes after their scheduled time.",
+    "persona": "front-desk staff",
+    "story_ids": [
+     "FT-4.S1",
+     "FT-4.S3",
+     "FT-4.S4",
+     "FT-4.S5"
+    ],
+    "states": [
+     {
+      "name": "empty",
+      "description": "No reminders are delayed. The empty message is shown.",
+      "criteria": []
+     },
+     {
+      "name": "loading",
+      "description": "A loading spinner banner is shown while the report loads.",
+      "criteria": []
+     },
+     {
+      "name": "error",
+      "description": "An error banner says the report could not be loaded.",
+      "criteria": []
+     },
+     {
+      "name": "success",
+      "description": "Reminders still unsent 30 minutes after their scheduled time are listed as delayed.",
+      "criteria": [
+       "FT-4.AC7"
+      ]
+     }
+    ],
+    "components": [
+     {
+      "type": "page_header",
+      "name": "Report header",
+      "shows": [
+       "screen title"
+      ],
+      "actions": [
+       "back"
+      ],
+      "shown_in": []
+     },
+     {
+      "type": "list",
+      "name": "Delayed reminders",
+      "shows": [
+       "patient name",
+       "appointment time",
+       "scheduled reminder time",
+       "status 'Delayed'"
+      ],
+      "actions": [
+       "open the booking"
+      ],
+      "shown_in": []
+     },
+     {
+      "type": "empty_state",
+      "name": "No delayed reminders message",
+      "shows": [
+       "a sentence saying no reminders are delayed"
+      ],
+      "actions": [],
+      "shown_in": [
+       "empty"
+      ]
+     },
+     {
+      "type": "banner",
+      "name": "Loading spinner",
+      "shows": [
+       "loading message"
+      ],
+      "actions": [],
+      "shown_in": [
+       "loading"
+      ]
+     },
+     {
+      "type": "banner",
+      "name": "Report error banner",
+      "shows": [
+       "error message"
+      ],
+      "actions": [
+       "try again",
+       "dismiss"
+      ],
+      "shown_in": [
+       "error"
+      ]
+     }
+    ],
+    "id": "SC-11"
+   },
+   {
+    "name": "Staff area",
+    "purpose": "Front-desk staff start here to open a booking, the delayed reminders report or a doctor's waitlist.",
+    "persona": "front-desk staff",
+    "story_ids": [
+     "FT-1.S3",
+     "FT-4.S4",
+     "FT-5.S3"
+    ],
+    "states": [
+     {
+      "name": "empty",
+      "description": "Nothing is waiting for staff. The buttons are still offered.",
+      "criteria": []
+     },
+     {
+      "name": "loading",
+      "description": "A loading spinner banner is shown while the staff area opens.",
+      "criteria": []
+     },
+     {
+      "name": "error",
+      "description": "An error banner says the staff area could not be opened.",
+      "criteria": []
+     },
+     {
+      "name": "success",
+      "description": "The staff area is open with a button for each staff task.",
+      "criteria": []
+     }
+    ],
+    "components": [
+     {
+      "type": "page_header",
+      "name": "Staff area header",
+      "shows": [
+       "screen title"
+      ],
+      "actions": [
+       "back"
+      ],
+      "shown_in": []
+     },
+     {
+      "type": "button",
+      "name": "Open a booking",
+      "shows": [
+       "label"
+      ],
+      "actions": [
+       "open a booking in the clinic system"
+      ],
+      "shown_in": []
+     },
+     {
+      "type": "button",
+      "name": "Delayed reminders report",
+      "shows": [
+       "label"
+      ],
+      "actions": [
+       "open the delayed reminders report"
+      ],
+      "shown_in": []
+     },
+     {
+      "type": "button",
+      "name": "Doctor waitlist",
+      "shows": [
+       "label"
+      ],
+      "actions": [
+       "open a doctor's waitlist"
+      ],
+      "shown_in": []
+     },
+     {
+      "type": "banner",
+      "name": "Loading spinner",
+      "shows": [
+       "loading message"
+      ],
+      "actions": [],
+      "shown_in": []
+     },
+     {
+      "type": "banner",
+      "name": "Staff area error banner",
+      "shows": [
+       "error message"
+      ],
+      "actions": [
+       "try again",
+       "dismiss"
+      ],
+      "shown_in": []
+     }
+    ],
+    "id": "SC-12"
+   }
+  ],
+  "messages": [
+   {
+    "name": "Appointment reminder",
+    "channel": "sms",
+    "recipient": "the patient with the appointment",
+    "trigger": "a reminder comes due before an appointment",
+    "timing": "at the scheduled reminder time; a reminder due at 02:00 local time is held until 08:00 local time, unless the appointment starts before 10:00",
+    "text": "Reminder: {patient_name} sees {doctor_name} on {weekday} {date} at {appointment_time} {clinic_time_zone_label}.",
+    "criteria": [
+     "FT-4.AC3",
+     "FT-4.AC4",
+     "FT-4.AC5",
+     "FT-4.AC8"
+    ],
+    "id": "MSG-1"
+   },
+   {
+    "name": "Waitlist slot open",
+    "channel": "push",
+    "recipient": "the first matching patient on the waitlist",
+    "trigger": "a slot opens with a doctor the patient is waiting for",
+    "timing": "within 2 minutes of the cancellation",
+    "text": "Title: A slot opened with {doctor_name}. Body: {slot_time} is free. Book it within 30 minutes before it goes to the next person.",
+    "criteria": [
+     "FT-5.AC3"
+    ],
+    "id": "MSG-2"
+   },
+   {
+    "name": "Waitlist slot passed on",
+    "channel": "push",
+    "recipient": "the next matching patient on the waitlist",
+    "trigger": "the first patient did not book the open slot",
+    "timing": "30 minutes after the first patient was notified",
+    "text": "Title: A slot is open with {doctor_name}. Body: {slot_time} is free now. Book it in the app.",
+    "criteria": [
+     "FT-5.AC5"
+    ],
+    "id": "MSG-3"
+   },
+   {
+    "name": "Duplicate charge refunded",
+    "channel": "email",
+    "recipient": "the patient who was charged twice",
+    "trigger": "a refund for a duplicate charge is created",
+    "timing": "within 15 minutes of the refund being created",
+    "text": "Subject: We refunded a duplicate charge. Body: Hi {patient_name}, you were charged twice for your appointment with {doctor_name} on {appointment_date} ({appointment_id}). We started a refund of {refund_amount}. You do not need to do anything.",
+    "criteria": [
+     "FT-8.AC6"
+    ],
+    "id": "MSG-4"
+   }
+  ],
+  "behind_the_scenes": [
+   {
+    "criterion": "FT-4.AC1",
+    "how_tested": "Load test: schedule one 08:00 reminder plus 500 others in the same hour. Read the SMS provider hand-off log. Pass if the test reminder's hand-off time is at or before 08:05."
+   },
+   {
+    "criterion": "FT-4.AC2",
+    "how_tested": "Load test with 1,000 reminders scheduled in one hour. Compare provider delivery reports with scheduled times. Pass if at least 990 are delivered within 15 minutes of schedule."
+   },
+   {
+    "criterion": "FT-4.AC6",
+    "how_tested": "Hold a reminder past its appointment start time, for example by stopping the sender. Check the send log and provider report. Pass if no SMS is sent for it after the start time."
+   },
+   {
+    "criterion": "FT-5.AC4",
+    "how_tested": "Join Dr. Iyer's waitlist as Patient A at 09:00 and Patient B at 09:30 with matching windows. Open a slot and read the notification log. Pass if only Patient A is notified at first."
+   },
+   {
+    "criterion": "FT-5.AC7",
+    "how_tested": "Join Dr. Rao's waitlist, tap 'Leave waitlist', then check the database and open a Dr. Rao slot. Pass if the entry is gone and no push is sent to that patient."
+   },
+   {
+    "criterion": "FT-8.AC1",
+    "how_tested": "Automated test on a $30 copay for A-100. Send two Pay requests within 2 seconds and query the charges table. Pass if exactly one $30 charge exists for A-100."
+   },
+   {
+    "criterion": "FT-8.AC3",
+    "how_tested": "Leave a first payment for A-100 pending, then submit a second from a fresh page load. Check the response and the charges table. Pass if the second is rejected and no new charge exists."
+   },
+   {
+    "criterion": "FT-8.AC5",
+    "how_tested": "Create two successful charges for one copay on A-100 in a test setup and run duplicate detection. Check the refund records. Pass if a refund of the second charge is started within 1 business day with no patient request."
+   },
+   {
+    "criterion": "FT-8.AC8",
+    "how_tested": "Make the first attempt fail with a declined test card, then tap Pay with a different card. Query the charges table. Pass if one new $30 charge is created."
+   },
+   {
+    "criterion": "FT-13.AC7",
+    "how_tested": "Open billing with pre-filled insurance, change the group, and complete billing. Query the billing record for that visit. Pass if it stores the changed group."
+   }
+  ],
+  "flows": [
+   {
+    "story_id": "FT-1.S1",
+    "steps": [
+     {
+      "screen": "SC-1",
+      "action": "Taps Book a visit",
+      "next_screen": "SC-3",
+      "next_state": null,
+      "criteria": [
+       "FT-1.AC1"
+      ]
+     },
+     {
+      "screen": "SC-3",
+      "action": "Picks the child in 'Who is this visit for?' and chooses a slot",
+      "next_screen": "SC-3",
+      "next_state": null,
+      "criteria": []
+     },
+     {
+      "screen": "SC-3",
+      "action": "Submits the booking",
+      "next_screen": "SC-3",
+      "next_state": "success",
+      "criteria": []
+     }
+    ],
+    "branches": [
+     {
+      "at_step": 2,
+      "condition": "she submits without picking a profile",
+      "steps": [
+       {
+        "screen": "SC-3",
+        "action": "Submits with no profile picked",
+        "next_screen": "SC-3",
+        "next_state": "error",
+        "criteria": [
+         "FT-1.AC7"
+        ]
+       },
+       {
+        "screen": "SC-3",
+        "action": "Picks the child's profile",
+        "next_screen": "SC-3",
+        "next_state": null,
+        "criteria": []
+       },
+       {
+        "screen": "SC-3",
+        "action": "Submits the booking again",
+        "next_screen": "SC-3",
+        "next_state": "success",
+        "criteria": []
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "story_id": "FT-1.S2",
+    "steps": [
+     {
+      "screen": "SC-1",
+      "action": "Opens family profiles from the header",
+      "next_screen": "SC-2",
+      "next_state": null,
+      "criteria": []
+     },
+     {
+      "screen": "SC-2",
+      "action": "Taps Add family member and enters name and date of birth, no phone",
+      "next_screen": "SC-2",
+      "next_state": null,
+      "criteria": []
+     },
+     {
+      "screen": "SC-2",
+      "action": "Submits the form",
+      "next_screen": "SC-2",
+      "next_state": "success",
+      "criteria": [
+       "FT-1.AC2"
+      ]
+     }
+    ],
+    "branches": [
+     {
+      "at_step": 3,
+      "condition": "the profile could not be saved",
+      "steps": [
+       {
+        "screen": "SC-2",
+        "action": "Submits the form",
+        "next_screen": "SC-2",
+        "next_state": "error",
+        "criteria": []
+       },
+       {
+        "screen": "SC-2",
+        "action": "Dismisses the error and submits again with the typed details kept",
+        "next_screen": "SC-2",
+        "next_state": "success",
+        "criteria": [
+         "FT-1.AC2"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "story_id": "FT-1.S5",
+    "steps": [
+     {
+      "screen": "SC-1",
+      "action": "Taps Book a visit",
+      "next_screen": "SC-3",
+      "next_state": null,
+      "criteria": [
+       "FT-1.AC1"
+      ]
+     },
+     {
+      "screen": "SC-3",
+      "action": "Picks the child's profile and chooses doctor and slot",
+      "next_screen": "SC-3",
+      "next_state": null,
+      "criteria": []
+     },
+     {
+      "screen": "SC-3",
+      "action": "Submits the booking",
+      "next_screen": "SC-3",
+      "next_state": "success",
+      "criteria": []
+     }
+    ],
+    "branches": [
+     {
+      "at_step": 2,
+      "condition": "she submits without picking a profile",
+      "steps": [
+       {
+        "screen": "SC-3",
+        "action": "Submits with no profile picked",
+        "next_screen": "SC-3",
+        "next_state": "error",
+        "criteria": [
+         "FT-1.AC7"
+        ]
+       },
+       {
+        "screen": "SC-3",
+        "action": "Picks the child's profile",
+        "next_screen": "SC-3",
+        "next_state": null,
+        "criteria": []
+       },
+       {
+        "screen": "SC-3",
+        "action": "Submits the booking again",
+        "next_screen": "SC-3",
+        "next_state": "success",
+        "criteria": []
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "story_id": "FT-4.S2",
+    "steps": [
+     {
+      "screen": "SC-1",
+      "action": "Opens the Appointments tab and reads the time and day",
+      "next_screen": "SC-1",
+      "next_state": "success",
+      "criteria": []
+     }
+    ],
+    "branches": [
+     {
+      "at_step": 1,
+      "condition": "appointments fail to load",
+      "steps": [
+       {
+        "screen": "SC-1",
+        "action": "Opens the Appointments tab",
+        "next_screen": "SC-1",
+        "next_state": "error",
+        "criteria": []
+       },
+       {
+        "screen": "SC-1",
+        "action": "Taps try again",
+        "next_screen": "SC-1",
+        "next_state": "success",
+        "criteria": []
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "story_id": "FT-5.S1",
+    "steps": [
+     {
+      "screen": "SC-1",
+      "action": "Taps Find a doctor and opens Dr. Rao",
+      "next_screen": "SC-4",
+      "next_state": "empty",
+      "criteria": []
+     },
+     {
+      "screen": "SC-4",
+      "action": "Picks 'next 14 days' and taps Join waitlist",
+      "next_screen": "SC-5",
+      "next_state": "success",
+      "criteria": [
+       "FT-5.AC1"
+      ]
+     }
+    ],
+    "branches": [
+     {
+      "at_step": 2,
+      "condition": "the waitlist request fails",
+      "steps": [
+       {
+        "screen": "SC-4",
+        "action": "Taps Join waitlist and the request fails",
+        "next_screen": "SC-4",
+        "next_state": "error",
+        "criteria": []
+       },
+       {
+        "screen": "SC-4",
+        "action": "Taps try again",
+        "next_screen": "SC-4",
+        "next_state": "empty",
+        "criteria": []
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "story_id": "FT-5.S2",
+    "steps": [
+     {
+      "screen": "SC-1",
+      "action": "Opens Find a doctor from the push alert and picks the doctor",
+      "next_screen": "SC-4",
+      "next_state": "success",
+      "criteria": []
+     },
+     {
+      "screen": "SC-4",
+      "action": "Taps the opened slot to book it",
+      "next_screen": "SC-3",
+      "next_state": null,
+      "criteria": []
+     },
+     {
+      "screen": "SC-3",
+      "action": "Picks who the visit is for and submits the booking",
+      "next_screen": "SC-3",
+      "next_state": "success",
+      "criteria": []
+     },
+     {
+      "screen": "SC-3",
+      "action": "Goes back to home",
+      "next_screen": "SC-1",
+      "next_state": "success",
+      "criteria": []
+     },
+     {
+      "screen": "SC-1",
+      "action": "Taps My waitlist",
+      "next_screen": "SC-5",
+      "next_state": "fulfilled",
+      "criteria": [
+       "FT-5.AC6"
+      ]
+     }
+    ],
+    "branches": [
+     {
+      "at_step": 5,
+      "condition": "the waitlist cannot be loaded",
+      "steps": [
+       {
+        "screen": "SC-1",
+        "action": "Taps My waitlist and it fails to load",
+        "next_screen": "SC-5",
+        "next_state": "error",
+        "criteria": []
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "story_id": "FT-5.S4",
+    "steps": [
+     {
+      "screen": "SC-1",
+      "action": "Taps Find a doctor and opens a fully booked doctor",
+      "next_screen": "SC-4",
+      "next_state": "empty",
+      "criteria": []
+     },
+     {
+      "screen": "SC-4",
+      "action": "Sees no free slots, picks a date window, taps Join waitlist",
+      "next_screen": "SC-5",
+      "next_state": "success",
+      "criteria": [
+       "FT-5.AC1"
+      ]
+     }
+    ],
+    "branches": [
+     {
+      "at_step": 1,
+      "condition": "the doctor has a free slot in the next 30 days",
+      "steps": [
+       {
+        "screen": "SC-1",
+        "action": "Taps Find a doctor and opens a doctor with free slots",
+        "next_screen": "SC-4",
+        "next_state": "success",
+        "criteria": [
+         "FT-5.AC2"
+        ]
+       }
+      ]
+     },
+     {
+      "at_step": 1,
+      "condition": "the doctor's page fails to load",
+      "steps": [
+       {
+        "screen": "SC-1",
+        "action": "Taps Find a doctor and the page fails",
+        "next_screen": "SC-4",
+        "next_state": "error",
+        "criteria": []
+       },
+       {
+        "screen": "SC-4",
+        "action": "Taps try again",
+        "next_screen": "SC-4",
+        "next_state": "empty",
+        "criteria": []
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "story_id": "FT-8.S1",
+    "steps": [
+     {
+      "screen": "SC-1",
+      "action": "Taps Pay copay on an appointment",
+      "next_screen": "SC-6",
+      "next_state": null,
+      "criteria": []
+     },
+     {
+      "screen": "SC-6",
+      "action": "Taps Pay once",
+      "next_screen": "SC-6",
+      "next_state": "loading",
+      "criteria": [
+       "FT-8.AC2"
+      ]
+     },
+     {
+      "screen": "SC-6",
+      "action": "Waits and sees payment recorded as paid",
+      "next_screen": "SC-6",
+      "next_state": "success",
+      "criteria": []
+     }
+    ],
+    "branches": [
+     {
+      "at_step": 2,
+      "condition": "the card is declined",
+      "steps": [
+       {
+        "screen": "SC-6",
+        "action": "Sees the payment failed and Pay offered again",
+        "next_screen": "SC-6",
+        "next_state": "error",
+        "criteria": []
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "story_id": "FT-8.S2",
+    "steps": [
+     {
+      "screen": "SC-1",
+      "action": "Taps Pay copay on an appointment",
+      "next_screen": "SC-6",
+      "next_state": null,
+      "criteria": []
+     },
+     {
+      "screen": "SC-6",
+      "action": "Taps Pay once",
+      "next_screen": "SC-6",
+      "next_state": "loading",
+      "criteria": []
+     },
+     {
+      "screen": "SC-6",
+      "action": "Sees one payment recorded as paid",
+      "next_screen": "SC-6",
+      "next_state": "success",
+      "criteria": []
+     }
+    ],
+    "branches": [
+     {
+      "at_step": 2,
+      "condition": "the request times out and the user reopens the page",
+      "steps": [
+       {
+        "screen": "SC-6",
+        "action": "Reopens the payment page for the same appointment",
+        "next_screen": "SC-6",
+        "next_state": "earlier attempt",
+        "criteria": [
+         "FT-8.AC4"
+        ]
+       }
+      ]
+     },
+     {
+      "at_step": 2,
+      "condition": "the first card is declined",
+      "steps": [
+       {
+        "screen": "SC-6",
+        "action": "Sees the payment failed",
+        "next_screen": "SC-6",
+        "next_state": "error",
+        "criteria": []
+       },
+       {
+        "screen": "SC-6",
+        "action": "Taps Pay again with another card",
+        "next_screen": "SC-6",
+        "next_state": "loading",
+        "criteria": []
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "story_id": "FT-8.S3",
+    "steps": [
+     {
+      "screen": "SC-1",
+      "action": "Taps Pay copay on an appointment",
+      "next_screen": "SC-6",
+      "next_state": "success",
+      "criteria": []
+     }
+    ],
+    "branches": []
+   },
+   {
+    "story_id": "FT-8.S4",
+    "steps": [
+     {
+      "screen": "SC-1",
+      "action": "Taps Pay copay after an earlier timed-out attempt",
+      "next_screen": "SC-6",
+      "next_state": "earlier attempt",
+      "criteria": [
+       "FT-8.AC4"
+      ]
+     },
+     {
+      "screen": "SC-6",
+      "action": "Reads the earlier status, then taps Pay",
+      "next_screen": "SC-6",
+      "next_state": "loading",
+      "criteria": []
+     },
+     {
+      "screen": "SC-6",
+      "action": "Sees payment recorded as paid",
+      "next_screen": "SC-6",
+      "next_state": "success",
+      "criteria": []
+     }
+    ],
+    "branches": [
+     {
+      "at_step": 1,
+      "condition": "the patient returns from the bank and the payment is already recorded",
+      "steps": [
+       {
+        "screen": "SC-1",
+        "action": "Taps Pay copay after returning from the bank",
+        "next_screen": "SC-6",
+        "next_state": "success",
+        "criteria": [
+         "FT-8.AC7"
+        ]
+       }
+      ]
+     },
+     {
+      "at_step": 2,
+      "condition": "the new payment fails",
+      "steps": [
+       {
+        "screen": "SC-6",
+        "action": "Sees the payment failed and Pay offered again",
+        "next_screen": "SC-6",
+        "next_state": "error",
+        "criteria": []
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "story_id": "FT-13.S1",
+    "steps": [
+     {
+      "screen": "SC-7",
+      "action": "Taps open patient insurance on the chart",
+      "next_screen": "SC-8",
+      "next_state": null,
+      "criteria": []
+     },
+     {
+      "screen": "SC-8",
+      "action": "Enters policy number and group, taps Save",
+      "next_screen": "SC-8",
+      "next_state": "success",
+      "criteria": [
+       "FT-13.AC1"
+      ]
+     }
+    ],
+    "branches": [
+     {
+      "at_step": 2,
+      "condition": "the policy number is left blank",
+      "steps": [
+       {
+        "screen": "SC-8",
+        "action": "Leaves policy number blank, taps Save",
+        "next_screen": "SC-8",
+        "next_state": "error",
+        "criteria": [
+         "FT-13.AC6"
+        ]
+       },
+       {
+        "screen": "SC-8",
+        "action": "Types the policy number and taps Save",
+        "next_screen": "SC-8",
+        "next_state": "success",
+        "criteria": [
+         "FT-13.AC1"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "story_id": "FT-13.S2",
+    "steps": [
+     {
+      "screen": "SC-7",
+      "action": "Taps open patient insurance on the chart",
+      "next_screen": "SC-8",
+      "next_state": "success",
+      "criteria": []
+     },
+     {
+      "screen": "SC-8",
+      "action": "Changes the policy number, taps Save",
+      "next_screen": "SC-8",
+      "next_state": "success",
+      "criteria": []
+     },
+     {
+      "screen": "SC-8",
+      "action": "Taps Open billing for a new visit",
+      "next_screen": "SC-9",
+      "next_state": "pre-filled",
+      "criteria": [
+       "FT-13.AC2",
+       "FT-13.AC3",
+       "FT-13.AC4"
+      ]
+     }
+    ],
+    "branches": [
+     {
+      "at_step": 1,
+      "condition": "the patient has no saved insurance",
+      "steps": [
+       {
+        "screen": "SC-7",
+        "action": "Taps open patient insurance on the chart",
+        "next_screen": "SC-8",
+        "next_state": "empty",
+        "criteria": []
+       },
+       {
+        "screen": "SC-8",
+        "action": "Taps Open billing for a visit",
+        "next_screen": "SC-9",
+        "next_state": "empty",
+        "criteria": [
+         "FT-13.AC5"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "story_id": "FT-1.S3",
+    "steps": [
+     {
+      "screen": "SC-1",
+      "action": "Staff open the Staff area",
+      "next_screen": "SC-12",
+      "next_state": "success",
+      "criteria": []
+     },
+     {
+      "screen": "SC-12",
+      "action": "Taps Open a booking",
+      "next_screen": "SC-7",
+      "next_state": null,
+      "criteria": []
+     },
+     {
+      "screen": "SC-7",
+      "action": "Staff pick a booking to open",
+      "next_screen": "SC-7",
+      "next_state": "success",
+      "criteria": [
+       "FT-1.AC3"
+      ]
+     },
+     {
+      "screen": "SC-7",
+      "action": "Opens the chart from the booking card",
+      "next_screen": "SC-7",
+      "next_state": "success",
+      "criteria": [
+       "FT-1.AC4"
+      ]
+     }
+    ],
+    "branches": [
+     {
+      "at_step": 3,
+      "condition": "the booking could not be opened",
+      "steps": [
+       {
+        "screen": "SC-7",
+        "action": "Picks a booking",
+        "next_screen": "SC-7",
+        "next_state": "error",
+        "criteria": []
+       },
+       {
+        "screen": "SC-7",
+        "action": "Taps try again",
+        "next_screen": "SC-7",
+        "next_state": "success",
+        "criteria": [
+         "FT-1.AC3"
+        ]
+       }
+      ]
+     },
+     {
+      "at_step": 4,
+      "condition": "the chart could not be opened",
+      "steps": [
+       {
+        "screen": "SC-7",
+        "action": "Opens the chart",
+        "next_screen": "SC-7",
+        "next_state": "error",
+        "criteria": []
+       },
+       {
+        "screen": "SC-7",
+        "action": "Taps try again",
+        "next_screen": "SC-7",
+        "next_state": "success",
+        "criteria": [
+         "FT-1.AC4"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "story_id": "FT-1.S4",
+    "steps": [
+     {
+      "screen": "SC-1",
+      "action": "Opens family profiles from the header",
+      "next_screen": "SC-2",
+      "next_state": null,
+      "criteria": []
+     },
+     {
+      "screen": "SC-2",
+      "action": "Selects own profile",
+      "next_screen": "SC-1",
+      "next_state": "success",
+      "criteria": [
+       "FT-1.AC5"
+      ]
+     },
+     {
+      "screen": "SC-1",
+      "action": "Opens the Records tab",
+      "next_screen": "SC-1",
+      "next_state": "success",
+      "criteria": [
+       "FT-1.AC6"
+      ]
+     }
+    ],
+    "branches": [
+     {
+      "at_step": 2,
+      "condition": "the appointments could not be loaded",
+      "steps": [
+       {
+        "screen": "SC-2",
+        "action": "Selects own profile",
+        "next_screen": "SC-1",
+        "next_state": "error",
+        "criteria": []
+       },
+       {
+        "screen": "SC-1",
+        "action": "Taps try again",
+        "next_screen": "SC-1",
+        "next_state": "success",
+        "criteria": [
+         "FT-1.AC5"
+        ]
+       }
+      ]
+     },
+     {
+      "at_step": 1,
+      "condition": "an existing account with old bookings opens the app after release",
+      "steps": [
+       {
+        "screen": "SC-1",
+        "action": "Opens the app after release and sees only own profile with the old bookings unchanged",
+        "next_screen": "SC-1",
+        "next_state": "success",
+        "criteria": [
+         "FT-1.AC8"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "story_id": "FT-4.S1",
+    "steps": [
+     {
+      "screen": "SC-1",
+      "action": "Staff open the Staff area",
+      "next_screen": "SC-12",
+      "next_state": "success",
+      "criteria": []
+     },
+     {
+      "screen": "SC-12",
+      "action": "Opens the delayed reminders report",
+      "next_screen": "SC-11",
+      "next_state": "success",
+      "criteria": []
+     }
+    ],
+    "branches": [
+     {
+      "at_step": 2,
+      "condition": "the report fails to load",
+      "steps": [
+       {
+        "screen": "SC-12",
+        "action": "Opens the delayed reminders report",
+        "next_screen": "SC-11",
+        "next_state": "error",
+        "criteria": []
+       },
+       {
+        "screen": "SC-11",
+        "action": "Taps try again",
+        "next_screen": "SC-11",
+        "next_state": "success",
+        "criteria": []
+       }
+      ]
+     },
+     {
+      "at_step": 2,
+      "condition": "no reminders are delayed",
+      "steps": [
+       {
+        "screen": "SC-12",
+        "action": "Opens the delayed reminders report",
+        "next_screen": "SC-11",
+        "next_state": "empty",
+        "criteria": []
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "story_id": "FT-4.S3",
+    "steps": [
+     {
+      "screen": "SC-1",
+      "action": "Staff open the Staff area",
+      "next_screen": "SC-12",
+      "next_state": "success",
+      "criteria": []
+     },
+     {
+      "screen": "SC-12",
+      "action": "Opens the delayed reminders report",
+      "next_screen": "SC-11",
+      "next_state": "success",
+      "criteria": []
+     }
+    ],
+    "branches": [
+     {
+      "at_step": 2,
+      "condition": "the report fails to load",
+      "steps": [
+       {
+        "screen": "SC-12",
+        "action": "Opens the delayed reminders report",
+        "next_screen": "SC-11",
+        "next_state": "error",
+        "criteria": []
+       },
+       {
+        "screen": "SC-11",
+        "action": "Taps try again",
+        "next_screen": "SC-11",
+        "next_state": "success",
+        "criteria": []
+       }
+      ]
+     },
+     {
+      "at_step": 2,
+      "condition": "no reminders are delayed",
+      "steps": [
+       {
+        "screen": "SC-12",
+        "action": "Opens the delayed reminders report",
+        "next_screen": "SC-11",
+        "next_state": "empty",
+        "criteria": []
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "story_id": "FT-4.S4",
+    "steps": [
+     {
+      "screen": "SC-1",
+      "action": "Staff open the Staff area",
+      "next_screen": "SC-12",
+      "next_state": "success",
+      "criteria": []
+     },
+     {
+      "screen": "SC-12",
+      "action": "Opens the delayed reminders report",
+      "next_screen": "SC-11",
+      "next_state": "success",
+      "criteria": [
+       "FT-4.AC7"
+      ]
+     }
+    ],
+    "branches": [
+     {
+      "at_step": 2,
+      "condition": "the report fails to load",
+      "steps": [
+       {
+        "screen": "SC-12",
+        "action": "Opens the delayed reminders report",
+        "next_screen": "SC-11",
+        "next_state": "error",
+        "criteria": []
+       },
+       {
+        "screen": "SC-11",
+        "action": "Taps try again",
+        "next_screen": "SC-11",
+        "next_state": "success",
+        "criteria": [
+         "FT-4.AC7"
+        ]
+       }
+      ]
+     },
+     {
+      "at_step": 2,
+      "condition": "no reminders are delayed",
+      "steps": [
+       {
+        "screen": "SC-12",
+        "action": "Opens the delayed reminders report",
+        "next_screen": "SC-11",
+        "next_state": "empty",
+        "criteria": []
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "story_id": "FT-4.S5",
+    "steps": [
+     {
+      "screen": "SC-1",
+      "action": "Staff open the Staff area",
+      "next_screen": "SC-12",
+      "next_state": "success",
+      "criteria": []
+     },
+     {
+      "screen": "SC-12",
+      "action": "Opens the delayed reminders report",
+      "next_screen": "SC-11",
+      "next_state": "success",
+      "criteria": []
+     }
+    ],
+    "branches": [
+     {
+      "at_step": 2,
+      "condition": "the report fails to load",
+      "steps": [
+       {
+        "screen": "SC-12",
+        "action": "Opens the delayed reminders report",
+        "next_screen": "SC-11",
+        "next_state": "error",
+        "criteria": []
+       },
+       {
+        "screen": "SC-11",
+        "action": "Taps try again",
+        "next_screen": "SC-11",
+        "next_state": "success",
+        "criteria": []
+       }
+      ]
+     },
+     {
+      "at_step": 2,
+      "condition": "no reminders are delayed",
+      "steps": [
+       {
+        "screen": "SC-12",
+        "action": "Opens the delayed reminders report",
+        "next_screen": "SC-11",
+        "next_state": "empty",
+        "criteria": []
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "story_id": "FT-5.S3",
+    "steps": [
+     {
+      "screen": "SC-1",
+      "action": "Staff open the Staff area",
+      "next_screen": "SC-12",
+      "next_state": "success",
+      "criteria": []
+     },
+     {
+      "screen": "SC-12",
+      "action": "Opens Dr. Iyer's waitlist",
+      "next_screen": "SC-10",
+      "next_state": "success",
+      "criteria": [
+       "FT-5.AC8"
+      ]
+     }
+    ],
+    "branches": [
+     {
+      "at_step": 2,
+      "condition": "no one is waiting for the doctor",
+      "steps": [
+       {
+        "screen": "SC-12",
+        "action": "Opens Dr. Iyer's waitlist",
+        "next_screen": "SC-10",
+        "next_state": "empty",
+        "criteria": []
+       }
+      ]
+     },
+     {
+      "at_step": 2,
+      "condition": "the waitlist cannot be loaded",
+      "steps": [
+       {
+        "screen": "SC-12",
+        "action": "Opens Dr. Iyer's waitlist",
+        "next_screen": "SC-10",
+        "next_state": "error",
+        "criteria": []
+       },
+       {
+        "screen": "SC-10",
+        "action": "Taps try again",
+        "next_screen": "SC-10",
+        "next_state": "success",
+        "criteria": [
+         "FT-5.AC8"
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "errors": [],
+  "fix_rounds": [
+   {
+    "round": 1,
+    "failed_checks": [
+     "screens_reachable"
+    ],
+    "problems": [
+     "SC-7 (Clinic booking) can't be reached from SC-1 by any flow",
+     "SC-8 (Patient insurance) can't be reached from SC-1 by any flow",
+     "SC-9 (Billing) can't be reached from SC-1 by any flow",
+     "FT-1.AC8 (critic): SC-1 success claims old bookings stay under the own profile, but no flow has an existing account opening the app after release.",
+     "FT-4.AC7 (critic): SC-11 success lists delayed reminders, but no SC-1 component offers 'open delayed reminders report'. SC-1 is a patient screen, so staff can't reach the report.",
+     "FT-5.AC8 (critic): SC-10 shows names in join order with date and time, but SC-1 (a patient home screen) has no action to open a doctor's staff waitlist."
+    ],
+    "problems_before": 6,
+    "problems_after": 0,
+    "flagged": [
+     "FT-1.AC8",
+     "FT-4.AC7",
+     "FT-5.AC8"
+    ],
+    "critic_before": 3,
+    "critic_after": 0,
+    "outcome": "kept",
+    "changed": {
+     "screens": 2,
+     "flows": 7
+    },
+    "ignored": [],
+    "error": null
+   }
+  ],
+  "write_retry": null,
+  "prompt": "design_v4",
+  "flows_prompt": "design_flows_v2",
+  "model": "claude-sonnet-5-5"
+ },
+ "review": {
+  "reviews": [
+   {
+    "feature_id": "FT-1",
+    "outcome": "review",
+    "summary": "The flows cover all eight criteria: profile selection, adding family members, the front-desk patient/account-holder split, per-profile isolation and the migration of old bookings all have reachable states with the data they need. I found no gap that blocks a criterion; the only oddity is that staff reach the Staff area from the patient-facing SC-1 home screen.",
+    "findings": [
+     {
+      "criterion": "FT-1.AC1",
+      "satisfiable": true,
+      "via_story": "FT-1.S1",
+      "via_message": null,
+      "reason": "Step 1 opens SC-3, whose empty state shows the required 'Who is this visit for?' selector listing all profiles under the login.",
+      "text": "Given A logged-in account holder with 3 profiles: Deepa Nair, Arjun Nair (child) and a mother-in-law, when She starts a new booking, then The booking screen shows a required 'Who is this visit for?' selector listing all 3 profiles."
+     },
+     {
+      "criterion": "FT-1.AC2",
+      "satisfiable": true,
+      "via_story": "FT-1.S2",
+      "via_message": null,
+      "reason": "Steps 2-3 on SC-2: the add form needs only name and date of birth (phone optional), and the success state lists the new profile within 5 seconds.",
+      "text": "Given An account holder with one profile and no dependents, when She taps 'Add family member' and submits a name and date of birth for a child with no phone number, then A new profile for the child appears in the profile list within 5 seconds."
+     },
+     {
+      "criterion": "FT-1.AC3",
+      "satisfiable": true,
+      "via_story": "FT-1.S3",
+      "via_message": null,
+      "reason": "Step 3 on SC-7: the booking card shows the patient name and date of birth, and the account holder name separately.",
+      "text": "Given A booking made for the profile 'Arjun Nair', date of birth 4 Mar 2016, under Deepa's login, when Front-desk staff open the booking in the clinic system, then The patient name field shows 'Arjun Nair' and the account holder is shown separately as 'Deepa Nair'."
+     },
+     {
+      "criterion": "FT-1.AC4",
+      "satisfiable": true,
+      "via_story": "FT-1.S3",
+      "via_message": null,
+      "reason": "Step 4 uses 'open chart' on the SC-7 booking card. The Patient chart card shows the chart owner, and the success state confirms it is the patient's chart.",
+      "text": "Given A booking for Arjun Nair exists, when Front-desk staff open the chart from that booking, then The chart that opens is Arjun Nair's, not the account holder's."
+     },
+     {
+      "criterion": "FT-1.AC5",
+      "satisfiable": true,
+      "via_story": "FT-1.S4",
+      "via_message": null,
+      "reason": "Step 2 picks a profile on SC-2 and lands on SC-1, whose success state lists only that profile's appointments.",
+      "text": "Given A login with two profiles, 'Asha' and 'Ravi', each with a booking, when Asha's profile is selected, then Only Asha's appointments are listed, with none of Ravi's."
+     },
+     {
+      "criterion": "FT-1.AC6",
+      "satisfiable": true,
+      "via_story": "FT-1.S4",
+      "via_message": null,
+      "reason": "Step 3 opens the Records tab on SC-1. The success state lists only the selected profile's records, with nothing from other profiles.",
+      "text": "Given A login with two profiles, Asha and Ravi, where Ravi has medical records on file, when Asha's profile is selected and she opens the records view, then Ravi's records are not displayed."
+     },
+     {
+      "criterion": "FT-1.AC7",
+      "satisfiable": true,
+      "via_story": "FT-1.S1",
+      "via_message": null,
+      "reason": "In the branch, submitting with no profile picked leads to SC-3's error state, which blocks the booking and shows 'Select who the visit is for'.",
+      "text": "Given An account holder who has chosen to continue booking, when She tries to submit a booking without selecting a profile, then The booking is blocked and an error message 'Select who the visit is for' is shown."
+     },
+     {
+      "criterion": "FT-1.AC8",
+      "satisfiable": true,
+      "via_story": "FT-1.S4",
+      "via_message": null,
+      "reason": "In the post-release branch, SC-1's success state shows old bookings (names in notes) unchanged under the account holder's own profile, and the profile picker lists profiles under the login.",
+      "text": "Given An existing account with old bookings that have the patient's name only in the notes field, when The account holder opens the app after release, then The account holder's own profile is the only profile and the old bookings remain visible under it, unchanged."
+     }
+    ],
+    "unreviewed": [],
+    "steps": [],
+    "error": null,
+    "steps_used": 0,
+    "cost_usd": 0.0
+   },
+   {
+    "feature_id": "FT-4",
+    "outcome": "review",
+    "summary": "The design covers all five criteria: MSG-1 shows time, weekday, date and the clinic's zone label, and holds 02:00 reminders until 08:00. The S4 flow reaches SC-11, which lists late reminders as 'Delayed'. The main weak spot is that MSG-1 shows the time in the clinic's zone, not the patient's profile zone, so AC3 relies on the two being the same.",
+    "findings": [
+     {
+      "criterion": "FT-4.AC3",
+      "satisfiable": true,
+      "via_story": null,
+      "via_message": "MSG-1",
+      "reason": "MSG-1 SMS shows {appointment_time} in local time (Asia/Kolkata here), so 14:30 shows as 2:30 pm. It uses the clinic's zone, not the profile's, but they match here.",
+      "text": "Given A patient whose appointment is stored as 14:30 local time (UTC stored in the database) and whose profile time zone is Asia/Kolkata, when the reminder text is generated, then the reminder shows 2:30 pm"
+     },
+     {
+      "criterion": "FT-4.AC4",
+      "satisfiable": true,
+      "via_story": null,
+      "via_message": "MSG-1",
+      "reason": "MSG-1 text has {weekday} {date} placeholders, so it shows Wednesday 14 May.",
+      "text": "Given An appointment on Wednesday 14 May at 10:00 local time, when the reminder is generated, then the reminder shows the weekday Wednesday and the date 14 May"
+     },
+     {
+      "criterion": "FT-4.AC5",
+      "satisfiable": true,
+      "via_story": null,
+      "via_message": "MSG-1",
+      "reason": "MSG-1 shows {appointment_time} with {clinic_time_zone_label}, the clinic's time zone with its label, not the phone's zone.",
+      "text": "Given A patient whose appointment is in Asia/Kolkata and whose phone is currently in a time zone 5 hours behind, when the reminder is generated, then the reminder shows the appointment time in the clinic's time zone with its zone label"
+     },
+     {
+      "criterion": "FT-4.AC7",
+      "satisfiable": true,
+      "via_story": "FT-4.S4",
+      "via_message": null,
+      "reason": "S4 step 2 opens SC-11 success state, which lists reminders unsent 30 minutes after their scheduled time with status 'Delayed'.",
+      "text": "Given A reminder that is still unsent 30 minutes after its scheduled time, when the 30 minute mark passes, then the reminder is listed as delayed on a front-desk staff report"
+     },
+     {
+      "criterion": "FT-4.AC8",
+      "satisfiable": true,
+      "via_story": null,
+      "via_message": "MSG-1",
+      "reason": "MSG-1 timing holds a reminder due at 02:00 until 08:00 local time unless the appointment starts before 10:00.",
+      "text": "Given A reminder scheduled for 02:00 local time, when the reminder is due, then it is held until 08:00 local time, unless the appointment starts before 10:00"
+     }
+    ],
+    "unreviewed": [],
+    "steps": [],
+    "error": null,
+    "steps_used": 0,
+    "cost_usd": 0.0
+   },
+   {
+    "feature_id": "FT-5",
+    "outcome": "review",
+    "summary": "The flows and templates cover all six criteria: there are paths for joining the waitlist, hiding the button, booking until the entry is fulfilled, the staff list and both push alerts. There are no real gaps. The only weak point is that the S2 flow reaches the opened slot through Find a doctor instead of opening it straight from the push alert, but this still works.",
+    "findings": [
+     {
+      "criterion": "FT-5.AC1",
+      "satisfiable": true,
+      "via_story": "FT-5.S1",
+      "via_message": null,
+      "reason": "In SC-4's empty state, the Join waitlist form has the 14-day choice. Step 2 lands on SC-5 success, which shows 'Waiting' and the date window.",
+      "text": "Given A signed-in patient views Dr. Rao, who has no free slots in the next 30 days, when The patient taps 'Join waitlist' and selects the date window 'next 14 days', then The patient's waitlist screen shows an entry for Dr. Rao with status 'Waiting' and the 14-day window."
+     },
+     {
+      "criterion": "FT-5.AC2",
+      "satisfiable": true,
+      "via_story": "FT-5.S4",
+      "via_message": null,
+      "reason": "In the free-slot branch, SC-4 opens in its success state, which lists slots and shows no 'Join waitlist' button.",
+      "text": "Given A signed-in patient views a doctor who has at least one free slot in the next 30 days, when The doctor's page loads, then No 'Join waitlist' button is shown."
+     },
+     {
+      "criterion": "FT-5.AC3",
+      "satisfiable": true,
+      "via_story": null,
+      "via_message": "MSG-2",
+      "reason": "Push to the first matching patient within 2 minutes of the cancellation, with {doctor_name} and {slot_time} placeholders.",
+      "text": "Given A patient is 'Waiting' for Dr. Rao with a window of the next 14 days, and no one else is on that waitlist, when Another patient cancels a Dr. Rao slot on day 5 of that window, then The waiting patient receives a push notification naming Dr. Rao and the slot time within 2 minutes."
+     },
+     {
+      "criterion": "FT-5.AC5",
+      "satisfiable": true,
+      "via_story": null,
+      "via_message": "MSG-3",
+      "reason": "Push to the next matching patient 30 minutes after the first patient was notified, naming the doctor and slot time.",
+      "text": "Given Patient A was notified of an open slot and has not booked it, when 30 minutes pass, then Patient B, the next matching name on the waitlist, receives a push notification for that slot."
+     },
+     {
+      "criterion": "FT-5.AC6",
+      "satisfiable": true,
+      "via_story": "FT-5.S2",
+      "via_message": null,
+      "reason": "The patient books on SC-3 (steps 2-3), then My waitlist opens SC-5 in the fulfilled state: status 'Fulfilled' and no more alerts.",
+      "text": "Given A patient has received a notification for an open slot, when The patient books that slot within the 30 minutes, then The waitlist entry's status changes to 'Fulfilled' and it no longer receives alerts."
+     },
+     {
+      "criterion": "FT-5.AC8",
+      "satisfiable": true,
+      "via_story": "FT-5.S3",
+      "via_message": null,
+      "reason": "From SC-12, Doctor waitlist opens SC-10 success, which lists patient names in join order with join date and time.",
+      "text": "Given Three patients are 'Waiting' for Dr. Iyer, when Front-desk staff open Dr. Iyer's waitlist in the staff view, then The screen lists all 3 patient names in join order with the join date and time of each."
+     }
+    ],
+    "unreviewed": [],
+    "steps": [],
+    "error": null,
+    "steps_used": 0,
+    "cost_usd": 0.0
+   },
+   {
+    "feature_id": "FT-8",
+    "outcome": "review",
+    "summary": "All four criteria are covered: SC-6 has a loading state with the Pay button disabled, an earlier-attempt state, and a paid state with no Pay button, and MSG-4 sends the refund email. There's no real gap, though S3's flow is only one step and leaves the refund notice entirely to the message.",
+    "findings": [
+     {
+      "criterion": "FT-8.AC2",
+      "satisfiable": true,
+      "via_story": "FT-8.S1",
+      "via_message": null,
+      "reason": "Step 2 lands on the SC-6 loading state, where the Pay button stays disabled even after 10 seconds.",
+      "text": "Given A patient who tapped Pay once and the page has shown a spinner for 10 seconds, when the patient looks at the Pay button, then the Pay button is disabled"
+     },
+     {
+      "criterion": "FT-8.AC4",
+      "satisfiable": true,
+      "via_story": "FT-8.S4",
+      "via_message": null,
+      "reason": "Step 1 opens the SC-6 earlier-attempt state, whose banner shows pending, paid or failed before Pay is offered.",
+      "text": "Given A payment request that timed out after 30 seconds with no response from the payment provider, when the patient reopens the payment page for the same appointment, then the page shows the status of the earlier attempt (pending, paid or failed) before offering Pay"
+     },
+     {
+      "criterion": "FT-8.AC6",
+      "satisfiable": true,
+      "via_story": null,
+      "via_message": "MSG-4",
+      "reason": "MSG-4 emails the patient within 15 minutes of the refund being created, with the refund amount, doctor, appointment date and appointment ID.",
+      "text": "Given A duplicate charge refund has been started for a patient, when the refund is created, then the patient receives a message within 15 minutes stating the refunded amount and the appointment it relates to"
+     },
+     {
+      "criterion": "FT-8.AC7",
+      "satisfiable": true,
+      "via_story": "FT-8.S4",
+      "via_message": null,
+      "reason": "The return-from-bank branch lands on the SC-6 success state, which shows the paid banner and no Pay button.",
+      "text": "Given A patient whose bank returns them to the merchant page after authorising a $30 payment, when the patient lands on the page and the payment is already recorded, then the page shows the payment as paid and offers no Pay button"
+     }
+    ],
+    "unreviewed": [],
+    "steps": [],
+    "error": null,
+    "steps_used": 0,
+    "cost_usd": 0.0
+   },
+   {
+    "feature_id": "FT-13",
+    "outcome": "review",
+    "summary": "The flows cover all six criteria: saving insurance, the blank-policy error, pre-filling after a save or change, and the empty billing case. I found no real gap, though the \"new visit\" action on SC-9 isn't separate from simply opening billing, and the flows rely on the screens' state descriptions to show the dates (3 May, 10 June).",
+    "findings": [
+     {
+      "criterion": "FT-13.AC1",
+      "satisfiable": true,
+      "via_story": "FT-13.S1",
+      "via_message": null,
+      "reason": "S1 step 2: entering policy and group, then Save, lands on SC-8 success, where the Saved insurance details card shows both.",
+      "text": "Given A patient with no saved insurance and a front-desk user on the patient record, when the user enters policy number \"ABC123456\" and group \"G-7788\" and taps Save, then the patient record shows policy number \"ABC123456\" and group \"G-7788\" as saved insurance details"
+     },
+     {
+      "criterion": "FT-13.AC2",
+      "satisfiable": true,
+      "via_story": "FT-13.S2",
+      "via_message": null,
+      "reason": "S2 step 3 opens billing for a new visit and lands on SC-9 pre-filled, with the policy number field filled from saved values.",
+      "text": "Given A patient whose insurance was saved at a visit on 3 May, when front desk opens the billing screen for a new visit on 10 June, then the policy number field is pre-filled with the saved policy number"
+     },
+     {
+      "criterion": "FT-13.AC3",
+      "satisfiable": true,
+      "via_story": "FT-13.S2",
+      "via_message": null,
+      "reason": "S2 step 3 lands on SC-9 pre-filled, where the group field shows the saved group.",
+      "text": "Given A patient whose insurance was saved at a visit on 3 May, when front desk opens the billing screen for a new visit on 10 June, then the group field is pre-filled with the saved group"
+     },
+     {
+      "criterion": "FT-13.AC4",
+      "satisfiable": true,
+      "via_story": "FT-13.S2",
+      "via_message": null,
+      "reason": "S2 step 2 changes and saves the policy number. Step 3 opens SC-9 pre-filled, which shows the changed policy number.",
+      "text": "Given A patient with saved policy number \"ABC123456\", when front desk changes it to \"XYZ987654\" and saves, then the next billing screen opened for that patient pre-fills \"XYZ987654\""
+     },
+     {
+      "criterion": "FT-13.AC5",
+      "satisfiable": true,
+      "via_story": "FT-13.S2",
+      "via_message": null,
+      "reason": "S2 no-insurance branch step 2 opens billing and lands on SC-9 empty, where both fields are empty and accept typed input.",
+      "text": "Given A patient with no saved insurance, when front desk opens the billing screen, then the policy number and group fields are empty and accept typed input"
+     },
+     {
+      "criterion": "FT-13.AC6",
+      "satisfiable": true,
+      "via_story": "FT-13.S1",
+      "via_message": null,
+      "reason": "S1 blank-policy branch step 1 lands on SC-8 error. The banner names the policy number field and nothing is saved.",
+      "text": "Given A front-desk user on the insurance form with the policy number field blank, when the user taps Save, then an error message names the policy number field and no record is saved"
+     }
+    ],
+    "unreviewed": [],
+    "steps": [],
+    "error": null,
+    "steps_used": 0,
+    "cost_usd": 0.0
+   }
+  ],
+  "other_reviews_cost_usd": 0.0,
+  "cost_usd": 0.0,
+  "criteria_reviewed": 29,
+  "flagged": [],
+  "unreviewed": []
+ }
+}

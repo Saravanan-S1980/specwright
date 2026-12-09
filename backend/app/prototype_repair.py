@@ -24,11 +24,12 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-FailureKind = Literal["build", "route", "step_untagged", "dead_link", "missing_step", "story_untagged", "criterion_untagged", "network", "click_through_unavailable"]
+FailureKind = Literal["build", "route", "step_untagged", "dead_link", "missing_step", "story_untagged", "criterion_untagged", "network", "click_through_unavailable",
+                    "component_state", "state_check_unavailable", "unlabeled_control", "label_check_unavailable"]
 BuildStatus = Literal["ready", "needs_review"]
 
 # The kinds an agent can do something about. "click_through_unavailable" is our tooling (no browser), not the prototype.
-FIXABLE: set[str] = {"build", "route", "step_untagged", "dead_link", "missing_step", "story_untagged", "criterion_untagged", "network"}
+FIXABLE: set[str] = {"build", "route", "step_untagged", "dead_link", "missing_step", "story_untagged", "criterion_untagged", "network", "component_state", "unlabeled_control"}
 MAX_LISTED = 40  # per kind, so one very broken build can't make the message huge
 
 
@@ -161,6 +162,15 @@ def repair_message(failures: list[Failure], *, round_no: int, rounds_allowed: in
         out.append("## Stories that appear in no data-story attribute\n" + _list([f.id for f in by_kind["story_untagged"]]))
     if "criterion_untagged" in by_kind:
         out.append("## Criteria that appear in no data-ac attribute (add them to the element that shows them, as literals)\n" + _list([f.id for f in by_kind["criterion_untagged"]]))
+    if "component_state" in by_kind:
+        lines = [f"- {f.id}: {f.detail}" for f in by_kind["component_state"][:MAX_LISTED]]
+        out.append("## Components drawn in the wrong states (a component with `shown_in` in design.json is in those states and in no others)\n" + "\n".join(lines)
+                   + "\nLeave the component out of the page in the other states (do not just hide it), and give it `data-component=\"<its name>\"` as a literal.")
+    if "unlabeled_control" in by_kind:
+        lines = [f"- {f.id}: {f.detail}" for f in by_kind["unlabeled_control"][:MAX_LISTED]]
+        out.append("## Buttons and links a person cannot read (every button and link needs text that stands out from what is behind it, or an aria-label)\n" + "\n".join(lines)
+                   + "\nWhen two Tailwind classes set the same property (`bg-white` and `bg-indigo-600`), the one defined later in the CSS wins, not the one written later in `className`: "
+                     "write only one background class, and make the text colour contrast with it.")
     if "network" in by_kind:
         out.append("## Network calls and external URLs in src/ (remove them)\n" + "\n".join(f"- {f.detail}" for f in by_kind["network"][:MAX_LISTED]))
     out.append("Keep everything that already works: do not remove tags, routes or flow elements. When the build passes, stop with a one-line summary.")

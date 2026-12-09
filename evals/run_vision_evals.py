@@ -73,17 +73,31 @@ def load_prompt(version: str | None = None) -> str:
 
 # ---- the question for one picture (pure functions, no browser, no model) -------------------------
 
+def in_state(component: dict, state: dict) -> bool:
+    """Is the component on screen in this state? An empty `shown_in` means every state (Session 29, ADR 0043).
+
+    The model is only asked about components that belong in the picture. A component the design lists for another state
+    (an error banner, in the empty state) is not expected here, so its absence is not a flag. That the builder really leaves it out
+    is the state check's job (app/state_check.py): code can answer that for sure and the model can't.
+    """
+    shown_in = [n.strip().lower() for n in component.get("shown_in") or []]  # a design saved before Session 29 has no such key
+    return not shown_in or state["name"].strip().lower() in shown_in
+
+
 def expected_items(screen: dict, state: dict) -> list[tuple[str, str]]:
-    """What the model must answer for this picture: (kind, name) for each listed component, then the state."""
-    return [("component", c["name"]) for c in screen["components"]] + [("state", state["name"])]
+    """What the model must answer for this picture: (kind, name) for each component listed for this state, then the state."""
+    return [("component", c["name"]) for c in screen["components"] if in_state(c, state)] + [("state", state["name"])]
 
 
 def build_question(screen: dict, state: dict, pictures: int = 1) -> str:
     """The screen's spec and the state, as text. Escaped, because the words came from uploads, through earlier stages."""
+    here = [c for c in screen["components"] if in_state(c, state)]
     spec = {"id": screen["id"], "name": screen["name"], "purpose": screen["purpose"],
-            "components": [{"type": c["type"], "name": c["name"], "shows": c["shows"], "actions": c["actions"]} for c in screen["components"]]}
+            "components": [{"type": c["type"], "name": c["name"], "shows": c["shows"], "actions": c["actions"]} for c in here]}
+    left_out = len(screen["components"]) - len(here)
     return (f"<screen>\n{escape(json.dumps(spec, indent=1, ensure_ascii=False), quote=False)}\n</screen>\n\n"
-            f"<state name=\"{escape(state['name'])}\">\n{escape(state['description'], quote=False)}\n</state>\n\n"
+            + (f"The design lists {left_out} more component(s) for this screen, but only in other states, so they are not on this list: do not look for them.\n\n" if left_out else "")
+            + f"<state name=\"{escape(state['name'])}\">\n{escape(state['description'], quote=False)}\n</state>\n\n"
             + ("The screenshot is above. " if pictures == 1 else f"The {pictures} pictures are above: all the same screen in the same state, the first as it opens and the others after one click. ")
             + "Answer for every listed component and for the state.")
 

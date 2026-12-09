@@ -241,7 +241,7 @@ def test_write_design_adds_ids_and_copies_stories_and_criteria_from_the_prd(monk
     assert spec.entry_screen == "SC-1"
     assert [s.id for s in spec.stories] == ["FT-1.S1", "FT-1.S2"] and spec.stories[1].text.startswith("As front desk staff")
     assert [f.story_id for f in spec.flows] == ["FT-1.S1", "FT-1.S2"] and spec.errors == []
-    assert (spec.prompt, spec.flows_prompt) == ("design_v3", "design_flows_v2")
+    assert (spec.prompt, spec.flows_prompt) == ("design_v4", "design_flows_v2")
     # One call for the screens, then one for the feature's flows, each with its own prompt.
     assert [c["output_model"] for c in seen["calls"]] == [ScreenInventory, FlowSet]
     assert seen["calls"][0]["system"] != seen["calls"][1]["system"]

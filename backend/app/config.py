@@ -100,18 +100,20 @@ class Settings:
     # (design_vN.md) and then each feature's flows (design_flows_vN.md). A failed code check, and each criterion
     # the design critic flags, goes back to the writer for up to `design_fix_rounds` rounds (design_fix_vN.md). The
     # design critic (Opus, same loop settings and cost cap as the critics above, one cap for every review in the loop)
-    # reads each feature's screen and message criteria against its flows and templates (design_critic_vN.md). v2 of the three design prompts adds messages and surfaces to v1.
-    design_prompt: str = os.getenv("SPECWRIGHT_DESIGN_PROMPT", "design_v3")
+    # reads each feature's screen and message criteria against its flows and templates (design_critic_vN.md). v2 of the three design prompts adds messages and surfaces to v1. design_v4 (Session 29, ADR 0043) adds `shown_in` to components.
+    design_prompt: str = os.getenv("SPECWRIGHT_DESIGN_PROMPT", "design_v4")
     design_flows_prompt: str = os.getenv("SPECWRIGHT_DESIGN_FLOWS_PROMPT", "design_flows_v2")
     design_surface_prompt: str = os.getenv("SPECWRIGHT_DESIGN_SURFACE_PROMPT", "design_surface_v2")
     design_fix_prompt: str = os.getenv("SPECWRIGHT_DESIGN_FIX_PROMPT", "design_fix_v2")
+    # A `shown_in` fault (a state name the screen doesn't have) is fixed by a call of its own with a tiny schema, because the main fix call's schema has no room for the field (ADR 0043).
+    design_fix_shown_in_prompt: str = os.getenv("SPECWRIGHT_DESIGN_FIX_SHOWN_IN_PROMPT", "design_fix_shown_in_v1")
     design_fix_rounds: int = int(os.getenv("SPECWRIGHT_DESIGN_FIX_ROUNDS", "2"))
     design_critic_prompt: str = os.getenv("SPECWRIGHT_DESIGN_CRITIC_PROMPT", "design_critic_v3")
 
     # The prototype builder (Session 26, ADR 0038). It runs in the Claude Agent SDK harness, not in a loop we wrote:
     # Claude gets file tools and a shell limited to three npm commands, and works until the build passes or a limit below stops it.
-    # The prompt file is named prototype_builder_vN.md in app/prompts/. Sonnet writes the code (model_main, ADR 0006). v2 (Session 28, ADR 0042) keeps every component in every state; v1 stays frozen.
-    prototype_prompt: str = os.getenv("SPECWRIGHT_PROTOTYPE_PROMPT", "prototype_builder_v2")
+    # The prompt file is named prototype_builder_vN.md in app/prompts/. Sonnet writes the code (model_main, ADR 0006). v2 (Session 28, ADR 0042) keeps every component in every state; v3 (Session 29, ADR 0043) draws a component with `shown_in` only in those states. v1 and v2 stay frozen.
+    prototype_prompt: str = os.getenv("SPECWRIGHT_PROTOTYPE_PROMPT", "prototype_builder_v3")
     # A "turn" is one model response, which may call several tools. Past this the agent is stopped, built or not.
     # The eval's builds took 15 to 17 turns, so 40 leaves room for a few rounds of fixing build errors (ADR 0038).
     prototype_max_turns: int = int(os.getenv("SPECWRIGHT_PROTOTYPE_MAX_TURNS", "40"))

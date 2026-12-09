@@ -244,6 +244,7 @@ Three phases: the problem critic reviews every selected problem (Opus, reused if
 | --- | --- | --- | --- | --- | --- |
 | `define_v1` (1 run, 13 features) | 38 of 45 (84%), 7 partly, 0 not | 74 of 100 (74%), 16 with a question, 10 not testable | not possible | $2.34 ($0.18 a feature) | 2026-12-01 |
 | **`define_v2`** (1 run, 13 features) | 37 of 44 (84%), 7 partly, 0 not | **90 of 98 (92%)**, 7 with a question, 1 not testable | 9 of 44 (6 of the 7 stories below 2) | $2.29 | 2026-12-02 |
+| `define_v3` (1 run, 13 features, run on 2026-12-09; v2 plus the past-decisions section, which the eval does not exercise) | 38 of 46 (83%), 8 partly, 0 not | 89 of 100 (89%), 10 with a question, 1 not testable | 10 of 46 (4 of them still judged 2) | $3.17 | 2026-12-09 |
 | `define_v4` (1 run, 13 features, the baseline for v5, run on 2026-12-07; clinic examples) | 38 of 45 (84%), 7 partly, 0 not | 81 of 98 (83%), 17 with a question, 0 not testable | 10 of 45 (5 of them still judged 2) | $2.43 | 2026-12-07 |
 | `define_v5` (1 run, 13 features, neutral examples; also carries the changes of v3 and v4), the default | 38 of 47 (81%), 9 partly, 0 not | 85 of 98 (87%), 13 with a question, 0 not testable | 14 of 47 (9 of them still judged 2) | $2.33 | 2026-12-07 |
 
@@ -520,6 +521,19 @@ Both builds needed their repair round, and both reached `ready`. Two builds are 
 | Run 2 | 50 | 288 | 11 | 10 | 1 |
 
 The three unexplained flags are one item: the SC-3 "Selection error" banner in the empty and loading states, which the build draws as a neutral "No selection problems." strip. Full list with reasons: `evals/results/2026-12-08T14-35-05Z_vision_design_v1_flagged.md`.
+
+#### Components shown only in their states (Session 29)
+
+The three flags above were a design gap: the design never said which components belong to which states. Each component now has an optional `shown_in` list of state names (empty means every state). ADR 0043 has the reasoning, the schema limit I hit, and the define finding below.
+
+- **`design_v4`** makes the writer set `shown_in` for error and success banners, spinners and empty messages. **`prototype_builder_v3`** draws such a component only in its states. A new code check, `component_states` (`backend/app/state_check.py`), opens every screen in every state in a browser and fails the build if a listed component is missing from its state or in the page in another. The vision check asks about a component only in its states.
+- **Design run (1 run, $1.42):** code checks 7 of 8 before the fix loop and 8 of 8 after, 29 of 29 criteria covered, critic 0 flags after (3 before). The writer set `shown_in` on 36 of 86 components.
+- **Builds, loop on (2 runs, $1.49):** 2 of 2 `ready` by the six checks that existed then, 20 of 20 flows, no repair round needed.
+- **Vision flags:** 19 (5 unexplained) and 56 (52 unexplained). The error banner in states with no error is gone. About 40 of the 52 are one build drawing buttons white on white, and 5 are a screen where the writer left `shown_in` empty on a spinner and an error banner. Flags only, with reasons: `evals/results/2026-12-09T02-54-39Z_vision_design_v2_flagged.md`.
+
+**Two follow-ups (owner's requests).** (1) A **label check**, a seventh code check in the gate (`backend/app/label_check.py`): every visible button and link needs an `aria-label` or text whose colour has a contrast ratio of at least 1.5 with what is behind it. On the saved Session 29 builds, with no new build: run 1 has 0 problems, run 2 has 11 unreadable buttons on 6 screens (white on white), the same screens the vision check flagged. With this check in the gate, run 2 would be `needs_review`. A build has six checks, or seven when the design has a `shown_in`. (2) The design **fix loop can now repair `shown_in`** through a small call of its own (`ShownInFixes`: a list of `{screen, component, shown_in}`), because the main fix schema has no room for the field. Tested with scripted models only; the API was not reachable for a live check (below).
+
+**Define backlog: where the 92% to 83% drop came in.** `define_v3` scored 89 of 100 criteria testable, so the past-decisions change is not the cause. The drop starts with `define_v4`, which added the `surface` rule: 7 of its 24 `system` criteria were below 2 (29%) against 8 of 65 `screen` criteria (12%). `define_v6` (v5 plus one rule for `system` criteria) is written, not run: the four eval runs (v5 twice, v6 twice) all failed at once on the API usage limit ("regain access on 2027-01-01"), so there is no v6 number. The default is still `define_v5`.
 
 ## Use Specwright from Claude (MCP server)
 

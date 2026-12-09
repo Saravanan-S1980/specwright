@@ -193,13 +193,13 @@ def test_a_build_that_does_everything_right_passes_every_check_and_is_reported(s
     harness = ScriptedHarness(happy_script(spec), FakeNpm())
     report, out = run(spec, scope, tmp_path, harness)
     assert report.outcome == "finished" and report.stop_reason == "success" and report.error is None
-    assert [(c.name, c.passed) for c in report.checks] == [("build", True), ("routes", True), ("flow_steps", True), ("traceability", True), ("no_external_calls", True)]
-    assert report.all_checks_passed and report.build_passed and report.checks_passed == 5
+    assert [(c.name, c.passed) for c in report.checks] == [("build", True), ("routes", True), ("flow_steps", True), ("traceability", True), ("no_external_calls", True), ("labels", True)]
+    assert report.all_checks_passed and report.build_passed and report.checks_passed == 6
     assert (report.turns, report.tool_calls, report.cost_usd) == (4, 4, pytest.approx(0.40))
     assert [t.tools for t in report.turn_log] == [["Read design.json"], ["Write src/App.tsx"], ["Bash npm install"], ["Bash npm run build"]]
     assert report.turn_log[0].cost_usd == pytest.approx(0.0070)  # 1,000 in and 500 out on Sonnet: $0.002 + $0.005
     assert report.denied == [] and report.files == ["src/App.tsx", "src/index.css"]
-    assert (out / "dist" / "index.html").exists() and report.prompt == "prototype_builder_v2" and report.model == "claude-sonnet-5-5"
+    assert (out / "dist" / "index.html").exists() and report.prompt == "prototype_builder_v3" and report.model == "claude-sonnet-5-5"
 
 
 def test_the_folder_starts_as_a_fixed_project_plus_the_design(spec, scope, tmp_path):
@@ -298,7 +298,7 @@ def test_a_harness_that_crashes_is_a_report_not_an_exception_and_the_checks_stil
     report, _ = run(spec, scope, tmp_path, harness)
     assert report.outcome == "error" and "ConnectionError" in report.error
     assert report.turns == 1 and report.cost_usd == pytest.approx(0.007)  # counted from the turns we saw: no closing message came
-    assert len(report.checks) == 5 and not report.all_checks_passed  # the agent only read the design before the crash
+    assert len(report.checks) == 6 and not report.all_checks_passed  # the agent only read the design before the crash
 
 
 # ---- the guard -------------------------------------------------------------------------------------------
@@ -415,7 +415,7 @@ def test_a_missing_route_is_named(spec, scope, tmp_path):
     report, _ = run(spec, scope, tmp_path, ScriptedHarness(happy_script(spec, skip_route="SC-2"), FakeNpm()))
     routes = next(c for c in report.checks if c.name == "routes")
     assert not routes.passed and routes.problems == ["1 of 3 screens have no route: SC-2"]
-    assert not report.all_checks_passed and report.checks_passed == 4
+    assert not report.all_checks_passed and report.checks_passed == 5
 
 
 def test_a_missing_flow_step_is_named(spec, scope, tmp_path):
@@ -568,7 +568,7 @@ def test_the_default_runner_is_the_sdks_query_and_the_key_is_not_read_from_the_e
 
 def test_prompt_v2_keeps_every_component_in_every_state_and_v1_is_frozen():
     v1, v2 = pb.load_prompt("prototype_builder_v1"), pb.load_prompt("prototype_builder_v2")
-    assert pb.available_prompts() == ["prototype_builder_v1", "prototype_builder_v2"] and pb.settings.prototype_prompt == "prototype_builder_v2"
+    assert pb.available_prompts() == ["prototype_builder_v1", "prototype_builder_v2", "prototype_builder_v3"] and pb.settings.prototype_prompt == "prototype_builder_v3"
     # v1 is what the Session 26 and 27 numbers came from, so it still says the old thing and none of the new things.
     assert "error shows a banner" in v1 and "Every state keeps the screen's components" not in v1 and "animate-spin" not in v1
     assert "Every state keeps the screen's components" in v2 and "every component listed for the screen is still on the page" in v2
