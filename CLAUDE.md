@@ -39,8 +39,9 @@ backend/app/
   db.py          SQLAlchemy tables and the connection (SQLite by default)
   store.py       evidence and problem stores, and the problem selection, saved in the database
   features.py    editable features: status, edit history, stale, the approval gate
+  specs.py       saved specs, their reviews, accepting one, and the functional specification code copies into the PRD
   prds.py        saved PRD versions, the write-check-fix pipeline, and accepting a version
-  decisions.py   project memory: the decisions log (rejections, hand edits, accepted PRDs, problem selections) read from history
+  decisions.py   project memory: the decisions log (rejections, hand edits, spec reviews, accepted PRDs and specs, problem selections) read from history
   projects.py    project names, file counts and last-changed times (GET/POST /projects)
   designs.py     saved design versions, accepting one, and the write-check-fix-review pipeline that needs an accepted PRD
   prototypes.py  prototype builds: the background job, its saved status and report, and the folder each one lives in
