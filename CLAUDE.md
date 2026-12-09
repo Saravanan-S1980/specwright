@@ -52,8 +52,11 @@ backend/app/
   prompts/       versioned prompt files, e.g. synthesize_v1.md
   retrieval/     search: chunks, embed (the only Voyage caller), keyword, index, projects, duplicates
   llm.py         the only place that calls the Anthropic API
+  builder_service.py  the prototype builder as its own small web service (runs in the builder container, ADR 0044)
 backend/tests/
   replay.py, scripted_server.py   scripted models that replay saved eval runs, for the browser tests
+  demo_server.py                  the public demo: the real API answering from saved runs, locked and read only (Render runs it)
+docker/          Dockerfiles and the egress proxy for `docker compose up` (docker-compose.yml, render.yaml sit at the root)
 frontend/        the web app (Next.js). e2e/ holds the Playwright tests; they write docs/screenshots/
 evals/
   datasets/      golden inputs with known answers
