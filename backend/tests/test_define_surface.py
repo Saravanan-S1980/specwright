@@ -40,3 +40,12 @@ def test_define_v5_is_the_default_and_v4_still_tells_the_writer_how_to_choose():
     prompt = define.load_prompt("define_v5")
     assert "Surface" in prompt and "message" in prompt and "system" in prompt
     assert "Surface" not in define.load_prompt("define_v3")  # v3 is frozen: the eval results that used it stay reproducible
+
+
+def test_define_v6_is_v5_plus_one_system_rule_and_is_not_the_default():
+    """Session 29, ADR 0043: a candidate fix for the testable-criteria drop. The owner decides after two runs of each; until then v5 is the default."""
+    v5, v6 = define.load_prompt("define_v5"), define.load_prompt("define_v6")
+    assert settings.define_prompt == "define_v5" and "define_v6" in define.available_prompts()
+    added = [line for line in v6.splitlines() if line not in v5.splitlines()]
+    assert len(added) == 1 and "must name what a tester reads" in added[0] and "sets up every value the Then compares" in added[0]
+    assert [line for line in v5.splitlines() if line not in v6.splitlines()] == []  # nothing else changed

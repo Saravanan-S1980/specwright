@@ -105,6 +105,8 @@ class Settings:
     design_flows_prompt: str = os.getenv("SPECWRIGHT_DESIGN_FLOWS_PROMPT", "design_flows_v2")
     design_surface_prompt: str = os.getenv("SPECWRIGHT_DESIGN_SURFACE_PROMPT", "design_surface_v2")
     design_fix_prompt: str = os.getenv("SPECWRIGHT_DESIGN_FIX_PROMPT", "design_fix_v2")
+    # A `shown_in` fault (a state name the screen doesn't have) is fixed by a call of its own with a tiny schema, because the main fix call's schema has no room for the field (ADR 0043).
+    design_fix_shown_in_prompt: str = os.getenv("SPECWRIGHT_DESIGN_FIX_SHOWN_IN_PROMPT", "design_fix_shown_in_v1")
     design_fix_rounds: int = int(os.getenv("SPECWRIGHT_DESIGN_FIX_ROUNDS", "2"))
     design_critic_prompt: str = os.getenv("SPECWRIGHT_DESIGN_CRITIC_PROMPT", "design_critic_v3")
 

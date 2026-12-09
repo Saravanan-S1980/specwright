@@ -56,6 +56,14 @@ def load_prompt(version: str | None = None) -> str:
     return (PROMPT_DIR / f"{version}.md").read_text(encoding="utf-8")
 
 
+def load_shown_in_prompt(version: str | None = None) -> str:
+    version = version or settings.design_fix_shown_in_prompt
+    known = sorted(p.stem for p in PROMPT_DIR.glob("design_fix_shown_in_v*.md"))
+    if version not in known:
+        raise ValueError(f"Unknown prompt {version!r}. Choose from {known}")
+    return (PROMPT_DIR / f"{version}.md").read_text(encoding="utf-8")
+
+
 # A component as the fix writer answers it: no `shown_in` (ADR 0043).
 #
 #     DesignFixes holds screens, flows, messages and notes in one strict tool schema, and that schema was already at the API's
@@ -94,6 +102,44 @@ class DesignFixes(BaseModel):
     behind_the_scenes: list[SystemCheck] = Field(default_factory=list, description="An entry with its criterion. Replaces that entry, or adds it")
 
 
+class ShownInChange(BaseModel):
+    """One component's new `shown_in`. Small on purpose: this is the whole schema of its own call (see ShownInFixes)."""
+
+    screen: str = Field(description="The screen's ID, like SC-3")
+    component: str = Field(description="The component's name, copied exactly")
+    shown_in: list[str] = Field(description="The component's new complete list of state names. [] means every state")
+
+
+class ShownInFixes(BaseModel):
+    """What the writer answers when `shown_in` needs correcting. A call of its own, because DesignFixes has no room for it (ADR 0043)."""
+
+    changes: list[ShownInChange] = Field(default_factory=list)
+
+
+def is_shown_in_problem(problem: str) -> bool:
+    """The component check's `shown_in` lines (an unknown state name, a state with nothing on screen) all say `shown_in`."""
+    return "shown_in" in problem
+
+
+def split_shown_in(failed: list[CheckResult]) -> tuple[list[CheckResult], list[str]]:
+    """(the failed checks without their shown_in lines, the shown_in lines). A check left with no problems is dropped."""
+    rest, shown = [], []
+    for c in failed:
+        keep = [p for p in c.problems if not is_shown_in_problem(p)]
+        shown += [p for p in c.problems if is_shown_in_problem(p)]
+        if keep:
+            rest.append(c.model_copy(update={"problems": keep}))
+    return rest, shown
+
+
+def build_shown_in_brief(spec: DesignSpec, problems: list[str]) -> str:
+    """The shown_in writer's input: the faults, and only the screens they name, each with its states and its components' current lists."""
+    named = [s for s in spec.screens if any(s.id in p for p in problems)] or spec.screens
+    screens = [{"id": s.id, "name": s.name, "states": [{"name": st.name, "description": st.description} for st in s.states],
+                "components": [{"name": c.name, "type": c.type, "shown_in": c.shown_in} for c in s.components]} for s in named]
+    return f"<problems>\n{_json(problems)}\n</problems>\n\n<screens>\n{_json(screens)}\n</screens>"
+
+
 def build_brief(spec: DesignSpec, failed: list[CheckResult], flags: list[Finding] | None = None) -> str:
     """The writer's input: the failed checks and the critic's flags first, then everything it may need to fix them."""
     checks = [{"check": c.name, "problems": c.problems} for c in failed]
@@ -113,14 +159,14 @@ def build_brief(spec: DesignSpec, failed: list[CheckResult], flags: list[Finding
             f"<design_system>\n{describe()}\n</design_system>\n\n<channels>\n{describe_channels()}\n</channels>")
 
 
-def apply_fixes(spec: DesignSpec, fixes: DesignFixes) -> tuple[DesignSpec, dict[str, int], list[str]]:
+def apply_fixes(spec: DesignSpec, fixes: DesignFixes, shown_in: ShownInFixes | None = None) -> tuple[DesignSpec, dict[str, int], list[str]]:
     """Put the writer's items into a COPY of the design. Returns (the copy, how many of each kind, items code refused).
 
     Screens and messages are matched by ID, flows by story, notes by criterion. A match is replaced and anything
     else is added. A screen or message whose ID isn't of the form SC-n or MSG-n is refused: code makes those IDs.
     """
     new = spec.model_copy(deep=True)
-    changed = {"screens": 0, "flows": 0, "messages": 0, "behind_the_scenes": 0}
+    changed = {"screens": 0, "flows": 0, "messages": 0, "behind_the_scenes": 0, "shown_in": 0}
     ignored: list[str] = []
 
     for fixed in fixes.screens:
@@ -148,6 +194,14 @@ def apply_fixes(spec: DesignSpec, fixes: DesignFixes) -> tuple[DesignSpec, dict[
         # Every old flow for the story goes (that also removes a duplicate), and the new one takes its place in the list.
         new.flows = [f for f in new.flows if f.story_id not in replaced] + list({f.story_id: f for f in fixes.flows}.values())
         changed["flows"] = len(replaced)
+    for change in (shown_in.changes if shown_in else []):  # after the screens, so a correction wins over a value carried across a replaced screen
+        screen = new.screen(change.screen)
+        target = next((c for c in screen.components if c.name == change.component), None) if screen else None
+        if target is None:
+            ignored.append(f"shown_in for {change.screen} {change.component!r}: no such component")
+        elif target.shown_in != change.shown_in:
+            target.shown_in = change.shown_in
+            changed["shown_in"] += 1
     noted = {n.criterion for n in fixes.behind_the_scenes}
     if noted:
         new.behind_the_scenes = [n for n in new.behind_the_scenes if n.criterion not in noted] + list(
@@ -188,19 +242,26 @@ def run_fix_loop(
         flags = report.flagged if report else []
         if not failed and not flags:
             break
+        # `shown_in` faults go to a small call of their own: DesignFixes has no room for the field (ADR 0043). Everything else goes as before.
+        main_failed, shown_problems = split_shown_in(failed)
         before = count_problems(checks) + count_critic(report)
         round_ = DesignFixRound(
             round=n, failed_checks=[c.name for c in failed], flagged=[f.criterion for f in flags],
             problems=[p for c in failed for p in c.problems] + [f"{f.criterion} (critic): {f.reason}" for f in flags],
             problems_before=before, problems_after=before, critic_before=count_critic(report), critic_after=count_critic(report),
             outcome="writer_error")
+        fixes, shown_fixes = DesignFixes(), None
         try:
-            fixes = call_structured(model=model, system=system, user=build_brief(current, failed, flags), output_model=DesignFixes)
+            if main_failed or flags:
+                fixes = call_structured(model=model, system=system, user=build_brief(current, main_failed, flags), output_model=DesignFixes)
+            if shown_problems:
+                shown_fixes = call_structured(model=model, system=load_shown_in_prompt(), user=build_shown_in_brief(current, shown_problems),
+                                              output_model=ShownInFixes)
         except StructuredOutputError as exc:
             round_.error = str(exc)
             current.fix_rounds.append(round_)
             break
-        candidate, changed, ignored = apply_fixes(current, fixes)
+        candidate, changed, ignored = apply_fixes(current, fixes, shown_fixes)
         round_.changed, round_.ignored = changed, ignored
         candidate_checks = run_code_checks(candidate)
         checks_after = count_problems(candidate_checks)

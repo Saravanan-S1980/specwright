@@ -138,12 +138,12 @@ def test_an_untagged_criterion_is_sent_back_and_the_fixed_build_is_kept_and_read
 
     first, repair = report.rounds
     assert (first.round, first.before, first.kept, first.turns) == (0, None, True, 3)
-    assert (first.after.failures, first.after.checks_passed, first.after.checks_total) == (1, 4, 5)
+    assert (first.after.failures, first.after.checks_passed, first.after.checks_total) == (1, 5, 6)
     assert (repair.round, repair.kept, repair.before.failures, repair.after.failures, repair.failures_sent) == (1, True, 1, 0, 1)
     assert repair.turns == 2 and repair.cost_usd == pytest.approx(0.20) and "from 1 to 0" in repair.reason
     assert (report.turns, report.cost_usd, report.tool_calls) == (5, pytest.approx(0.50), 5)  # totals add up: 3 turns and 2 turns
     assert [t.turn for t in report.turn_log] == [1, 2, 3, 4, 5]  # turn numbers go on from round to round
-    assert report.status == "ready" and report.failures == [] and report.checks_passed == 5
+    assert report.status == "ready" and report.failures == [] and report.checks_passed == 6
 
 
 def test_a_round_that_makes_things_worse_is_undone_and_the_agent_is_told(spec, scope, tmp_path):

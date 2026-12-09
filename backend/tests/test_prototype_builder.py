@@ -193,8 +193,8 @@ def test_a_build_that_does_everything_right_passes_every_check_and_is_reported(s
     harness = ScriptedHarness(happy_script(spec), FakeNpm())
     report, out = run(spec, scope, tmp_path, harness)
     assert report.outcome == "finished" and report.stop_reason == "success" and report.error is None
-    assert [(c.name, c.passed) for c in report.checks] == [("build", True), ("routes", True), ("flow_steps", True), ("traceability", True), ("no_external_calls", True)]
-    assert report.all_checks_passed and report.build_passed and report.checks_passed == 5
+    assert [(c.name, c.passed) for c in report.checks] == [("build", True), ("routes", True), ("flow_steps", True), ("traceability", True), ("no_external_calls", True), ("labels", True)]
+    assert report.all_checks_passed and report.build_passed and report.checks_passed == 6
     assert (report.turns, report.tool_calls, report.cost_usd) == (4, 4, pytest.approx(0.40))
     assert [t.tools for t in report.turn_log] == [["Read design.json"], ["Write src/App.tsx"], ["Bash npm install"], ["Bash npm run build"]]
     assert report.turn_log[0].cost_usd == pytest.approx(0.0070)  # 1,000 in and 500 out on Sonnet: $0.002 + $0.005
@@ -298,7 +298,7 @@ def test_a_harness_that_crashes_is_a_report_not_an_exception_and_the_checks_stil
     report, _ = run(spec, scope, tmp_path, harness)
     assert report.outcome == "error" and "ConnectionError" in report.error
     assert report.turns == 1 and report.cost_usd == pytest.approx(0.007)  # counted from the turns we saw: no closing message came
-    assert len(report.checks) == 5 and not report.all_checks_passed  # the agent only read the design before the crash
+    assert len(report.checks) == 6 and not report.all_checks_passed  # the agent only read the design before the crash
 
 
 # ---- the guard -------------------------------------------------------------------------------------------
@@ -415,7 +415,7 @@ def test_a_missing_route_is_named(spec, scope, tmp_path):
     report, _ = run(spec, scope, tmp_path, ScriptedHarness(happy_script(spec, skip_route="SC-2"), FakeNpm()))
     routes = next(c for c in report.checks if c.name == "routes")
     assert not routes.passed and routes.problems == ["1 of 3 screens have no route: SC-2"]
-    assert not report.all_checks_passed and report.checks_passed == 4
+    assert not report.all_checks_passed and report.checks_passed == 5
 
 
 def test_a_missing_flow_step_is_named(spec, scope, tmp_path):

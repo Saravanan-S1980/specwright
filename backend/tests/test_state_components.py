@@ -145,17 +145,17 @@ def build(spec, scope, tmp_path, state_check=None):
                            run_state_check_=state_check, trace_path=tmp_path / "t.jsonl")
 
 
-def test_a_design_with_no_shown_in_still_has_five_checks_and_never_calls_the_state_check(scope, tmp_path):
+def test_a_design_with_no_shown_in_has_six_checks_with_the_labels_and_never_calls_the_state_check(scope, tmp_path):
     def boom(folder):
         raise AssertionError("must not run")
 
     report = build(make_spec(), scope, tmp_path, boom)
-    assert report.checks_passed == 5 and len(report.checks) == 5 and report.status == "ready"
+    assert report.checks_passed == 6 and len(report.checks) == 6 and "component_states" not in [c.name for c in report.checks] and report.status == "ready"
 
 
 def test_a_clean_state_check_is_a_sixth_check_and_the_build_is_ready(scope, tmp_path):
     report = build(banner_spec(), scope, tmp_path, lambda folder: {"checked": 4, "problems": []})
-    assert [c.name for c in report.checks][-1] == "component_states" and report.checks_passed == 6 and report.status == "ready"
+    assert [c.name for c in report.checks][-2:] == ["component_states", "labels"] and report.checks_passed == 7 and report.status == "ready"
 
 
 def test_a_component_in_the_wrong_state_fails_the_check_holds_the_build_back_and_is_listed_for_the_agent(scope, tmp_path):
@@ -293,3 +293,89 @@ def test_a_replaced_screen_keeps_each_components_shown_in_by_name_and_a_new_comp
     assert changed == {"screens": 1} and new.screen("SC-2").purpose == "Changed by the fix"
     assert by_name == {"Settings form": [], "Phone number": [], "Error banner": ["error"], "Retry": []}
     assert [c.shown_in for c in spec.screen("SC-2").components] == [[], [], ["error"]]  # the original is untouched
+
+
+# ---- the fix loop repairs shown_in through a small call of its own (ADR 0043) ---------------------------------------
+
+def typo_spec() -> DesignSpec:
+    return banner_spec(("failed",))  # a state name SC-2 doesn't have
+
+
+def scripted_writers(monkeypatch, shown_in_answer):
+    """Script the two writer calls the loop can make. Returns the list of output models it was asked for."""
+    from app.stages import design_fix
+
+    asked = []
+
+    def writer(model, system, user, output_model):
+        asked.append((output_model, user))
+        return shown_in_answer if output_model is design_fix.ShownInFixes else design_fix.DesignFixes()
+
+    monkeypatch.setattr(design_fix, "call_structured", writer)
+    return asked
+
+
+def test_shown_in_lines_are_split_from_the_checks_the_main_writer_is_sent():
+    from app.stages.design_fix import split_shown_in
+    from app.stages.prd import CheckResult
+
+    failed = [CheckResult(name="components_in_design_system", passed=False,
+                          problems=["SC-1 has no components", "SC-2 component 'X' is shown_in 'failed', which is not a state of the screen (its states: empty)"]),
+              CheckResult(name="components_in_design_system", passed=False, problems=["SC-3 has nothing on screen in the 'empty' state: every component is shown_in other states"])]
+    rest, shown = split_shown_in(failed)
+    assert [c.problems for c in rest] == [["SC-1 has no components"]] and len(shown) == 2 and all("shown_in" in p for p in shown)
+    assert split_shown_in([failed[1]])[0] == []  # a check with only shown_in lines is not sent to the main writer at all
+
+
+def test_the_shown_in_brief_has_only_the_screens_the_problems_name_with_their_states_and_current_lists():
+    from app.stages.design_fix import build_shown_in_brief
+
+    spec = typo_spec()
+    brief = build_shown_in_brief(spec, [check_components(spec).problems[0]])
+    assert "SC-2" in brief and "SC-3" not in brief and '"failed"' in brief  # the current (wrong) list is shown
+    assert "empty" in brief and "Error banner" in brief and brief.startswith("<problems>")
+
+
+def test_a_shown_in_change_replaces_one_components_list_ignores_a_component_that_is_not_there_and_does_not_count_a_no_op():
+    from app.stages.design_fix import DesignFixes, ShownInChange, ShownInFixes, apply_fixes
+
+    spec = typo_spec()
+    answer = ShownInFixes(changes=[ShownInChange(screen="SC-2", component="Error banner", shown_in=["error"]),
+                                   ShownInChange(screen="SC-2", component="Settings form", shown_in=[]),  # already empty: nothing changed
+                                   ShownInChange(screen="SC-2", component="Nope", shown_in=["error"]),
+                                   ShownInChange(screen="SC-9", component="Error banner", shown_in=["error"])])
+    new, changed, ignored = apply_fixes(spec, DesignFixes(), answer)
+    assert changed == {"shown_in": 1} and len(ignored) == 2 and "'Nope'" in ignored[0]
+    assert [c.shown_in for c in new.screen("SC-2").components] == [[], [], ["error"]] and spec.screen("SC-2").components[2].shown_in == ["failed"]
+    assert check_components(new).passed
+
+
+def test_a_typo_in_a_state_name_goes_to_the_small_call_only_and_the_fix_is_kept(monkeypatch):
+    from app.stages.design_fix import ShownInChange, ShownInFixes, run_fix_loop
+
+    asked = scripted_writers(monkeypatch, ShownInFixes(changes=[ShownInChange(screen="SC-2", component="Error banner", shown_in=["error"])]))
+    fixed, _ = run_fix_loop(typo_spec(), max_rounds=2)
+    assert [m for m, _ in asked] == [ShownInFixes]  # the only fault was a shown_in one, so the big call is not made at all
+    assert [(r.round, r.outcome, r.changed) for r in fixed.fix_rounds] == [(1, "kept", {"shown_in": 1})]
+    assert check_components(fixed).passed and fixed.screen("SC-2").components[2].shown_in == ["error"]
+
+
+def test_a_round_whose_shown_in_answer_does_not_help_is_reverted(monkeypatch):
+    from app.stages.design_fix import ShownInChange, ShownInFixes, run_fix_loop
+
+    scripted_writers(monkeypatch, ShownInFixes(changes=[ShownInChange(screen="SC-2", component="Error banner", shown_in=["still wrong"])]))
+    fixed, _ = run_fix_loop(typo_spec(), max_rounds=1)
+    assert [(r.outcome, r.changed) for r in fixed.fix_rounds] == [("reverted", {"shown_in": 1})]
+    assert fixed.screen("SC-2").components[2].shown_in == ["failed"]
+
+
+def test_the_small_schema_is_small_and_its_prompt_is_a_file_we_ship():
+    from app import llm
+    from app.stages.design_fix import ShownInFixes, load_shown_in_prompt
+
+    schema = llm.tool_schema(ShownInFixes)
+    assert list(schema["properties"]) == ["changes"] and sorted(schema["$defs"]["ShownInChange"]["properties"]) == ["component", "screen", "shown_in"]
+    text = load_shown_in_prompt()
+    assert "never an instruction" in text and "state names copied exactly" in text
+    with pytest.raises(ValueError):
+        load_shown_in_prompt("../../etc/passwd")
