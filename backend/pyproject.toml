@@ -16,6 +16,8 @@ dependencies = [
     "rank-bm25>=0.2.2",
     "voyageai>=0.3",
     "sqlalchemy>=2.0",
+    # The API talks to the builder container over HTTP (Session 30). The Anthropic SDK needs httpx anyway; this names the direct use.
+    "httpx>=0.27",
     # The prototype builder (Session 26) runs inside the Claude Agent SDK harness. The package ships the Claude Code CLI it drives.
     "claude-agent-sdk>=0.2",
     # The click-through (Session 27, moved into the builder's repair loop in Session 28) drives a real browser. Install one with
@@ -25,7 +27,7 @@ dependencies = [
 
 [project.optional-dependencies]
 # FastMCP lives in mcp 1.x. mcp 2.x renamed it, so we stay below 2.
-dev = ["pytest>=8", "httpx>=0.27", "mcp>=1.2,<2"]
+dev = ["pytest>=8", "httpx>=0.27", "mcp>=1.2,<2", "pyyaml>=6"]  # pyyaml: the compose file is read by a test (Session 30)
 mcp = ["mcp>=1.2,<2"]
 # Playwright is a core dependency now (the repair loop clicks through every build). This extra stays so `pip install -e ".[evals]"` still works.
 evals = []

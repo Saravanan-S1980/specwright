@@ -1,0 +1,106 @@
+# Run Specwright yourself: the API, the web app, the MCP server and a prototype builder in a container of its own.
+#
+#   cp .env.example .env     # then put your keys in .env
+#   docker compose up --build
+#   open http://localhost:3000
+#
+# Keys come from .env and nothing is baked into an image. Each service gets only the keys it needs: the web app none, the
+# builder only the model key (it never calls Voyage).
+#
+# The builder runs code a model wrote, so it is fenced by the network, not only by the hook inside it (ADR 0038, ADR 0044):
+#
+#   internet  <-  egress (allowlist proxy)  <-  [sandbox network, no route out]  <-  builder
+#
+# The builder is on the `sandbox` network, which has no route to the internet. Its only way out is the `egress` proxy, which
+# tunnels HTTPS to two hosts: the npm registry (for `npm install`) and the model API (the agent has to talk to its model).
+# Nothing else resolves or connects. The API and the MCP server reach the builder over the same network.
+
+x-model-keys: &model-keys
+  SPECWRIGHT_API_KEY: ${SPECWRIGHT_API_KEY:?Set SPECWRIGHT_API_KEY in .env (copy .env.example to .env)}
+
+x-backend: &backend
+  build: { context: ., dockerfile: docker/api.Dockerfile }
+  environment: &backend-env
+    <<: *model-keys
+    VOYAGE_API_KEY: ${VOYAGE_API_KEY:?Set VOYAGE_API_KEY in .env (copy .env.example to .env)}
+    SPECWRIGHT_DATABASE_URL: sqlite:////data/specwright.db
+    SPECWRIGHT_EMBED_CACHE: /data/cache/embeddings
+    SPECWRIGHT_CONTEXT_CACHE: /data/cache/contexts
+    SPECWRIGHT_PROTOTYPES_DIR: /prototypes
+    SPECWRIGHT_BUILDER_URL: http://builder:9000
+  volumes:
+    - data:/data
+    - prototypes:/prototypes:ro # the builder writes prototypes, this side only reads them
+  networks: [default, sandbox]
+  restart: unless-stopped
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  api:
+    <<: *backend
+    # Published on this computer only: the API has no login, and it spends your keys.
+    ports: ["127.0.0.1:8000:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 10s
+      retries: 6
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+      args: { SPECWRIGHT_API_URL: "http://api:8000" }
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: { api: { condition: service_healthy } }
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  mcp:
+    <<: *backend
+    # Streamable HTTP, because nobody can start a stdio server inside a container. Point an MCP client at http://localhost:8001/mcp.
+    command: ["python", "-m", "mcp_server.server"]
+    environment:
+      <<: *backend-env
+      SPECWRIGHT_MCP_TRANSPORT: streamable-http
+      SPECWRIGHT_MCP_HOST: 0.0.0.0
+      SPECWRIGHT_MCP_PORT: "8000"
+    ports: ["127.0.0.1:8001:8000"]
+    healthcheck: { disable: true }
+
+  builder:
+    build: { context: ., dockerfile: docker/builder.Dockerfile }
+    environment:
+      <<: *model-keys
+      SPECWRIGHT_PROTOTYPES_DIR: /prototypes
+      # The only way out. Locally served pages (the click-through) don't go through it.
+      HTTPS_PROXY: http://egress:3128
+      HTTP_PROXY: http://egress:3128
+      NO_PROXY: localhost,127.0.0.1
+    volumes:
+      - prototypes:/prototypes
+    networks: [sandbox] # and no other: no route to the internet, and no published port
+    depends_on: [egress]
+    shm_size: 1gb # Chromium crashes with docker's 64 MB default
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+  egress:
+    build: { context: ., dockerfile: docker/egress.Dockerfile }
+    environment:
+      EGRESS_ALLOW: registry.npmjs.org,api.anthropic.com
+    networks: [sandbox, outside] # the one container with a foot in both
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+networks:
+  sandbox:
+    internal: true # no route to anywhere outside docker
+  outside: {}
+
+volumes:
+  data: {}
+  prototypes: {}

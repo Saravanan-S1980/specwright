@@ -135,6 +135,10 @@ class Settings:
     # spec, and says whether each listed component and state is visibly there. The prompt is prototype_vision_vN.md in app/prompts/.
     # v2 (Session 28) also sees the pictures taken after each tab is clicked and each dialog is opened through its button; v1 stays frozen.
     prototype_vision_prompt: str = os.getenv("SPECWRIGHT_PROTOTYPE_VISION_PROMPT", "prototype_vision_v2")
+    # Where the prototype builder runs (Session 30, ADR 0044). Empty means in this process, which is how it has always run. A URL
+    # (docker compose sets http://builder:9000) sends each build to the builder service in its own container, which has no network
+    # but the npm registry and the model API. Both containers must see the same prototypes folder (SPECWRIGHT_PROTOTYPES_DIR).
+    builder_url: str | None = os.getenv("SPECWRIGHT_BUILDER_URL") or None
     # Where built prototypes go: prototypes/{project_id}/design-v{n}/. In the repo root, gitignored.
     prototypes_dir: str = os.getenv("SPECWRIGHT_PROTOTYPES_DIR", str(Path(__file__).resolve().parents[2] / "prototypes"))
 

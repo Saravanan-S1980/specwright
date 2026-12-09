@@ -28,6 +28,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 
 from app.agents.prototype_builder import BuildReport, build_prototype
+from app.agents.remote_builder import remote_build_prototype
 from app.config import settings
 from app.db import Database, PrototypeBuildRow, as_utc, database as default_database, touch_project, utcnow
 from app.designs import DesignStore
@@ -220,7 +221,8 @@ def start_build(designs: DesignStore, prototypes: PrototypeStore, project_id: st
 def run_build(designs: DesignStore, prds: PrdStore, prototypes: PrototypeStore, project_id: str, design_version: int,
               build: Builder | None = None) -> None:
     """The job itself: blocking, minutes long. Never raises: whatever goes wrong is saved on the row."""
-    build = build or build_prototype
+    # With SPECWRIGHT_BUILDER_URL set, the build runs in the builder container, not here (ADR 0044).
+    build = build or (remote_build_prototype if settings.builder_url else build_prototype)
     try:
         design = designs.get(project_id, design_version)
         scope = prds.get(project_id, design.prd_version).prd.scope
