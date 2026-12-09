@@ -6,7 +6,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 const TONE: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
   critical: "destructive", high: "destructive", medium: "secondary", low: "outline",
   accepted: "default", rejected: "destructive", draft: "outline",
-  ready: "default", failed: "destructive", indexing: "secondary",
+  ready: "default", failed: "destructive", indexing: "secondary", needs_review: "secondary",
 };
 
 export function Pill({ children, tone }: { children: ReactNode; tone?: string }) {

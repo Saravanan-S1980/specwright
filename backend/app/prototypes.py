@@ -4,12 +4,16 @@
                               │
                  background thread: agents/prototype_builder.py (minutes, a few dollars)
                               │
-                       row says "built" or "failed", with the check report
+                       row says "ready", "needs_review" or "failed", with the check report and every repair round
 
 A build takes minutes, so the API route starts it and returns. A client asks again (GET) until the status
 isn't "running". Why a row in the database and not a variable in memory: the answer must survive a restart, and
 a restart must not leave a build "running" for ever. A row that says "running" with no live job behind it
 is reported as failed ("interrupted").
+
+The status is the gate (ADR 0041): "ready" only if the build passes, every code check passes and the click-through has 0 dead
+links. Any other finished build is "needs_review", with what is still wrong listed in the report. "failed" is for a job that
+crashed before it had a report. An old row that says "built" (Sessions 26 and 27, never click-tested) reads as "needs_review".
 
 The prototype needs an ACCEPTED design (`NoAcceptedDesignError`): a PM's sign-off moves each stage on, as before.
 """
@@ -29,7 +33,7 @@ from app.db import Database, PrototypeBuildRow, as_utc, database as default_data
 from app.designs import DesignStore
 from app.prds import PrdStore
 
-Status = Literal["running", "built", "failed"]
+Status = Literal["running", "ready", "needs_review", "failed"]
 SAFE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,79}$")
 
 
@@ -54,6 +58,39 @@ def prototype_dir(project_id: str, design_version: int) -> Path:
     if not SAFE_ID.match(project_id) or ".." in project_id:
         raise UnsafeProjectIdError(f"{project_id!r} can't be used as a folder name. Use letters, digits, '-', '_' and '.', starting with a letter or digit.")
     return Path(settings.prototypes_dir) / project_id / f"design-v{design_version}"
+
+
+class VisionFlag(BaseModel):
+    screen: str
+    screen_name: str = ""
+    state: str
+    kind: str  # component, state, or call (the model gave no valid answer for the picture)
+    name: str
+    reason: str
+    explained_by_state: bool = False
+
+
+class VisionReport(BaseModel):
+    """What the vision check (evals/run_vision_evals.py, ADR 0040 and 0042) saved for a build: flags only, unexplained first.
+
+    It is ADVICE. The gate (`BuildReport.status`) never reads it: a model looking at a picture can be wrong in either direction,
+    and the PM rules on each flag. It is saved as `vision.json` in the build's folder, so a rebuild (which replaces the folder) drops it.
+    """
+
+    prompt: str = ""
+    model: str = ""
+    timestamp: str = ""
+    summary: dict = {}
+    flags: list[VisionFlag] = []
+
+
+def read_vision(project_id: str, design_version: int) -> VisionReport | None:
+    """The saved vision check of a build, or None if there isn't one (or the file isn't a vision report)."""
+    try:
+        path = prototype_dir(project_id, design_version) / "vision.json"
+        return VisionReport.model_validate_json(path.read_text(encoding="utf-8")) if path.is_file() else None
+    except (OSError, ValueError, UnsafeProjectIdError):
+        return None
 
 
 class PrototypeRecord(BaseModel):
@@ -83,12 +120,15 @@ class PrototypeStore:
 
     def _record(self, row: PrototypeBuildRow) -> PrototypeRecord:
         status, error = row.status, row.error
+        report = BuildReport.model_validate(row.report) if row.report else None
+        if status == "built":  # saved before the gate existed: it was never click-tested, so it is not "ready"
+            status = report.status if report else "needs_review"
         if status == "running" and self._key(row.project_id, row.design_version) not in self._active:
             status, error = "failed", "The build was interrupted (the server restarted while it was running). Start it again."
         return PrototypeRecord(
             project_id=row.project_id, design_version=row.design_version, status=status, started_at=as_utc(row.started_at),
             finished_at=as_utc(row.finished_at) if row.finished_at else None, error=error,
-            report=BuildReport.model_validate(row.report) if row.report else None)
+            report=report)
 
     def start(self, project_id: str, design_version: int) -> PrototypeRecord:
         """Say "running". Replaces any earlier build of this design version. Raises BuildRunningError if one is running."""
@@ -115,7 +155,7 @@ class PrototypeStore:
     def finish(self, project_id: str, design_version: int, report: BuildReport) -> PrototypeRecord:
         with self.db.begin() as s:
             row = s.get(PrototypeBuildRow, (project_id, design_version))
-            row.status = "built" if report.build_passed else "failed"
+            row.status = report.status  # the gate: ready or needs_review
             row.finished_at, row.report = utcnow(), report.model_dump(mode="json")
             row.error = report.error if not report.build_passed else None
             touch_project(s, project_id)
@@ -148,11 +188,16 @@ class PrototypeStore:
             return self._record(row)
 
     def latest_built(self, project_id: str) -> PrototypeRecord | None:
-        """The newest build whose build check passed: what the file route serves."""
+        """The newest build whose build check passed, ready or needs_review: what the file route serves. A prototype that needs review
+        is still shown, with its failures listed beside it."""
         with self.db.begin() as s:
-            row = s.scalar(select(PrototypeBuildRow).where(PrototypeBuildRow.project_id == project_id, PrototypeBuildRow.status == "built")
-                           .order_by(PrototypeBuildRow.design_version.desc()).limit(1))
-            return self._record(row) if row else None
+            rows = s.scalars(select(PrototypeBuildRow).where(PrototypeBuildRow.project_id == project_id, PrototypeBuildRow.status.in_(["ready", "needs_review", "built"]))
+                             .order_by(PrototypeBuildRow.design_version.desc())).all()
+            for row in rows:
+                record = self._record(row)
+                if record.report and record.report.build_passed:
+                    return record
+            return None
 
 
 Builder = Callable[..., BuildReport]

@@ -25,6 +25,10 @@ The limits, and the one-line reason for each (the ADR has the long version):
 - A turn cap and a cost cap (config.py): a loop that can't make the build pass must still stop.
 
 The prototype is a static site. The agent never sees evidence: only the design, which holds stories and criteria.
+
+Session 28 (ADR 0041) adds a repair loop around this. After the agent stops, the code checks AND a click-through in a real browser
+run. If either fails, the same agent is resumed with the exact failures, up to two rounds, and a round is kept only if it helped
+(`prototype_repair.judge_round`); otherwise `src/` and `dist/` are put back. The report's `status` is the gate: `ready` or `needs_review`.
 """
 
 import asyncio
@@ -33,6 +37,7 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
 import time
 from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass
@@ -44,6 +49,8 @@ from pydantic import BaseModel, Field, computed_field
 from app.config import cost_usd, settings
 from app.design_system import COMPONENTS
 from app.llm import write_trace
+from app.prototype_repair import (BuildRound, BuildStatus, ClickProblem, ClickThroughSummary, Failure, FIXABLE, Standing, build_status,
+                                  judge_round, repair_message)
 from app.stages.design import DesignSpec, Flow, FlowStep
 from app.stages.prd import CheckResult, ScopeItem
 
@@ -221,8 +228,12 @@ def make_guard(out_dir: Path, denials: list[Denial]):
     return guard
 
 
-def agent_options(out_dir: Path, system_prompt: str, denials: list[Denial]):
-    """The harness settings. Imported here so the module (and its tests) load without the SDK's CLI being used."""
+def agent_options(out_dir: Path, system_prompt: str, denials: list[Denial], *, resume: str | None = None, max_turns: int | None = None):
+    """The harness settings. Imported here so the module (and its tests) load without the SDK's CLI being used.
+
+    `resume` is a harness session ID: the agent picks up the same conversation, with everything it said and did (a repair round).
+    `max_turns` is per call in the harness; the cost cap is checked against the session's running total, so one cap covers every round.
+    """
     from claude_agent_sdk import ClaudeAgentOptions, HookMatcher
 
     if not settings.api_key:
@@ -235,8 +246,9 @@ def agent_options(out_dir: Path, system_prompt: str, denials: list[Denial]):
         allowed_tools=["Read", "Write", "Edit", *(f"Bash({c})" for c in ALLOWED_COMMANDS)],  # what needs no prompt
         permission_mode="dontAsk",  # nobody is there to ask: anything not allowed is refused
         setting_sources=[],  # no CLAUDE.md, no user settings, no project hooks: the agent gets this prompt and nothing else
-        max_turns=settings.prototype_max_turns,
+        max_turns=max_turns or settings.prototype_max_turns,
         max_budget_usd=settings.prototype_max_cost_usd,
+        resume=resume,
         env={"ANTHROPIC_API_KEY": settings.api_key},  # explicit: cloud sessions hide the usual variable (CLAUDE.md)
         hooks={"PreToolUse": [HookMatcher(hooks=[make_guard(out_dir, denials)])]},
     )
@@ -286,6 +298,12 @@ class BuildReport(BaseModel):
     denied: list[DeniedCall] = Field(default_factory=list)
     turn_log: list[TurnLog] = Field(default_factory=list)
     files: list[str] = Field(default_factory=list)  # what is under src/ afterwards
+    # Session 28 (ADR 0041): the click-through, the repair rounds, and what is still wrong at the end.
+    session_id: str = ""  # the harness session of the first run: a repair round resumes it
+    click_through: ClickThroughSummary | None = None  # of the build as it ends (the kept one)
+    rounds: list[BuildRound] = Field(default_factory=list)  # round 0 is the first build, then each repair round, kept or not
+    failures: list[Failure] = Field(default_factory=list)  # what is still wrong at the end
+    repair_skipped: str = ""  # why no (more) repair rounds ran, if one could have
 
     @computed_field
     @property
@@ -301,6 +319,12 @@ class BuildReport(BaseModel):
     @property
     def all_checks_passed(self) -> bool:
         return bool(self.checks) and all(c.passed for c in self.checks)
+
+    @computed_field
+    @property
+    def status(self) -> BuildStatus:
+        """The gate (ADR 0041): `ready` only with a passing build, passing code checks and 0 dead links. Else `needs_review`."""
+        return build_status(self.build_passed, self.all_checks_passed, self.click_through)
 
 
 # ---- code checks, no model -----------------------------------------------------------------
@@ -373,25 +397,46 @@ def check_build(out_dir: Path, run_command: CommandRunner) -> CheckResult:
     return _result("build", problems)
 
 
-def check_routes(spec: DesignSpec, sources: dict[str, str]) -> CheckResult:
-    """Every screen has a route written as its ID: path="/SC-3" (or path: "/SC-3" in a route object)."""
+# Each check has two halves: a `missing_*` / `*_problems` function that returns the exact items (the repair loop lists them to the
+# agent), and a `check_*` function that wraps them as a CheckResult (the report and the first-run numbers).
+
+def missing_routes(spec: DesignSpec, sources: dict[str, str]) -> list[str]:
+    """Screens with no route written as their ID: path="/SC-3" (or path: "/SC-3" in a route object)."""
     text = "\n".join(sources.values())
-    found = {s.id for s in spec.screens if re.search(r"""path\s*[=:]\s*\{?\s*["'`]""" + re.escape(f"/{s.id}") + r"""["'`]""", text)}
-    return _result("routes", _missing("screens have no route", [s.id for s in spec.screens], found))
+    return [s.id for s in spec.screens if not re.search(r"""path\s*[=:]\s*\{?\s*["'`]""" + re.escape(f"/{s.id}") + r"""["'`]""", text)]
+
+
+def missing_steps(spec: DesignSpec, sources: dict[str, str]) -> list[str]:
+    """Flow steps with no data-step element in the source."""
+    found = set(attribute_values(sources, "data-step"))
+    return [sid for sid in required_ids(spec)["step_ids"] if sid not in found]
+
+
+def missing_tags(spec: DesignSpec, sources: dict[str, str]) -> tuple[list[str], list[str]]:
+    """(stories in no data-story, criteria in no data-ac)."""
+    need = required_ids(spec)
+    stories = {t for v in attribute_values(sources, "data-story") for t in re.split(r"[\s,]+", v) if t}
+    criteria = {t for v in attribute_values(sources, "data-ac") for t in re.split(r"[\s,]+", v) if t}
+    return [s for s in need["story_ids"] if s not in stories], [c for c in need["criterion_ids"] if c not in criteria]
+
+
+def check_routes(spec: DesignSpec, sources: dict[str, str]) -> CheckResult:
+    """Every screen has a route written as its ID."""
+    return _result("routes", _missing("screens have no route", [s.id for s in spec.screens], {s.id for s in spec.screens} - set(missing_routes(spec, sources))))
 
 
 def check_flow_steps(spec: DesignSpec, sources: dict[str, str]) -> CheckResult:
-    """Every flow step has an element tagged with its data-step. That the click goes where it should is Session 27's click-through."""
+    """Every flow step has an element tagged with its data-step. That the click goes where it should is the click-through."""
     wanted = required_ids(spec)["step_ids"]
-    return _result("flow_steps", _missing("flow steps have no data-step element", wanted, set(attribute_values(sources, "data-step"))))
+    return _result("flow_steps", _missing("flow steps have no data-step element", wanted, set(wanted) - set(missing_steps(spec, sources))))
 
 
 def check_traceability(spec: DesignSpec, sources: dict[str, str]) -> CheckResult:
     """Every story appears in some data-story and every screen or message criterion in some data-ac."""
     need = required_ids(spec)
-    stories = {t for v in attribute_values(sources, "data-story") for t in re.split(r"[\s,]+", v) if t}
-    criteria = {t for v in attribute_values(sources, "data-ac") for t in re.split(r"[\s,]+", v) if t}
-    problems = _missing("stories are in no data-story", need["story_ids"], stories) + _missing("criteria are in no data-ac", need["criterion_ids"], criteria)
+    no_story, no_criterion = missing_tags(spec, sources)
+    problems = (_missing("stories are in no data-story", need["story_ids"], set(need["story_ids"]) - set(no_story))
+                + _missing("criteria are in no data-ac", need["criterion_ids"], set(need["criterion_ids"]) - set(no_criterion)))
     return _result("traceability", problems)
 
 
@@ -405,8 +450,8 @@ _NETWORK = [
 _URL = re.compile(r"https?://[^\s\"'`)<>]*", re.IGNORECASE)
 
 
-def check_no_external_calls(sources: dict[str, str]) -> CheckResult:
-    """No fetch and no external URL anywhere in src/. The SVG namespace is a name, not an address, so it is allowed."""
+def network_problems(sources: dict[str, str]) -> list[str]:
+    """Every fetch and external URL in src/, one line each. The SVG namespace is a name, not an address, so it is allowed."""
     problems = []
     for path, text in sources.items():
         text = _COMMENT.sub("", text)
@@ -415,13 +460,91 @@ def check_no_external_calls(sources: dict[str, str]) -> CheckResult:
                 problems.append(f"{path} uses {label}")
         for url in sorted({u for u in _URL.findall(text) if not u.lower().startswith(("http://www.w3.org/", "https://www.w3.org/"))}):
             problems.append(f"{path} has the external URL {url[:80]}")
-    return _result("no_external_calls", problems)
+    return problems
+
+
+def check_no_external_calls(sources: dict[str, str]) -> CheckResult:
+    return _result("no_external_calls", network_problems(sources))
 
 
 def run_checks(spec: DesignSpec, out_dir: Path, run_command: CommandRunner) -> list[CheckResult]:
     sources = read_sources(out_dir)
     return [check_build(out_dir, run_command), check_routes(spec, sources), check_flow_steps(spec, sources),
             check_traceability(spec, sources), check_no_external_calls(sources)]
+
+
+# ---- the click-through, and every failure as one list ------------------------------------------------
+
+ClickThroughRunner = Callable[[Path], dict]  # folder -> {"score": ..., "steps": [...]}, like clickthrough.click_through
+
+
+def default_click_through(out_dir: Path) -> dict:
+    from app.clickthrough import click_through  # imported here: Playwright is needed only when a build is really checked
+
+    return click_through(out_dir)
+
+
+def summarize_click_through(result: dict) -> ClickThroughSummary:
+    s = result["score"]
+    problems = [ClickProblem(id=r["id"], screen=r["screen"], action=r["action"], next_screen=r["next_screen"], status=r["status"], reason=r["reason"])
+                for r in result["steps"] if r["status"] != "ok"]
+    return ClickThroughSummary(flows_total=s["flows_total"], flows_completed=s["flows_completed"], steps_total=s["steps_total"], steps_ok=s["steps_ok"],
+                               dead_links=s["dead_links"], missing_steps=s["missing_steps"], state_mismatches=s["state_mismatches"], problems=problems)
+
+
+@dataclass
+class Evaluation:
+    """Everything the checks say about the build as it is now."""
+
+    checks: list[CheckResult]
+    click: ClickThroughSummary
+    failures: list[Failure]
+
+    @property
+    def fixable(self) -> list[Failure]:
+        return [f for f in self.failures if f.kind in FIXABLE]
+
+    @property
+    def standing(self) -> Standing:
+        return Standing(checks_passed=sum(c.passed for c in self.checks), checks_total=len(self.checks), click_through_ran=self.click.ran,
+                        dead_links=self.click.dead_links, missing_steps=self.click.missing_steps, flows_completed=self.click.flows_completed,
+                        flows_total=self.click.flows_total, failures=len(self.failures))
+
+
+def collect_failures(spec: DesignSpec, sources: dict[str, str], checks: list[CheckResult], click: ClickThroughSummary) -> list[Failure]:
+    """Every item the code checks and the click-through found wrong, each with a key that is the same from one run to the next."""
+    out: dict[str, Failure] = {}
+    build = next((c for c in checks if c.name == "build"), None)
+    if build is not None and not build.passed:
+        out["build"] = Failure(key="build", kind="build", id="build", detail="\n".join(build.problems)[:1500])
+    for screen in missing_routes(spec, sources):
+        out[f"route:{screen}"] = Failure(key=f"route:{screen}", kind="route", id=screen)
+    for step in missing_steps(spec, sources):
+        out[f"step:{step}"] = Failure(key=f"step:{step}", kind="step_untagged", id=step)
+    no_story, no_criterion = missing_tags(spec, sources)
+    out.update({f"story:{s}": Failure(key=f"story:{s}", kind="story_untagged", id=s) for s in no_story})
+    out.update({f"criterion:{c}": Failure(key=f"criterion:{c}", kind="criterion_untagged", id=c) for c in no_criterion})
+    for line in network_problems(sources):
+        out[f"network:{line}"] = Failure(key=f"network:{line}", kind="network", id=line, detail=line)
+    for p in click.problems:  # a dead link replaces "untagged" for the same step: it is one failing step
+        kind = "dead_link" if p.status == "dead" else "missing_step"
+        out[f"step:{p.id}"] = Failure(key=f"step:{p.id}", kind=kind, id=p.id, detail=f"on {p.screen}, \"{p.action[:80]}\", should go to {p.next_screen}. {p.reason}"[:500])
+    if not click.ran:
+        out["click_through"] = Failure(key="click_through", kind="click_through_unavailable", id="click_through", detail=click.error or "")
+    return list(out.values())
+
+
+def evaluate(spec: DesignSpec, out_dir: Path, run_command: CommandRunner, run_click_through: ClickThroughRunner) -> Evaluation:
+    """Run the code checks and, if the build passed, the click-through. The click-through reads dist/, so with no build there is nothing to click."""
+    checks = run_checks(spec, out_dir, run_command)
+    if next(c for c in checks if c.name == "build").passed:
+        try:
+            click = summarize_click_through(run_click_through(out_dir))
+        except Exception as exc:  # no browser installed, the page would not load: say so, and never call the build ready
+            click = ClickThroughSummary(ran=False, error=f"{type(exc).__name__}: {str(exc)[:300]}")
+    else:
+        click = ClickThroughSummary(ran=False, error="The build did not pass, so there was nothing to click.")
+    return Evaluation(checks, click, collect_failures(spec, read_sources(out_dir), checks, click))
 
 
 # ---- running the agent ---------------------------------------------------------------------
@@ -451,11 +574,12 @@ def _apply_usage(log: "TurnLog", usage: dict, model: str) -> None:
     log.cost_usd = round(cost_usd(model, log.input_tokens, log.output_tokens, log.cache_read_tokens, log.cache_write_tokens), 6)
 
 
-async def _drive(stream: AsyncIterator[Any], report: BuildReport, trace_path: Path) -> None:
+async def _drive(stream: AsyncIterator[Any], report: BuildReport, trace_path: Path, *, turn_offset: int = 0, round_no: int = 0) -> None:
     """Read the harness's messages and keep a record of every turn, tool call and the cost. Written to the trace as it happens.
 
     The harness reports one model response as several AssistantMessages (one per content block: thinking, text, each tool
-    call) that share a `message_id`. They are one turn.
+    call) that share a `message_id`. They are one turn. A repair round is driven into a report of its own, with `turn_offset` so
+    its turns are numbered on from the rounds before it, and `round_no` goes on every trace line.
     """
     from claude_agent_sdk import AssistantMessage, ResultMessage, StreamEvent, ToolResultBlock, ToolUseBlock, UserMessage
 
@@ -465,17 +589,17 @@ async def _drive(stream: AsyncIterator[Any], report: BuildReport, trace_path: Pa
         if isinstance(message, AssistantMessage):
             log = by_message.get(message.message_id) if message.message_id else None
             if log is None:
-                log = TurnLog(turn=len(report.turn_log) + 1)
+                log = TurnLog(turn=turn_offset + len(report.turn_log) + 1)
                 report.turn_log.append(log)
                 if message.message_id:
                     by_message[message.message_id] = log
-                write_trace({"event": "turn", "turn": log.turn, "model": message.model, "message_id": message.message_id}, trace_path)
+                write_trace({"event": "turn", "round": round_no, "turn": log.turn, "model": message.model, "message_id": message.message_id}, trace_path)
             _apply_usage(log, message.usage or {}, message.model or settings.model_main)
             calls = [b for b in message.content if isinstance(b, ToolUseBlock)]
             for call in calls:
                 log.tools.append(_tool_label(call.name, call.input))
                 turn_of_tool[call.id] = log
-                write_trace({"event": "tool_call", "turn": log.turn, "tool": call.name, "tool_use_id": call.id,
+                write_trace({"event": "tool_call", "round": round_no, "turn": log.turn, "tool": call.name, "tool_use_id": call.id,
                              "input": {k: (v if k in ("file_path", "command") else f"<{len(str(v))} chars>") for k, v in call.input.items()}}, trace_path)
             report.tool_calls += len(calls)
             text = " ".join(getattr(b, "text", "") for b in message.content if hasattr(b, "text"))[:300]
@@ -501,9 +625,10 @@ async def _drive(stream: AsyncIterator[Any], report: BuildReport, trace_path: Pa
             if message.is_error and message.subtype == "success":
                 report.outcome = "error"  # the harness finished but the last API call failed
                 report.error = f"API error {message.api_error_status}: {message.result or ''}"[:500]
+            report.session_id = message.session_id or report.session_id
             report.turns = message.num_turns
             report.cost_usd = round(message.total_cost_usd, 6) if message.total_cost_usd is not None else 0.0
-            write_trace({"event": "result", "subtype": message.subtype, "turns": message.num_turns, "cost_usd": report.cost_usd,
+            write_trace({"event": "result", "round": round_no, "subtype": message.subtype, "turns": message.num_turns, "cost_usd": report.cost_usd,
                          "duration_ms": message.duration_ms, "stop_reason": message.stop_reason}, trace_path)
 
 
@@ -515,41 +640,132 @@ def _fill_from_turns(report: BuildReport) -> None:
         report.cost_usd = round(sum(t.cost_usd for t in report.turn_log), 6)
 
 
+# ---- the repair loop ---------------------------------------------------------------------------------
+
+def _snapshot(out_dir: Path) -> Path:
+    """A copy of src/ and dist/ beside the project folder, so a round that makes things worse can be undone. The agent can't reach it."""
+    backup = Path(tempfile.mkdtemp(prefix=".repair-backup-", dir=out_dir.parent))
+    for name in ("src", "dist"):
+        if (out_dir / name).exists():
+            shutil.copytree(out_dir / name, backup / name)
+    return backup
+
+
+def _restore(out_dir: Path, backup: Path) -> None:
+    for name in ("src", "dist"):
+        shutil.rmtree(out_dir / name, ignore_errors=True)
+        if (backup / name).exists():
+            shutil.copytree(backup / name, out_dir / name)
+
+
+def _cannot_repair(report: BuildReport) -> str:
+    """Why another round can't start, or "" if it can. The limits are for the whole build, repairs included (ADR 0041)."""
+    if not report.session_id:
+        return "The first run sent no result, so there is no session to resume."
+    if settings.prototype_max_turns - report.turns < settings.prototype_repair_min_turns:
+        return f"Only {max(settings.prototype_max_turns - report.turns, 0)} of {settings.prototype_max_turns} turns are left."
+    if round(settings.prototype_max_cost_usd - report.cost_usd, 6) < settings.prototype_repair_min_budget_usd:  # rounded: 1.0 - 0.8 is 0.19999999999999996
+        return f"Only ${max(settings.prototype_max_cost_usd - report.cost_usd, 0):.2f} of the ${settings.prototype_max_cost_usd:.2f} cost cap is left."
+    return ""
+
+
+def _repair_rounds(report: BuildReport, spec: DesignSpec, out_dir: Path, current: Evaluation, *, system_prompt: str, denials: list[Denial],
+                   run_agent: AgentRunner, run_command: CommandRunner, run_click_through: ClickThroughRunner, trace_path: Path) -> Evaluation:
+    """Resume the agent with the failures, check again, and keep each round only if it helped. Returns the evaluation of the build that stays."""
+    restored = ""
+    for n in range(1, settings.prototype_repair_rounds + 1):
+        todo = current.fixable
+        if not todo:
+            break
+        if (why_not := _cannot_repair(report)):
+            report.repair_skipped = why_not
+            break
+        started, before = time.monotonic(), current.standing
+        backup = _snapshot(out_dir)
+        scratch = BuildReport()  # this round's own record; its numbers are added to the build's below
+        write_trace({"event": "round_start", "round": n, "failures": len(todo), "turns_used": report.turns, "cost_usd": report.cost_usd}, trace_path)
+        try:
+            options = agent_options(out_dir, system_prompt, denials, resume=report.session_id, max_turns=settings.prototype_max_turns - report.turns)
+            message = repair_message(todo, round_no=n, rounds_allowed=settings.prototype_repair_rounds, restored=restored)
+            try:
+                asyncio.run(_drive(run_agent(prompt=message, options=options), scratch, trace_path, turn_offset=len(report.turn_log), round_no=n))
+            except Exception as exc:  # the harness crashed in the middle of a round: judge what it left, like the first run
+                scratch.outcome, scratch.error = "error", f"{type(exc).__name__}: {exc}"[:500]
+            after = evaluate(spec, out_dir, run_command, run_click_through)
+            keep, reason = judge_round(current.failures, after.failures)
+            if keep:
+                current, restored = after, ""
+            else:
+                _restore(out_dir, backup)
+                restored = (f"Your last round was undone: it did not reduce the failures, so src/ and dist/ are back to how they were before it "
+                            f"({len(current.failures)} failures). Read the files again before you edit: they no longer match what you remember writing.")
+        finally:
+            shutil.rmtree(backup, ignore_errors=True)
+        # The harness's total cost is for the whole session, so this round's cost is the difference. Its turn count is per call.
+        spent = round(max(scratch.cost_usd - report.cost_usd, 0.0), 6) if scratch.stop_reason and scratch.cost_usd else round(sum(t.cost_usd for t in scratch.turn_log), 6)
+        used = scratch.turns or len(scratch.turn_log)
+        report.turn_log += scratch.turn_log
+        report.tool_calls += scratch.tool_calls
+        report.turns += used
+        report.cost_usd = round(report.cost_usd + spent, 6)
+        report.rounds.append(BuildRound(
+            round=n, before=before, after=after.standing, kept=keep, reason=reason,
+            failures_sent=len(todo), turns=used, tool_calls=scratch.tool_calls, cost_usd=spent, duration_s=round(time.monotonic() - started, 1),
+            stop_reason=scratch.stop_reason, error=scratch.error))
+        write_trace({"event": "round_end", "round": n, "kept": keep, "reason": reason, "failures_before": len(todo), "failures_after": len(after.failures),
+                     "turns": used, "cost_usd": spent}, trace_path)
+    return current
+
+
 def build_prototype(
     spec: DesignSpec, scope: list[ScopeItem], out_dir: Path, *, project_id: str = "", design_version: int = 0,
-    run_agent: AgentRunner | None = None, run_command: CommandRunner | None = None, trace_path: Path | None = None,
+    run_agent: AgentRunner | None = None, run_command: CommandRunner | None = None, run_click_through: ClickThroughRunner | None = None,
+    trace_path: Path | None = None,
 ) -> BuildReport:
-    """Build the prototype for an accepted design into `out_dir`, check it, and say what happened. Blocking: it takes minutes.
+    """Build the prototype for an accepted design into `out_dir`, check it, repair it, and say what happened. Blocking: it takes minutes.
 
-    `run_agent` and `run_command` are what tests replace: a scripted harness and a fake npm. Never raises for what the
-    model or the harness does (a stopped or failed run is a report with an outcome); it raises ValueError if `out_dir`
-    holds something that isn't a prototype folder, and RuntimeError if there is no API key.
+    After the agent stops, the code checks and the click-through run. If either fails, the same agent is resumed with the exact
+    failures, up to `prototype_repair_rounds` times, and each round is kept only if it helped (ADR 0041). The report's `status`
+    is the gate: `ready` or `needs_review`.
+
+    `run_agent`, `run_command` and `run_click_through` are what tests replace: a scripted harness, a fake npm and a fake browser.
+    Never raises for what the model or the harness does (a stopped or failed run is a report with an outcome); it raises
+    ValueError if `out_dir` holds something that isn't a prototype folder, and RuntimeError if there is no API key.
     """
     trace_path = trace_path or TRACE_PATH
     run_command = run_command or run_shell
+    run_click_through = run_click_through or default_click_through
     prepare_folder(out_dir, spec, scope)
     report = BuildReport(project_id=project_id, design_version=design_version, prompt=settings.prototype_prompt, model=settings.model_main,
                          max_turns=settings.prototype_max_turns, max_cost_usd=settings.prototype_max_cost_usd)
     denials: list[Denial] = []
-    options = agent_options(out_dir, load_prompt(), denials)
+    system_prompt = load_prompt()
+    options = agent_options(out_dir, system_prompt, denials)
     if run_agent is None:
         from claude_agent_sdk import query as run_agent  # the real harness
     ids = required_ids(spec)
     brief = BRIEF.format(screens=len(spec.screens), stories=len(ids["story_ids"]), steps=len(ids["step_ids"]), messages=len(spec.messages))
     write_trace({"event": "start", "project_id": project_id, "design_version": design_version, "model": report.model,
-                 "max_turns": report.max_turns, "max_cost_usd": report.max_cost_usd, "folder": str(out_dir)}, trace_path)
+                 "max_turns": report.max_turns, "max_cost_usd": report.max_cost_usd, "repair_rounds": settings.prototype_repair_rounds, "folder": str(out_dir)}, trace_path)
     started = time.monotonic()
     try:
         asyncio.run(_drive(run_agent(prompt=brief, options=options), report, trace_path))
     except Exception as exc:  # the harness crashed or lost its connection: report it, and still check what was written
         report.outcome, report.error = "error", f"{type(exc).__name__}: {exc}"[:500]
-    report.duration_s = round(time.monotonic() - started, 1)
     _fill_from_turns(report)
+    current = evaluate(spec, out_dir, run_command, run_click_through)
+    report.rounds.append(BuildRound(round=0, after=current.standing, turns=report.turns, tool_calls=report.tool_calls, cost_usd=report.cost_usd,
+                                    duration_s=round(time.monotonic() - started, 1), stop_reason=report.stop_reason, error=report.error))
+    write_trace({"event": "checks", "round": 0, "failed": [c.name for c in current.checks if not c.passed], "dead_links": current.click.dead_links,
+                 "failures": len(current.failures)}, trace_path)
+    current = _repair_rounds(report, spec, out_dir, current, system_prompt=system_prompt, denials=denials, run_agent=run_agent,
+                             run_command=run_command, run_click_through=run_click_through, trace_path=trace_path)
+    report.duration_s = round(time.monotonic() - started, 1)
     report.denied = [DeniedCall(tool=d.tool, reason=d.reason, detail=d.detail) for d in denials]
     for d in report.denied:
         write_trace({"event": "denied", **d.model_dump()}, trace_path)
-    report.checks = run_checks(spec, out_dir, run_command)
+    report.checks, report.click_through, report.failures = current.checks, current.click, current.failures
     report.files = sorted(read_sources(out_dir))
-    write_trace({"event": "checks", "passed": report.checks_passed, "total": len(report.checks),
-                 "failed": [c.name for c in report.checks if not c.passed]}, trace_path)
+    write_trace({"event": "done", "status": report.status, "passed": report.checks_passed, "total": len(report.checks), "failed": [c.name for c in report.checks if not c.passed],
+                 "dead_links": current.click.dead_links, "failures": len(report.failures), "rounds": len(report.rounds) - 1, "turns": report.turns, "cost_usd": report.cost_usd}, trace_path)
     return report

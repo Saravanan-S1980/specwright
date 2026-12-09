@@ -268,7 +268,7 @@ class PrototypeBuildRow(Base):
 
     project_id: Mapped[str] = mapped_column(String, primary_key=True)
     design_version: Mapped[int] = mapped_column(Integer, primary_key=True)
-    status: Mapped[str] = mapped_column(String)  # running, built (the build check passed) or failed
+    status: Mapped[str] = mapped_column(String)  # running, ready, needs_review (the gate, ADR 0041) or failed. Old rows say built.
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     report: Mapped[dict | None] = mapped_column(JSON, nullable=True)  # a BuildReport, once the agent stopped

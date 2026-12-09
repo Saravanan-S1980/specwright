@@ -199,6 +199,8 @@ class Replay:
 
         shutil.rmtree(out_dir, ignore_errors=True)
         shutil.copytree(PROTOTYPE_BUILD / "built", out_dir / "dist")
+        if (PROTOTYPE_BUILD / "vision.json").is_file():  # the vision check's saved flags for this build: advice shown beside the report
+            shutil.copy(PROTOTYPE_BUILD / "vision.json", out_dir / "vision.json")
         saved = json.loads((PROTOTYPE_BUILD / "report.json").read_text(encoding="utf-8"))
         return BuildReport.model_validate({**saved, "project_id": project_id, "design_version": design_version})
 

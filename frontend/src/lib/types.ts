@@ -120,15 +120,66 @@ export type DesignRecord = {
   history: { version: number; prd_version: number; screens: number; checks_passed: number; criteria_flagged: number; accepted: boolean }[];
 };
 
-// Session 26 and 27: the prototype build, and the trace behind a tagged element of it (ADR 0038, ADR 0040).
+// Session 26, 27 and 28: the prototype build, its repair rounds, and the trace behind a tagged element of it (ADR 0038, 0040, 0041).
+// What the checks said at one moment, as numbers.
+export type BuildStanding = {
+  checks_passed: number;
+  checks_total: number;
+  click_through_ran: boolean;
+  dead_links: number;
+  missing_steps: number;
+  flows_completed: number;
+  flows_total: number;
+  failures: number;
+};
+
+// One run of the agent. Round 0 is the first build, 1 and 2 are repairs. A repair that did not help was undone (kept: false).
+export type BuildRound = {
+  round: number;
+  before: BuildStanding | null;
+  after: BuildStanding;
+  kept: boolean;
+  reason: string;
+  failures_sent: number;
+  turns: number;
+  tool_calls: number;
+  cost_usd: number;
+  duration_s: number;
+  stop_reason: string;
+  error: string | null;
+};
+
+export type BuildFailure = { key: string; kind: string; id: string; detail: string };
+
+// The vision check's flags for a build (Session 28, ADR 0042). Advice: the backend's `status` never reads it.
+export type VisionFlag = {
+  screen: string;
+  screen_name: string;
+  state: string;
+  kind: string;
+  name: string;
+  reason: string;
+  explained_by_state: boolean;
+};
+
+export type VisionReport = {
+  prompt: string;
+  model: string;
+  timestamp: string;
+  summary: { pictures?: number; items_checked?: number; flags?: number; flags_explained_by_state?: number; flags_unexplained?: number };
+  flags: VisionFlag[];
+};
+
 export type PrototypeRecord = {
   project_id: string;
   design_version: number;
-  status: "running" | "built" | "failed";
+  // ready and needs_review are the gate, decided by the backend. failed means the job crashed.
+  status: "running" | "ready" | "needs_review" | "failed";
   started_at: string;
   finished_at: string | null;
   error: string | null;
   url: string | null;
+  vision?: VisionReport | null;
   report: {
     outcome: string;
     turns: number;
@@ -138,6 +189,11 @@ export type PrototypeRecord = {
     max_cost_usd: number;
     checks: CheckResult[];
     denied: { tool: string; reason: string; detail: string }[];
+    // Builds from before Session 28 have none of these.
+    click_through?: { ran: boolean; error: string | null; flows_total: number; flows_completed: number; steps_total: number; steps_ok: number; dead_links: number; missing_steps: number } | null;
+    rounds?: BuildRound[];
+    failures?: BuildFailure[];
+    repair_skipped?: string;
   } | null;
 };
 

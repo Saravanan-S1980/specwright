@@ -1,0 +1,358 @@
+{
+  "dataset": "design_v1",
+  "prompt": "prototype_builder_v2",
+  "model": "claude-sonnet-5-5",
+  "max_turns": 40,
+  "max_cost_usd": 3.0,
+  "timestamp": "2026-12-08T14-14-21Z",
+  "planted": {
+    "modal_screen": "SC-4",
+    "steps_on_that_screen": 7,
+    "criteria_removed": [
+      "FT-4.AC3",
+      "FT-4.AC4"
+    ]
+  },
+  "score": {
+    "status": "ready",
+    "dead_links": 0,
+    "flows_completed": 20,
+    "flows_total": 20,
+    "failures_left": 0,
+    "rounds": [
+      {
+        "round": 0,
+        "kept": true,
+        "reason": "",
+        "failures": 4,
+        "checks_passed": 4,
+        "checks_total": 5,
+        "click_through_ran": true,
+        "dead_links": 2,
+        "flows_completed": 19,
+        "flows_total": 20,
+        "turns": 21,
+        "cost_usd": 0.719854,
+        "failures_before": null
+      },
+      {
+        "round": 1,
+        "kept": true,
+        "reason": "Failures dropped from 4 to 0 and nothing new broke.",
+        "failures": 0,
+        "checks_passed": 5,
+        "checks_total": 5,
+        "click_through_ran": true,
+        "dead_links": 0,
+        "flows_completed": 20,
+        "flows_total": 20,
+        "turns": 4,
+        "cost_usd": 0.042043,
+        "failures_before": 4
+      }
+    ],
+    "outcome": "finished",
+    "stop_reason": "success",
+    "build_passed": true,
+    "checks_passed": 5,
+    "checks_total": 5,
+    "check_pass_rate": 1.0,
+    "checks": {
+      "build": true,
+      "routes": true,
+      "flow_steps": true,
+      "traceability": true,
+      "no_external_calls": true
+    },
+    "turns": 25,
+    "tool_calls": 23,
+    "cost_usd": 0.761897,
+    "wall_time_s": 269.7,
+    "denied_calls": 0,
+    "files": 6,
+    "source_lines": 829
+  },
+  "report": {
+    "project_id": "probe-design_v1",
+    "design_version": 1,
+    "outcome": "finished",
+    "stop_reason": "success",
+    "error": null,
+    "prompt": "prototype_builder_v2",
+    "model": "claude-sonnet-5-5",
+    "max_turns": 40,
+    "max_cost_usd": 3.0,
+    "turns": 25,
+    "tool_calls": 23,
+    "cost_usd": 0.761897,
+    "duration_s": 269.7,
+    "checks": [
+      {
+        "name": "build",
+        "passed": true,
+        "problems": []
+      },
+      {
+        "name": "routes",
+        "passed": true,
+        "problems": []
+      },
+      {
+        "name": "flow_steps",
+        "passed": true,
+        "problems": []
+      },
+      {
+        "name": "traceability",
+        "passed": true,
+        "problems": []
+      },
+      {
+        "name": "no_external_calls",
+        "passed": true,
+        "problems": []
+      }
+    ],
+    "denied": [],
+    "turn_log": [
+      {
+        "turn": 1,
+        "tools": [
+          "Read /home/user/specwright/prototypes/probe-design_v1/design-v1/design.json"
+        ],
+        "errors": 0,
+        "input_tokens": 2,
+        "output_tokens": 77,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 6665,
+        "cost_usd": 0.017437
+      },
+      {
+        "turn": 2,
+        "tools": [
+          "Read /home/user/specwright/prototypes/probe-design_v1/design-v1/design.json",
+          "Read /home/user/specwright/prototypes/probe-design_v1/design-v1/src/main.tsx"
+        ],
+        "errors": 1,
+        "input_tokens": 2,
+        "output_tokens": 200,
+        "cache_read_tokens": 6665,
+        "cache_write_tokens": 26683,
+        "cost_usd": 0.070045
+      },
+      {
+        "turn": 3,
+        "tools": [
+          "Read /home/user/specwright/prototypes/probe-design_v1/design-v1/src",
+          "Read /home/user/specwright/prototypes/probe-design_v1/design-v1/index.html"
+        ],
+        "errors": 1,
+        "input_tokens": 2,
+        "output_tokens": 2691,
+        "cache_read_tokens": 33348,
+        "cache_write_tokens": 9415,
+        "cost_usd": 0.057121
+      },
+      {
+        "turn": 4,
+        "tools": [
+          "Write /home/user/specwright/prototypes/probe-design_v1/design-v1/src/index.css",
+          "Write /home/user/specwright/prototypes/probe-design_v1/design-v1/src/main.tsx",
+          "Write /home/user/specwright/prototypes/probe-design_v1/design-v1/src/ui.tsx"
+        ],
+        "errors": 0,
+        "input_tokens": 2,
+        "output_tokens": 5282,
+        "cache_read_tokens": 42763,
+        "cache_write_tokens": 2975,
+        "cost_usd": 0.068814
+      },
+      {
+        "turn": 5,
+        "tools": [
+          "Write /home/user/specwright/prototypes/probe-design_v1/design-v1/src/screens1.tsx"
+        ],
+        "errors": 0,
+        "input_tokens": 2,
+        "output_tokens": 15922,
+        "cache_read_tokens": 45738,
+        "cache_write_tokens": 5563,
+        "cost_usd": 0.182279
+      },
+      {
+        "turn": 6,
+        "tools": [
+          "Write /home/user/specwright/prototypes/probe-design_v1/design-v1/src/screens2.tsx",
+          "Write /home/user/specwright/prototypes/probe-design_v1/design-v1/src/App.tsx",
+          "Edit /home/user/specwright/prototypes/probe-design_v1/design-v1/src/ui.tsx",
+          "Bash npm install"
+        ],
+        "errors": 0,
+        "input_tokens": 2,
+        "output_tokens": 9387,
+        "cache_read_tokens": 51301,
+        "cache_write_tokens": 16044,
+        "cost_usd": 0.144244
+      },
+      {
+        "turn": 7,
+        "tools": [
+          "Bash npm run build"
+        ],
+        "errors": 1,
+        "input_tokens": 2,
+        "output_tokens": 50,
+        "cache_read_tokens": 67345,
+        "cache_write_tokens": 9710,
+        "cost_usd": 0.038248
+      },
+      {
+        "turn": 8,
+        "tools": [
+          "Bash npm run lint",
+          "Edit /home/user/specwright/prototypes/probe-design_v1/design-v1/src/ui.tsx",
+          "Edit /home/user/specwright/prototypes/probe-design_v1/design-v1/src/ui.tsx",
+          "Edit /home/user/specwright/prototypes/probe-design_v1/design-v1/src/ui.tsx",
+          "Edit /home/user/specwright/prototypes/probe-design_v1/design-v1/src/ui.tsx"
+        ],
+        "errors": 0,
+        "input_tokens": 2,
+        "output_tokens": 823,
+        "cache_read_tokens": 77055,
+        "cache_write_tokens": 1562,
+        "cost_usd": 0.02755
+      },
+      {
+        "turn": 9,
+        "tools": [
+          "Bash npm run build"
+        ],
+        "errors": 0,
+        "input_tokens": 2,
+        "output_tokens": 50,
+        "cache_read_tokens": 78617,
+        "cache_write_tokens": 1250,
+        "cost_usd": 0.019352
+      },
+      {
+        "turn": 10,
+        "tools": [],
+        "errors": 0,
+        "input_tokens": 2,
+        "output_tokens": 601,
+        "cache_read_tokens": 79867,
+        "cache_write_tokens": 279,
+        "cost_usd": 0.022685
+      },
+      {
+        "turn": 11,
+        "tools": [
+          "Edit /home/user/specwright/prototypes/probe-design_v1/design-v1/src/main.tsx",
+          "Edit /home/user/specwright/prototypes/probe-design_v1/design-v1/src/screens1.tsx",
+          "Bash npm run build"
+        ],
+        "errors": 0,
+        "input_tokens": 2,
+        "output_tokens": 1101,
+        "cache_read_tokens": 80146,
+        "cache_write_tokens": 1650,
+        "cost_usd": 0.031168
+      },
+      {
+        "turn": 12,
+        "tools": [],
+        "errors": 0,
+        "input_tokens": 2,
+        "output_tokens": 211,
+        "cache_read_tokens": 81796,
+        "cache_write_tokens": 1530,
+        "cost_usd": 0.022298
+      }
+    ],
+    "files": [
+      "src/App.tsx",
+      "src/index.css",
+      "src/main.tsx",
+      "src/screens1.tsx",
+      "src/screens2.tsx",
+      "src/ui.tsx"
+    ],
+    "session_id": "41b41fc4-4d38-5402-8d3c-3489cd8e2da7",
+    "click_through": {
+      "ran": true,
+      "error": null,
+      "flows_total": 20,
+      "flows_completed": 20,
+      "steps_total": 95,
+      "steps_ok": 95,
+      "dead_links": 0,
+      "missing_steps": 0,
+      "state_mismatches": 0,
+      "problems": []
+    },
+    "rounds": [
+      {
+        "round": 0,
+        "before": null,
+        "after": {
+          "checks_passed": 4,
+          "checks_total": 5,
+          "click_through_ran": true,
+          "dead_links": 2,
+          "missing_steps": 0,
+          "flows_completed": 19,
+          "flows_total": 20,
+          "failures": 4
+        },
+        "kept": true,
+        "reason": "",
+        "failures_sent": 0,
+        "turns": 21,
+        "tool_calls": 20,
+        "cost_usd": 0.719854,
+        "duration_s": 243.0,
+        "stop_reason": "success",
+        "error": null
+      },
+      {
+        "round": 1,
+        "before": {
+          "checks_passed": 4,
+          "checks_total": 5,
+          "click_through_ran": true,
+          "dead_links": 2,
+          "missing_steps": 0,
+          "flows_completed": 19,
+          "flows_total": 20,
+          "failures": 4
+        },
+        "after": {
+          "checks_passed": 5,
+          "checks_total": 5,
+          "click_through_ran": true,
+          "dead_links": 0,
+          "missing_steps": 0,
+          "flows_completed": 20,
+          "flows_total": 20,
+          "failures": 0
+        },
+        "kept": true,
+        "reason": "Failures dropped from 4 to 0 and nothing new broke.",
+        "failures_sent": 4,
+        "turns": 4,
+        "tool_calls": 3,
+        "cost_usd": 0.042043,
+        "duration_s": 26.8,
+        "stop_reason": "success",
+        "error": null
+      }
+    ],
+    "failures": [],
+    "repair_skipped": "",
+    "checks_passed": 5,
+    "build_passed": true,
+    "all_checks_passed": true,
+    "status": "ready"
+  },
+  "archive": "evals/results/2026-12-08T14-14-21Z_repair_probe_design_v1_prototype_builder_v2_claude-sonnet-5-5_build.tar.gz"
+}

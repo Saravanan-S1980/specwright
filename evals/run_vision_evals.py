@@ -32,14 +32,14 @@ from pathlib import Path
 from typing import Literal
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(Path(__file__).resolve().parent))  # for prototype_browser and run_evals
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # for run_evals
 sys.path.insert(0, str(ROOT / "backend"))
 
-import prototype_browser as pbrowser  # noqa: E402
 from pydantic import BaseModel, Field  # noqa: E402
 from run_evals import read_trace_since, usage_and_cost  # noqa: E402
 
 from app import llm  # noqa: E402
+from app import prototype_browser as pbrowser  # noqa: E402
 from app.config import settings  # noqa: E402
 
 RESULTS_DIR = ROOT / "evals" / "results"
@@ -78,13 +78,14 @@ def expected_items(screen: dict, state: dict) -> list[tuple[str, str]]:
     return [("component", c["name"]) for c in screen["components"]] + [("state", state["name"])]
 
 
-def build_question(screen: dict, state: dict) -> str:
+def build_question(screen: dict, state: dict, pictures: int = 1) -> str:
     """The screen's spec and the state, as text. Escaped, because the words came from uploads, through earlier stages."""
     spec = {"id": screen["id"], "name": screen["name"], "purpose": screen["purpose"],
             "components": [{"type": c["type"], "name": c["name"], "shows": c["shows"], "actions": c["actions"]} for c in screen["components"]]}
     return (f"<screen>\n{escape(json.dumps(spec, indent=1, ensure_ascii=False), quote=False)}\n</screen>\n\n"
             f"<state name=\"{escape(state['name'])}\">\n{escape(state['description'], quote=False)}\n</state>\n\n"
-            "The screenshot is above. Answer for every listed component and for the state.")
+            + ("The screenshot is above. " if pictures == 1 else f"The {pictures} pictures are above: all the same screen in the same state, the first as it opens and the others after one click. ")
+            + "Answer for every listed component and for the state.")
 
 
 def flags_for(screen: dict, state: dict, verdict: VisionVerdict | None, error: str | None = None) -> list[dict]:
@@ -114,8 +115,101 @@ def summarize(pictures: list[dict]) -> dict:
 
 # ---- the browser and the model ---------------------------------------------------------------
 
+MAX_CLICKS = 40  # buttons tried on one screen in one state, looking for the one that opens a dialog
+MAX_VARIANTS = 4  # extra pictures for one screen in one state (tabs and dialogs), so one call stays small
+SHELL_BUTTONS = {"messages"}  # the app shell's own drawer is on every screen. It is not part of any screen's design
+
+# Every visible line of text on the page. A dialog is whatever new text a click brings, drawn as a fixed overlay or as a plain box in the page.
+_LINES_JS = "() => document.body.innerText.split('\\n').map(l => l.trim()).filter(Boolean)"
+
+
+def snap(page, path: Path) -> None:
+    page.evaluate("document.activeElement && document.activeElement.blur()")  # a clicked button keeps a focus ring, which would make "the same picture" differ
+    page.mouse.move(0, 0)
+    page.wait_for_timeout(60)
+    height = min(page.evaluate("document.documentElement.scrollHeight"), MAX_SHOT_HEIGHT)
+    page.screenshot(path=str(path), type="jpeg", quality=70, full_page=True, clip={"x": 0, "y": 0, "width": 1280, "height": height})
+
+
+def tab_labels(screen: dict) -> list[str]:
+    """The tab names a screen's tabs component lists, in order."""
+    return [label for c in screen["components"] if c["type"] == "tabs" for label in c["shows"]]
+
+
+def has_modal(screen: dict) -> bool:
+    return any(c["type"] == "modal" for c in screen["components"])
+
+
+def extra_pictures(page, base: str, screen: dict, state: dict, path_stem: Path) -> list[dict]:
+    """Pictures of what a person sees after one more click: each tab visited, and each dialog opened through the button that opens it.
+
+    A tab or a modal is on a screen in the design but not on the picture the screen opens with, so judging only that
+    first picture flags them as missing (the Session 28 vision flags, groups 2 and 3). Tabs come from the screen's tabs
+    component. Dialogs are found by clicking every button on a screen that lists a modal, resetting the page after each,
+    and keeping a picture when the click did not change the address and new text is now on screen. A dialog can be a
+    fixed overlay or a plain box in the page, so the test is "new text", not "overlay".
+    """
+    address = pbrowser.screen_address(base, screen["id"], state["name"])
+    first = path_stem.with_name(path_stem.name + "__0.jpg")
+    snap(page, first)
+    base_bytes = first.read_bytes()
+    out: list[dict] = []
+
+    def fresh() -> None:
+        pbrowser.open_fresh(page, address)
+        page.wait_for_timeout(SETTLE_MS)
+
+    for label in tab_labels(screen):
+        fresh()
+        spot = page.get_by_role("tab", name=label, exact=True)
+        spot = spot if spot.count() else page.get_by_text(label, exact=True)
+        if not spot.count():
+            continue
+        try:
+            spot.first.click(timeout=1500)
+        except Exception:  # not clickable: nothing to show for it
+            continue
+        page.wait_for_timeout(200)
+        path = path_stem.with_name(f"{path_stem.name}__{len(out) + 1}.jpg")
+        snap(page, path)
+        if path.read_bytes() == base_bytes:  # the tab that was already showing
+            path.unlink()
+            continue
+        out.append({"caption": f"after clicking the tab \"{label}\"", "path": path})
+    if has_modal(screen) and len(out) < MAX_VARIANTS:
+        fresh()
+        lines_before = set(page.evaluate(_LINES_JS))
+        tabs = {label.lower() for label in tab_labels(screen)}
+        clickable = page.locator("button:visible, [role=button]:visible, [role=tab]:visible, a:visible")
+        total = min(clickable.count(), MAX_CLICKS)
+        seen: set[frozenset] = set()
+        for i in range(total):
+            if len(out) >= MAX_VARIANTS:
+                break
+            fresh()
+            spot = page.locator("button:visible, [role=button]:visible, [role=tab]:visible, a:visible").nth(i)
+            label = (spot.inner_text() or spot.get_attribute("aria-label") or "").strip().replace("\n", " ")[:60]
+            if label.lower() in SHELL_BUTTONS | tabs:  # a tab shows its own content, not a dialog
+                continue
+            address_before = page.evaluate("location.hash")
+            try:
+                spot.click(timeout=1000)
+            except Exception:
+                continue
+            page.wait_for_timeout(200)
+            if page.evaluate("location.hash") != address_before:  # a flow step or the state switcher: it went somewhere, it opened nothing
+                continue
+            new_lines = frozenset(set(page.evaluate(_LINES_JS)) - lines_before)
+            if new_lines and new_lines not in seen:
+                seen.add(new_lines)
+                path = path_stem.with_name(f"{path_stem.name}__{len(out) + 1}.jpg")
+                snap(page, path)
+                out.append({"caption": f"after clicking \"{label}\" (a dialog opened)", "path": path})
+    return [{"caption": "the screen as it opens", "path": first}, *out]
+
+
 def take_pictures(browser, folder: Path, shots_dir: Path) -> tuple[dict, list[dict]]:
-    """A screenshot of every screen in every state. Returns the design and, per picture, what was taken."""
+    """Pictures of every screen in every state: the screen as it opens, plus one per tab and per dialog it can show."""
     design = pbrowser.load_design(folder)
     shots_dir.mkdir(parents=True, exist_ok=True)
     pictures = []
@@ -126,19 +220,24 @@ def take_pictures(browser, folder: Path, shots_dir: Path) -> tuple[dict, list[di
                 for state in screen["states"]:
                     pbrowser.open_fresh(page, pbrowser.screen_address(base, screen["id"], state["name"]))
                     page.wait_for_timeout(SETTLE_MS)
-                    height = min(page.evaluate("document.documentElement.scrollHeight"), MAX_SHOT_HEIGHT)
-                    path = shots_dir / f"{screen['id']}_{state['name'].replace(' ', '-')}.jpg"
-                    page.screenshot(path=str(path), type="jpeg", quality=70, full_page=True, clip={"x": 0, "y": 0, "width": 1280, "height": height})
-                    pictures.append({"screen": screen["id"], "state": state["name"], "path": path, "landed": pbrowser.current_route(page)})
+                    landed = pbrowser.current_route(page)
+                    stem = shots_dir / f"{screen['id']}_{state['name'].replace(' ', '-')}"
+                    shots = extra_pictures(page, base, screen, state, stem)
+                    pictures.append({"screen": screen["id"], "state": state["name"], "shots": shots, "path": shots[0]["path"], "landed": landed})
         finally:
             page.close()
     return design, pictures
 
 
-def ask_model(system: str, screen: dict, state: dict, path: Path) -> tuple[VisionVerdict | None, str | None]:
-    image = base64.standard_b64encode(path.read_bytes()).decode()
-    content = [{"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": image}},
-               {"type": "text", "text": build_question(screen, state)}]
+def ask_model(system: str, screen: dict, state: dict, shots) -> tuple[VisionVerdict | None, str | None]:
+    """`shots` is a picture path, or a list of (caption, path) for the screen as it opens and what a click shows."""
+    if isinstance(shots, Path):
+        shots = [("the screen as it opens", shots)]
+    content: list[dict] = []
+    for n, (caption, path) in enumerate(shots, start=1):
+        content.append({"type": "text", "text": f"Picture {n}: {caption}."})
+        content.append({"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": base64.standard_b64encode(path.read_bytes()).decode()}})
+    content.append({"type": "text", "text": build_question(screen, state, len(shots))})
     try:
         return llm.call_structured(settings.model_main, system, content, VisionVerdict), None
     except llm.StructuredOutputError as exc:
@@ -154,18 +253,31 @@ def run_folder(browser, folder: Path, stem: Path, workers: int) -> dict:
     def check(picture: dict) -> dict:
         screen = screens[picture["screen"]]
         state = next(s for s in screen["states"] if s["name"] == picture["state"])
-        verdict, error = ask_model(system, screen, state, picture["path"])
+        verdict, error = ask_model(system, screen, state, [(s["caption"], s["path"]) for s in picture["shots"]])
         return {"screen": screen["id"], "screen_name": screen["name"], "state": state["name"], "state_description": state["description"],
                 "items_checked": len(expected_items(screen, state)), "flags": flags_for(screen, state, verdict, error),
-                "picture": str(picture["path"].relative_to(ROOT))}
+                "extra_pictures": [s["caption"] for s in picture["shots"][1:]],
+                "picture": str(picture["path"].relative_to(ROOT)), "pictures": [str(s["path"].relative_to(ROOT)) for s in picture["shots"]]}
 
     with ThreadPoolExecutor(max_workers=workers) as pool:
         results = list(pool.map(check, pictures))
     for r, p in zip(results, pictures):
         if not r["flags"]:
-            p["path"].unlink()  # only the pictures you need to review are kept
-            r["picture"] = ""
-    return {"folder": str(folder.relative_to(ROOT)) if folder.is_relative_to(ROOT) else str(folder), "summary": summarize(results), "pictures": results}
+            for shot in p["shots"]:
+                shot["path"].unlink()  # only the pictures you need to review are kept
+            r["picture"], r["pictures"] = "", []
+    run = {"folder": str(folder.relative_to(ROOT)) if folder.is_relative_to(ROOT) else str(folder), "summary": summarize(results), "pictures": results}
+    save_for_the_tab(folder, run)
+    return run
+
+
+def save_for_the_tab(folder: Path, run: dict) -> None:
+    """The flags go in the build's folder as `vision.json`, which the Prototype tab shows. They are advice, never part of the gate (ADR 0042)."""
+    flags = [{"screen": p["screen"], "screen_name": p["screen_name"], "state": p["state"], **f} for p in run["pictures"] for f in p["flags"]]
+    flags.sort(key=lambda f: f["explained_by_state"])  # unexplained first
+    saved = {"prompt": settings.prototype_vision_prompt, "model": settings.model_main, "timestamp": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+             "summary": run["summary"], "flags": flags}
+    (folder / "vision.json").write_text(json.dumps(saved, indent=1), encoding="utf-8")
 
 
 # ---- the report ------------------------------------------------------------------------------
@@ -197,7 +309,7 @@ def render_flagged(result: dict) -> str:
             note = " (the state's description explains it)" if f["explained_by_state"] else ""
             lines += [f"## {run['folder']}: {p['screen']} {p['screen_name']}, state `{p['state']}`: {f['kind']} `{f['name']}` not seen{note}", "",
                       f"- Model's reason: {f['reason']}", f"- State, as designed: {p['state_description']}",
-                      f"- Picture: `{p['picture']}`", "", "Ruling: ", ""]
+                      f"- Pictures: " + ", ".join(f"`{x}`" for x in (p.get("pictures") or [p["picture"]])), "", "Ruling: ", ""]
     if not items:
         lines.append("Nothing was flagged.")
     return "\n".join(lines) + "\n"
