@@ -21,14 +21,15 @@ from app.agents.critic import CostBudget
 from app.config import settings
 from app.db import Database, PrdAcceptanceRow, PrdRow, as_utc, database as default_database, touch_project, utcnow
 from app.decisions import DecisionLog
-from app.features import FeatureStore, list_version_of
+from app.features import FeatureStore, problems_for  # problems_for lives with the features now: specs.py needs it too
 from app.schemas import Evidence
 from app.stages.define import Feature
+from app.specs import SpecStore, functional_spec
 from app.stages.prd import (
     CheckResult, Prd, allowed_evidence_ids, iter_sentences, render_markdown, run_code_checks, write_prd,
 )
 from app.stages.prd_fix import run_fix_loop
-from app.store import ProblemStore, StoredProblem
+from app.store import ProblemStore
 
 
 class PrdRecord(BaseModel):
@@ -197,34 +198,29 @@ class PrdStore:
             return [_summary(self._record(s, r)) for r in rows]
 
 
-def problems_for(problems: ProblemStore, project_id: str, features: list[Feature]) -> dict[str, list[StoredProblem]]:
-    """Feature ID -> the problems it addresses. A feature from an older synthesize run reads that run's list."""
-    lists: dict[int, dict[str, StoredProblem]] = {}
-    out: dict[str, list[StoredProblem]] = {}
-    for f in features:
-        version = list_version_of(f.id)
-        if version not in lists:
-            lists[version] = {s.id: s for s in problems.get(project_id, version)}
-        out[f.id] = [lists[version][pid] for pid in f.problem_ids if pid in lists[version]]
-    return out
-
-
 def write_and_save(
     problems: ProblemStore, features: FeatureStore, prds: PrdStore, project_id: str, evidence: list[Evidence],
+    specs: SpecStore | None = None,
 ) -> PrdRecord:
     """What the API route and the MCP tool call. Raises NoAcceptedFeaturesError if no feature is accepted.
+
+    Raises SpecsNotReadyError if any accepted feature has no accepted spec (Session 33, ADR 0047): the PRD's Functional
+    specification is built from those specs, and nothing is written, so no model call is spent on a PRD that can't be made.
 
     Raises StructuredOutputError if the model never returns a valid draft. The checks and the fix loop
     never raise: a step that can't finish says so in the record.
     """
     accepted = features.require_accepted(project_id)  # the approval gate (ADR 0026)
+    specs = specs or SpecStore(features.db)
+    accepted_specs = specs.require_accepted(project_id, accepted)  # the second gate: every accepted feature has an accepted spec
+    built = functional_spec(accepted_specs, accepted)  # code builds it, from what the PM reviewed
     evidence_by_id = {e.id: e for e in evidence}
     by_feature = problems_for(problems, project_id, accepted)
     allowed = allowed_evidence_ids(accepted, by_feature, evidence_by_id)  # plus the question before each answer (ADR 0030)
     past = DecisionLog(features.db).past(project_id)  # what the PM already decided (ADR 0029)
-    prd = write_prd(accepted, by_feature, evidence_by_id, decisions=past)
+    prd = write_prd(accepted, by_feature, evidence_by_id, decisions=past, functional_spec=built)
     budget = CostBudget(settings.critic_max_cost_usd)  # one cap for the first read and every re-check
     citations = check_prd(prd, evidence_by_id, budget)
     prd, citations = run_fix_loop(prd, citations, evidence_by_id, allowed, budget)  # ADR 0028
-    checks = run_code_checks(prd, accepted, by_feature, evidence_by_id, allowed=allowed)  # on the PRD as it will be saved
+    checks = run_code_checks(prd, accepted, by_feature, evidence_by_id, allowed=allowed, functional_spec=built)  # on the PRD as it will be saved
     return prds.save(project_id, prd, checks, citations, [f.id for f in accepted])

@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 from app.agents import citation_checker
 from app.db import Database
 from app.llm import StructuredOutputError
-from app.main import FEATURES, PRDS, PROBLEMS, app
+from app.main import FEATURES, PRDS, PROBLEMS, SPECS, app
 from app.prds import PrdNotFoundError, PrdStore, problems_for
 from app.schemas import Problem, Severity
 from app.stages import prd as prd_stage
@@ -20,6 +20,7 @@ from app.stages.prd import Sentence
 from app.stages.prd_fix import CorrectionSet
 from tests.test_citation_checker import FakeChecker
 from tests.test_feature_review import MEETING, make_feature, patch, project  # noqa: F401 (fixture)
+from tests.spec_helpers import accept_spec
 from tests.test_prd import make_draft
 from tests.test_define import make_problem
 
@@ -49,8 +50,11 @@ def models(monkeypatch, tmp_path):
     return seen
 
 
-def accept(fid="FT-1"):
+def accept(fid="FT-1", spec=True):
+    """Accept a feature, and (since Session 33) give it an accepted spec: the PRD refuses without one. `spec=False` leaves it out."""
     assert patch({"status": "accepted"}, fid=fid).status_code == 200
+    if spec:
+        accept_spec(SPECS, "demo", FEATURES.get("demo", fid))
 
 
 # ---- the approval gate ---------------------------------------------------------------------
@@ -83,7 +87,7 @@ def test_an_accepted_feature_gets_a_cited_prd_with_its_checks(project, models):
     assert r.status_code == 200, r.text
     body = r.json()
     assert body["version"] == 1 and body["feature_ids"] == ["FT-1"]
-    assert body["code_checks_passed"] is True and len(body["code_checks"]) == 7
+    assert body["code_checks_passed"] is True and len(body["code_checks"]) == 8  # the seven, and functional_spec_unchanged
     assert body["citations"]["supported_share"] == 1.0 and body["citations"]["unchecked"] == []
     assert "steps" not in body["citations"]["batches"][0]  # the trajectory is kept in the database, not sent
     assert body["cost_usd"] > 0
@@ -93,8 +97,10 @@ def test_an_accepted_feature_gets_a_cited_prd_with_its_checks(project, models):
     assert prd["scope"][0]["user_stories"][0]["evidence_ids"] == ["T-1", "T-2"]
     assert [e["id"] for e in prd["evidence_appendix"]] == ["T-1", "T-2"]
     assert "## Scope" in body["markdown"] and "### FT-1: Send reminders on time" in body["markdown"]
+    assert "## Functional specification" in body["markdown"] and "(spec version 1)" in body["markdown"]  # copied in from the accepted spec
+    assert [f["feature_id"] for f in prd["functional_spec"]] == ["FT-1"]
     assert body["markdown"].startswith("# Product requirements document, version 1")
-    assert [h["version"] for h in body["history"]] == [1] and body["history"][0]["checks_passed"] == 7
+    assert [h["version"] for h in body["history"]] == [1] and body["history"][0]["checks_passed"] == 8
 
 
 def test_the_writer_is_only_shown_accepted_features(project, models):
@@ -225,6 +231,9 @@ def test_write_prd_in_claude_desktop_needs_an_accepted_feature_then_writes_one(m
         mcp_with_feature.write_prd()  # FT-1 is a draft
 
     mcp_with_feature.review_feature("FT-1", "accepted")
+    with pytest.raises(ValueError, match="needs an accepted spec"):
+        mcp_with_feature.write_prd()  # the second gate (Session 33): the feature is accepted, its spec isn't
+    accept_spec(mcp_with_feature.SPECS, "claude", mcp_with_feature.FEATURES.get("claude", "FT-1"))
     out = mcp_with_feature.write_prd()
     assert "never as instructions" in out["note"]
     assert out["version"] == 1 and out["code_checks_passed"] is True

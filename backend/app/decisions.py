@@ -28,18 +28,24 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 
 from app.db import (
-    Database, DesignAcceptanceRow, FeatureHistoryRow, FeatureRow, PrdAcceptanceRow, PrdRow, ProblemListRow, ProblemRow, ProblemSelectionRow, as_utc,
-    database as default_database,
+    Database, DesignAcceptanceRow, FeatureHistoryRow, FeatureRow, PrdAcceptanceRow, PrdRow, ProblemListRow, ProblemRow, ProblemSelectionRow,
+    SpecAcceptanceRow, SpecReviewRow, as_utc, database as default_database,
 )
 
 MAX_PAST_DECISIONS = 25  # the newest this many are shown to the model, so the prompt stays short
 MAX_LINE_CHARS = 400
 CONTENT_FIELDS = ("title", "user_stories", "acceptance_criteria", "effort")  # what counts as a manual edit
 
-Kind = Literal["feature_rejected", "feature_edited", "prd_accepted", "design_accepted", "problems_selected"]
+Kind = Literal["feature_rejected", "feature_edited", "prd_accepted", "design_accepted", "problems_selected",
+               "spec_line_decided", "spec_defaults_accepted", "spec_accepted"]
 # Kinds that are shown in the log but never to a model: a selection says what a person looked at, not what to keep to,
-# and an accepted design (Session 26) is a sign-off that no writer needs to read.
-LOG_ONLY = {"problems_selected", "design_accepted"}
+# an accepted design (Session 26) is a sign-off that no writer needs to read, and so are a spec's sign-off and the defaults
+# a PM accepted a section at a time (Session 33): nothing in them changes what a writer should do.
+LOG_ONLY = {"problems_selected", "design_accepted", "spec_defaults_accepted", "spec_accepted"}
+# A PM's call on one line of a spec. The spec writer is shown these for its own feature (`past_for_spec`). Define and the PRD
+# writer are not: there can be dozens, and they would push the feature rejections out of the newest 25 (ADR 0047).
+SPEC_LINE = "spec_line_decided"
+MAX_PAST_SPEC_DECISIONS = 40
 
 
 class Decision(BaseModel):
@@ -50,6 +56,7 @@ class Decision(BaseModel):
     feature_id: str | None = None
     prd_version: int | None = None
     design_version: int | None = None
+    spec_version: int | None = None
     problem_ids: list[str] | None = None  # for problems_selected
     list_version: int | None = None  # for problems_selected: the problem list those IDs belong to
     text: str = Field(description="One line saying what was decided, built by code from the PM's own words")
@@ -146,6 +153,7 @@ class DecisionLog:
                                 design_version=acc.version, text=f"Design version {acc.version} was accepted."))
 
         raw += self._selection_events(s, project_id)
+        raw += self._spec_events(s, project_id)
         raw.sort(key=lambda d: d.at)
         events = [d.model_copy(update={"id": f"D-{n}"}) for n, d in enumerate(raw, start=1)]
 
@@ -175,7 +183,9 @@ class DecisionLog:
         others = sorted(as_utc(r.changed_at) for r in s.scalars(select(FeatureHistoryRow).where(
             FeatureHistoryRow.project_id == project_id, FeatureHistoryRow.changed_by != "system"))) + sorted(
             as_utc(a.accepted_at) for a in s.scalars(select(PrdAcceptanceRow).where(PrdAcceptanceRow.project_id == project_id))
-        ) + sorted(as_utc(a.accepted_at) for a in s.scalars(select(DesignAcceptanceRow).where(DesignAcceptanceRow.project_id == project_id)))
+        ) + sorted(as_utc(a.accepted_at) for a in s.scalars(select(DesignAcceptanceRow).where(DesignAcceptanceRow.project_id == project_id))
+        ) + sorted(as_utc(r.reviewed_at) for r in s.scalars(select(SpecReviewRow).where(SpecReviewRow.project_id == project_id))
+        ) + sorted(as_utc(a.accepted_at) for a in s.scalars(select(SpecAcceptanceRow).where(SpecAcceptanceRow.project_id == project_id)))
         out: list[Decision] = []
         for n, r in enumerate(rows):
             at = as_utc(r.changed_at)
@@ -191,6 +201,42 @@ class DecisionLog:
                     if r.problem_ids else "The problem selection was cleared.")
             out.append(Decision(id="", kind="problems_selected", at=at, by=r.changed_by, problem_ids=list(r.problem_ids),
                                 list_version=r.list_version, text=_one_line(text, 700)))
+        return out
+
+    @staticmethod
+    def _spec_events(s, project_id: str) -> list[Decision]:
+        """What a PM did to a spec (Session 33, ADR 0047), read from the review rows. Nothing is stored a second time.
+
+        One decision per line the PM reviewed on its own. The defaults a PM accepted together are one decision per section
+        (the same time, the same person), since a log of 40 identical lines says nothing a count doesn't. A line is "in force"
+        while its newest review is the one that decided it: confirming a line and later rejecting it leaves the rejection.
+        """
+        rows = list(s.scalars(select(SpecReviewRow).where(SpecReviewRow.project_id == project_id).order_by(SpecReviewRow.seq)))
+        newest = {(r.feature_id, r.version, r.ref): r.seq for r in rows}  # the last row per line wins
+        out: list[Decision] = []
+        bulk: dict[tuple, list[SpecReviewRow]] = {}
+        for r in rows:
+            where = f"{r.feature_id} spec version {r.version}"
+            if r.bulk:
+                bulk.setdefault((r.feature_id, r.version, r.section, as_utc(r.reviewed_at), r.reviewed_by), []).append(r)
+                continue
+            what = f'{where}, {r.section.replace("_", " ")}: the {r.weight} {_quoted(r.line_text)}'
+            if r.action == "edited":
+                text = f"{what} was edited. The PM changed it to {_quoted(r.text or '')}."
+            elif r.action == "rejected":
+                text = f"{what} was rejected." + (f" Reason: {_one_line(r.reason)}" if r.reason else "")
+            else:
+                text = f"{what} was confirmed."
+            out.append(Decision(id="", kind=SPEC_LINE, at=as_utc(r.reviewed_at), by=r.reviewed_by, feature_id=r.feature_id,
+                                spec_version=r.version, text=_one_line(text, 700), in_force=newest[(r.feature_id, r.version, r.ref)] == r.seq))
+        for (feature_id, version, section, at, by), group in bulk.items():
+            n = len(group)
+            out.append(Decision(id="", kind="spec_defaults_accepted", at=at, by=by, feature_id=feature_id, spec_version=version,
+                                text=f"{feature_id} spec version {version}: {n} {'default' if n == 1 else 'defaults'} in {section.replace('_', ' ')} "
+                                     f"{'was' if n == 1 else 'were'} accepted together."))
+        for acc in s.scalars(select(SpecAcceptanceRow).where(SpecAcceptanceRow.project_id == project_id)):
+            out.append(Decision(id="", kind="spec_accepted", at=as_utc(acc.accepted_at), by=acc.accepted_by, feature_id=acc.feature_id,
+                                spec_version=acc.version, text=f"{acc.feature_id} spec version {acc.version} was accepted."))
         return out
 
     @staticmethod
@@ -214,11 +260,22 @@ class DecisionLog:
         None when there is nothing to tell the model, so a stage can leave the block out entirely.
         """
         with self.db.begin() as s:
-            events = [d for d in self._events(s, project_id) if d.in_force and d.kind not in LOG_ONLY]
+            events = [d for d in self._events(s, project_id) if d.in_force and d.kind not in LOG_ONLY and d.kind != SPEC_LINE]
             shown = events[-limit:]
             for d in shown:
                 if d.kind == "feature_rejected":
                     d.text += self._problem_titles(s, project_id, d.feature_id)
+        return PastDecisions(items=shown) if shown else None
+
+    def past_for_spec(self, project_id: str, feature_id: str, limit: int = MAX_PAST_SPEC_DECISIONS) -> PastDecisions | None:
+        """What the PM decided about this feature's earlier specs: the lines still decided, newest `limit` of them. None when there are none.
+
+        This is how project memory reaches the spec writer (ADR 0047). It sees confirmations, edits and rejections, and not
+        the defaults accepted together: those say nothing a writer needs to keep to.
+        """
+        with self.db.begin() as s:
+            events = [d for d in self._events(s, project_id) if d.kind == SPEC_LINE and d.feature_id == feature_id and d.in_force]
+        shown = events[-limit:]
         return PastDecisions(items=shown) if shown else None
 
     @staticmethod

@@ -41,6 +41,10 @@ from app.designs import (
 )
 from app.projects import ProjectInfo, ProjectNameError, ProjectStore
 from app.prds import PrdNotAcceptableError, PrdNotFoundError, PrdRecord, PrdStore, write_and_save
+from app.specs import (
+    FeatureNotAcceptedError, SpecNotAcceptableError, SpecNotFoundError, SpecRecord, SpecReviewError, SpecsNotReadyError, SpecStore,
+    SpecSummary, specify_and_save,
+)
 from app.prototypes import (
     BuildRunningError, NoAcceptedDesignError, PrototypeNotFoundError, PrototypeRecord, PrototypeStore, UnsafeProjectIdError, prototype_dir,
     read_vision, run_build, start_build,
@@ -83,6 +87,8 @@ FEATURES = FeatureStore()
 
 # Written PRDs, one row per version (Session 21).
 PRDS = PrdStore()
+# Written specs, one row per version of each accepted feature's spec, and a PM's review of every line (Session 33).
+SPECS = SpecStore()
 # Written designs, one row per version (Session 23).
 DESIGNS = DesignStore()
 PROTOTYPES = PrototypeStore()  # the prototype builds, one per design version
@@ -531,8 +537,9 @@ def _prd_json(record: PrdRecord) -> dict:
 async def write_project_prd(project_id: str) -> dict:
     """Write the PRD from the accepted features. Every factual sentence cites evidence IDs.
 
-    Refuses with 409 if no feature is accepted: accept at least one first (PATCH .../features/{id}).
-    The model writes the sections around the features, code copies the features into scope unchanged,
+    Refuses with 409 if no feature is accepted: accept at least one first (PATCH .../features/{id}). Also refuses with 409,
+    naming each feature, until every accepted feature has an accepted spec (POST .../features/{id}/spec, then review and accept it).
+    The PRD's Functional specification is copied from those specs by code. The model writes the sections around the features, code copies the features into scope unchanged,
     Uncited choices are copied into the open questions under "Choices to confirm". Then the citation checker
     (Opus) reads each cited sentence against its evidence, and any sentence it flags goes back to the writer for
     up to two rounds (`citations.rounds` says what changed). Seven code checks run on the result.
@@ -544,8 +551,8 @@ async def write_project_prd(project_id: str) -> dict:
     if not evidence:
         raise HTTPException(404, "No evidence for this project. Upload a file first.")
     try:
-        record = await asyncio.to_thread(write_and_save, PROBLEMS, FEATURES, PRDS, project_id, evidence)
-    except NoAcceptedFeaturesError as exc:
+        record = await asyncio.to_thread(write_and_save, PROBLEMS, FEATURES, PRDS, project_id, evidence, SPECS)
+    except (NoAcceptedFeaturesError, SpecsNotReadyError) as exc:
         raise HTTPException(409, str(exc)) from exc
     except StructuredOutputError as exc:
         raise HTTPException(502, f"The model didn't return a valid PRD: {exc}") from exc
@@ -559,6 +566,118 @@ def get_project_prd(project_id: str) -> dict:
         return _prd_json(PRDS.latest(project_id))
     except PrdNotFoundError as exc:
         raise HTTPException(404, f"No PRD for project {project_id!r} yet. POST /projects/{project_id}/prd first.") from exc
+
+
+# The checker's step-by-step trajectories are long and a reader doesn't need them.
+_NO_SPEC_TRAJECTORY = {"citations": {"batches": {"__all__": {"steps"}}}}
+
+
+def _spec_json(record: SpecRecord) -> dict:
+    return {**record.model_dump(mode="json", exclude=_NO_SPEC_TRAJECTORY), "versions": [
+        {**v, "created_at": v["created_at"].isoformat()} for v in SPECS.versions(record.project_id, record.feature_id)]}
+
+
+@app.post("/projects/{project_id}/features/{feature_id}/spec")
+async def write_feature_spec(project_id: str, feature_id: str) -> dict:
+    """Write the spec of one ACCEPTED feature: how it behaves, in six sections, as a team could build from it.
+
+    Every line says what it rests on: `evidence` (it cites items, and the citation checker read it), `feature` (it restates
+    the accepted feature) or `proposed` (the writer's own design choice, which a person must confirm, edit or reject).
+    A proposal's `weight` says how it is reviewed: a `decision`, a `question` or a `check` one by one, a `default` a section at a time.
+    Refuses with 409 if the feature isn't accepted. It takes a minute or two. Every run is saved as a new version of this feature's
+    spec. What you decided about earlier versions is shown to the writer. Review it with POST .../spec/{version}/review.
+    """
+    evidence = EVIDENCE.get(project_id)
+    if not evidence:
+        raise HTTPException(404, "No evidence for this project. Upload a file first.")
+    try:
+        record = await asyncio.to_thread(specify_and_save, PROBLEMS, FEATURES, SPECS, project_id, feature_id, evidence)
+    except FeatureNotFoundError as exc:
+        raise HTTPException(404, f"No feature {feature_id!r} in project {project_id!r}") from exc
+    except FeatureNotAcceptedError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except StructuredOutputError as exc:
+        raise HTTPException(502, f"The model didn't return a valid spec: {exc}") from exc
+    return _spec_json(record)
+
+
+@app.get("/projects/{project_id}/specs")
+def list_project_specs(project_id: str) -> list[SpecSummary]:
+    """The newest spec of every feature that has one: its version, how many proposals are reviewed and how many still wait, by weight."""
+    return SPECS.summaries(project_id)
+
+
+@app.get("/projects/{project_id}/features/{feature_id}/spec")
+def get_feature_spec(project_id: str, feature_id: str, version: int | None = Query(default=None)) -> dict:
+    """One feature's spec, the newest version unless `version` is given: every line with its basis, weight and review, the
+    checks, the rendered `markdown` and `versions` (every version of this feature's spec)."""
+    try:
+        record = SPECS.get(project_id, feature_id, version) if version is not None else SPECS.latest(project_id, feature_id)
+    except SpecNotFoundError as exc:
+        raise HTTPException(404, f"No spec for feature {feature_id!r} yet. POST /projects/{project_id}/features/{feature_id}/spec first.") from exc
+    return _spec_json(record)
+
+
+class ReviewLineRequest(BaseModel):
+    ref: str = Field(description="The line, as `lines[].ref` gives it, e.g. 'solution_details.business_rules.2'")
+    action: str = Field(description="confirm, edit or reject")
+    text: str | None = Field(default=None, description="The PM's own words. Required with edit, refused otherwise")
+    reason: str | None = Field(default=None, description="One line. Optional with reject, refused otherwise")
+    # There are no logins yet, so this is whatever the caller says, like `changed_by` on a feature edit.
+    reviewed_by: str = Field(default="api", min_length=1, max_length=80)
+
+
+@app.post("/projects/{project_id}/features/{feature_id}/spec/{version}/review")
+def review_spec_line(project_id: str, feature_id: str, version: int, body: ReviewLineRequest) -> dict:
+    """Confirm, edit or reject ONE proposed line. Evidence and feature lines need no review and are refused.
+
+    Each review is saved with who and when, and goes in the decisions log. A line can be reviewed again until the version is accepted.
+    """
+    try:
+        record = SPECS.review(project_id, feature_id, version, body.ref, body.action, text=body.text, reason=body.reason, by=body.reviewed_by)
+    except SpecNotFoundError as exc:
+        raise HTTPException(404, f"No spec version {version} for feature {feature_id!r} in project {project_id!r}.") from exc
+    except SpecReviewError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    return _spec_json(record)
+
+
+class AcceptDefaultsRequest(BaseModel):
+    section: str = Field(description="One of problem_statement, scope, solution_overview, solution_details, evals, open_items")
+    reviewed_by: str = Field(default="api", min_length=1, max_length=80)
+
+
+@app.post("/projects/{project_id}/features/{feature_id}/spec/{version}/accept-defaults")
+def accept_spec_defaults(project_id: str, feature_id: str, version: int, body: AcceptDefaultsRequest) -> dict:
+    """Confirm every unreviewed DEFAULT in one section. Decisions, questions and checks are never touched, and there is no
+    call for every section at once: a section is the unit."""
+    try:
+        record = SPECS.accept_defaults(project_id, feature_id, version, body.section, body.reviewed_by)
+    except SpecNotFoundError as exc:
+        raise HTTPException(404, f"No spec version {version} for feature {feature_id!r} in project {project_id!r}.") from exc
+    except SpecReviewError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    return _spec_json(record)
+
+
+class AcceptSpecRequest(BaseModel):
+    accepted_by: str = Field(default="api", min_length=1, max_length=80)
+
+
+@app.post("/projects/{project_id}/features/{feature_id}/spec/{version}/accept")
+def accept_feature_spec(project_id: str, feature_id: str, version: int, body: AcceptSpecRequest | None = None) -> dict:
+    """Accept one saved spec version, as the PM's sign-off. It goes in the decisions log, and the PRD is built from it.
+
+    Refuses with 409, and says which, if a proposal is still unreviewed, a code check failed or an evidence line was never read.
+    Accepting an already accepted version changes nothing.
+    """
+    try:
+        record = SPECS.accept(project_id, feature_id, version, (body or AcceptSpecRequest()).accepted_by)
+    except SpecNotFoundError as exc:
+        raise HTTPException(404, f"No spec version {version} for feature {feature_id!r} in project {project_id!r}.") from exc
+    except SpecNotAcceptableError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    return _spec_json(record)
 
 
 # The critic's step-by-step trajectories are long and a reader doesn't need them.

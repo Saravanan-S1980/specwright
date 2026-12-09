@@ -26,7 +26,7 @@ from app.decisions import DecisionLog
 from app.db import Database, FeatureHistoryRow, FeatureRow, as_utc, database as default_database, touch_project, utcnow
 from app.schemas import AcceptanceCriterion, FeatureStatus, Surface, UserStory
 from app.stages.define import Feature, FeatureResult, define_for_project
-from app.store import ProblemStore
+from app.store import ProblemStore, StoredProblem
 
 MAX_REASON_CHARS = 300
 SURFACES = get_args(Surface)  # ("screen", "message", "system")
@@ -90,6 +90,18 @@ def list_version_of(feature_id: str) -> int:
     """The problem list a feature came from: 2 for FT-3-r2, 1 for FT-3. The inverse of feature_id_for."""
     match = re.fullmatch(r"FT-\d+-r(\d+)", feature_id)
     return int(match.group(1)) if match else 1
+
+
+def problems_for(problems: ProblemStore, project_id: str, features: list[Feature]) -> dict[str, list[StoredProblem]]:
+    """Feature ID -> the problems it addresses. A feature from an older synthesize run reads that run's list."""
+    lists: dict[int, dict[str, StoredProblem]] = {}
+    out: dict[str, list[StoredProblem]] = {}
+    for f in features:
+        version = list_version_of(f.id)
+        if version not in lists:
+            lists[version] = {s.id: s for s in problems.get(project_id, version)}
+        out[f.id] = [lists[version][pid] for pid in f.problem_ids if pid in lists[version]]
+    return out
 
 
 def _to_feature(row: FeatureRow) -> Feature:

@@ -79,7 +79,7 @@ def test_tools_are_registered():
     tools = asyncio.run(server.mcp.list_tools())
     assert {t.name for t in tools} == {
         "synthesize_tickets", "list_datasets", "load_text", "load_dataset", "search_evidence",
-        "find_problems", "define_features", "list_features", "review_feature", "write_prd", "accept_prd", "list_decisions", "design_screens", "accept_design", "build_prototype"}
+        "find_problems", "define_features", "list_features", "review_feature", "specify_feature", "write_prd", "accept_prd", "list_decisions", "design_screens", "accept_design", "build_prototype"}
 
 
 # ---- search_evidence and the tools that load its evidence ----
