@@ -1,0 +1,1747 @@
+{
+  "dataset": "design_v2",
+  "prompt": "prototype_vision_v2",
+  "model": "claude-sonnet-5-5",
+  "timestamp": "2026-12-09T02-54-39Z",
+  "usage": {
+    "api_calls": 102,
+    "input_tokens": 395461,
+    "output_tokens": 50301,
+    "cost_usd": 1.2939
+  },
+  "runs": [
+    {
+      "folder": "prototypes/eval-design_v2-run1/design-v1",
+      "summary": {
+        "screens": 12,
+        "pictures": 51,
+        "items_checked": 299,
+        "flags": 19,
+        "flags_explained_by_state": 14,
+        "flags_unexplained": 5,
+        "pictures_with_flags": 14
+      },
+      "pictures": [
+        {
+          "screen": "SC-1",
+          "screen_name": "Appointments and records",
+          "state": "empty",
+          "state_description": "The selected profile has no appointments or records yet. The empty message is what the user sees, with the action to book a visit.",
+          "items_checked": 11,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-1",
+          "screen_name": "Appointments and records",
+          "state": "loading",
+          "state_description": "A loading spinner banner is shown while the selected profile's appointments and records load.",
+          "items_checked": 11,
+          "flags": [
+            {
+              "kind": "component",
+              "name": "Appointment list",
+              "reason": "The 'Appointment list' card has headers (Doctor, Day and date, Time, Payment, Actions) but only grey placeholder bars, no real rows; loading replaces the data.",
+              "explained_by_state": true
+            },
+            {
+              "kind": "component",
+              "name": "Records list",
+              "reason": "Only a 'Records list' heading with an empty card; no record titles or dates, as it is still loading.",
+              "explained_by_state": true
+            }
+          ],
+          "extra_pictures": [],
+          "picture": "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run1/SC-1_loading__0.jpg",
+          "pictures": [
+            "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run1/SC-1_loading__0.jpg"
+          ]
+        },
+        {
+          "screen": "SC-1",
+          "screen_name": "Appointments and records",
+          "state": "error",
+          "state_description": "An error banner says the appointments could not be loaded, with a link to try again.",
+          "items_checked": 11,
+          "flags": [
+            {
+              "kind": "component",
+              "name": "Appointment list",
+              "reason": "Card titled 'Appointment list' has column headers (Doctor, Day and date, Time, Payment, Actions) but no rows, only 'Not available right now.' because of the load error.",
+              "explained_by_state": true
+            },
+            {
+              "kind": "component",
+              "name": "Records list",
+              "reason": "Only a 'Records list' heading in an empty card; no record titles, dates or rows shown.",
+              "explained_by_state": false
+            }
+          ],
+          "extra_pictures": [],
+          "picture": "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run1/SC-1_error__0.jpg",
+          "pictures": [
+            "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run1/SC-1_error__0.jpg"
+          ]
+        },
+        {
+          "screen": "SC-1",
+          "screen_name": "Appointments and records",
+          "state": "success",
+          "state_description": "The selected profile's own appointments and records are listed, with times in the patient's time zone. Old bookings with names in notes show unchanged under the account holder's own profile. Nothing from other profiles is listed.",
+          "items_checked": 10,
+          "flags": [
+            {
+              "kind": "component",
+              "name": "Records list",
+              "reason": "A 'Records list' heading is shown but the card is empty: no record titles, dates or open actions.",
+              "explained_by_state": false
+            },
+            {
+              "kind": "state",
+              "name": "success",
+              "reason": "Appointments are listed with IST times for Asha Menon, but the records list is empty, so records are not listed as the success state describes.",
+              "explained_by_state": false
+            }
+          ],
+          "extra_pictures": [],
+          "picture": "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run1/SC-1_success__0.jpg",
+          "pictures": [
+            "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run1/SC-1_success__0.jpg"
+          ]
+        },
+        {
+          "screen": "SC-2",
+          "screen_name": "Family profiles",
+          "state": "empty",
+          "state_description": "Only the account holder's own profile is listed and the add-family-member form is untouched.",
+          "items_checked": 7,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-2",
+          "screen_name": "Family profiles",
+          "state": "loading",
+          "state_description": "A loading spinner banner is shown while profiles load or a new profile is saved.",
+          "items_checked": 8,
+          "flags": [
+            {
+              "kind": "component",
+              "name": "Profile list",
+              "reason": "A 'Profile list' card with column headers is shown, but the rows are grey placeholder bars with no profile names, dates of birth or own-profile marker. Loading explains this.",
+              "explained_by_state": true
+            }
+          ],
+          "extra_pictures": [],
+          "picture": "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run1/SC-2_loading__0.jpg",
+          "pictures": [
+            "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run1/SC-2_loading__0.jpg"
+          ]
+        },
+        {
+          "screen": "SC-2",
+          "screen_name": "Family profiles",
+          "state": "error",
+          "state_description": "An error banner says the profile could not be saved or loaded. The form keeps what was typed.",
+          "items_checked": 8,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-2",
+          "screen_name": "Family profiles",
+          "state": "success",
+          "state_description": "The new family member appears in the profile list within 5 seconds, with no phone number needed.",
+          "items_checked": 8,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-3",
+          "screen_name": "New booking",
+          "state": "empty",
+          "state_description": "An untouched booking form. The required 'Who is this visit for?' selector lists all profiles under the login.",
+          "items_checked": 6,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-3",
+          "screen_name": "New booking",
+          "state": "loading",
+          "state_description": "A loading spinner banner is shown while the booking is sent.",
+          "items_checked": 7,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-3",
+          "screen_name": "New booking",
+          "state": "error",
+          "state_description": "The booking is blocked and an error banner says 'Select who the visit is for' when no profile is chosen.",
+          "items_checked": 7,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-3",
+          "screen_name": "New booking",
+          "state": "success",
+          "state_description": "A success banner confirms the booking for the chosen profile.",
+          "items_checked": 7,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-4",
+          "screen_name": "Doctor page",
+          "state": "empty",
+          "state_description": "The doctor has no free slots in the next 30 days. The empty message is shown with the 'Join waitlist' form and date window choice.",
+          "items_checked": 6,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-4",
+          "screen_name": "Doctor page",
+          "state": "loading",
+          "state_description": "A loading spinner banner is shown while the doctor's page loads.",
+          "items_checked": 5,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-4",
+          "screen_name": "Doctor page",
+          "state": "error",
+          "state_description": "An error banner says the page or the waitlist request failed.",
+          "items_checked": 5,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-4",
+          "screen_name": "Doctor page",
+          "state": "success",
+          "state_description": "The doctor has at least one free slot in the next 30 days. Slots are listed and no 'Join waitlist' button is shown.",
+          "items_checked": 4,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-5",
+          "screen_name": "My waitlist",
+          "state": "empty",
+          "state_description": "The patient is on no waitlists. The empty message is shown with a way to find a doctor.",
+          "items_checked": 5,
+          "flags": [
+            {
+              "kind": "component",
+              "name": "Leave waitlist confirm",
+              "reason": "No modal appears in the only picture; with no entries there is no leave button to open it, which fits the empty state.",
+              "explained_by_state": true
+            }
+          ],
+          "extra_pictures": [],
+          "picture": "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run1/SC-5_empty__0.jpg",
+          "pictures": [
+            "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run1/SC-5_empty__0.jpg"
+          ]
+        },
+        {
+          "screen": "SC-5",
+          "screen_name": "My waitlist",
+          "state": "loading",
+          "state_description": "A loading spinner banner is shown while entries load.",
+          "items_checked": 5,
+          "flags": [
+            {
+              "kind": "component",
+              "name": "Leave waitlist confirm",
+              "reason": "No modal is on screen, and only one picture was given, with no click that opens a dialog.",
+              "explained_by_state": false
+            }
+          ],
+          "extra_pictures": [],
+          "picture": "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run1/SC-5_loading__0.jpg",
+          "pictures": [
+            "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run1/SC-5_loading__0.jpg"
+          ]
+        },
+        {
+          "screen": "SC-5",
+          "screen_name": "My waitlist",
+          "state": "error",
+          "state_description": "An error banner says the waitlist could not be loaded or the entry could not be removed.",
+          "items_checked": 5,
+          "flags": [
+            {
+              "kind": "component",
+              "name": "Leave waitlist confirm",
+              "reason": "No modal is on screen and there is only one picture. No leave-waitlist question or confirm/cancel buttons are visible.",
+              "explained_by_state": false
+            }
+          ],
+          "extra_pictures": [],
+          "picture": "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run1/SC-5_error__0.jpg",
+          "pictures": [
+            "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run1/SC-5_error__0.jpg"
+          ]
+        },
+        {
+          "screen": "SC-5",
+          "screen_name": "My waitlist",
+          "state": "success",
+          "state_description": "An entry for the doctor shows status 'Waiting' and the chosen date window, such as 14 days.",
+          "items_checked": 4,
+          "flags": [],
+          "extra_pictures": [
+            "after clicking \"Leave waitlist\" (a dialog opened)"
+          ],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-5",
+          "screen_name": "My waitlist",
+          "state": "fulfilled",
+          "state_description": "After the patient books the offered slot within 30 minutes, the entry shows status 'Fulfilled' and gets no more alerts.",
+          "items_checked": 4,
+          "flags": [],
+          "extra_pictures": [
+            "after clicking \"Leave waitlist\" (a dialog opened)"
+          ],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-6",
+          "screen_name": "Pay copay",
+          "state": "empty",
+          "state_description": "The payment page is open before any payment. The copay summary is shown with an active Pay button.",
+          "items_checked": 4,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-6",
+          "screen_name": "Pay copay",
+          "state": "loading",
+          "state_description": "A loading spinner banner is shown after Pay is tapped. The Pay button is disabled, even after 10 seconds.",
+          "items_checked": 5,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-6",
+          "screen_name": "Pay copay",
+          "state": "error",
+          "state_description": "An error banner says the payment failed, for example a declined card. The Pay button is offered again to try another card.",
+          "items_checked": 5,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-6",
+          "screen_name": "Pay copay",
+          "state": "success",
+          "state_description": "The payment shows as paid, including when the patient returns from the bank and it is already recorded. No Pay button is shown.",
+          "items_checked": 4,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-6",
+          "screen_name": "Pay copay",
+          "state": "earlier attempt",
+          "state_description": "After a timeout, reopening the page first shows the status of the earlier attempt (pending, paid or failed) in a banner before Pay is offered.",
+          "items_checked": 5,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-7",
+          "screen_name": "Clinic booking",
+          "state": "empty",
+          "state_description": "No booking is open yet. An empty message asks staff to pick a booking.",
+          "items_checked": 5,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-7",
+          "screen_name": "Clinic booking",
+          "state": "loading",
+          "state_description": "A loading spinner banner is shown while the booking and chart load.",
+          "items_checked": 5,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-7",
+          "screen_name": "Clinic booking",
+          "state": "error",
+          "state_description": "An error banner says the booking or chart could not be opened.",
+          "items_checked": 5,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-7",
+          "screen_name": "Clinic booking",
+          "state": "success",
+          "state_description": "The patient name shows the actual patient (Arjun Nair) and the account holder (Deepa Nair) is shown separately. The chart that opens is the patient's, not the account holder's.",
+          "items_checked": 4,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-8",
+          "screen_name": "Patient insurance",
+          "state": "empty",
+          "state_description": "The patient has no saved insurance. The insurance form is untouched.",
+          "items_checked": 6,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-8",
+          "screen_name": "Patient insurance",
+          "state": "loading",
+          "state_description": "A loading spinner banner is shown while the details are saved.",
+          "items_checked": 7,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-8",
+          "screen_name": "Patient insurance",
+          "state": "error",
+          "state_description": "An error banner names the policy number field when it is blank. Nothing is saved.",
+          "items_checked": 7,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-8",
+          "screen_name": "Patient insurance",
+          "state": "success",
+          "state_description": "The patient record shows the saved policy number and group as saved insurance details.",
+          "items_checked": 7,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-9",
+          "screen_name": "Billing",
+          "state": "empty",
+          "state_description": "The patient has no saved insurance. The policy number and group fields are empty and accept typed input.",
+          "items_checked": 5,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-9",
+          "screen_name": "Billing",
+          "state": "loading",
+          "state_description": "A loading spinner banner is shown while billing loads or is completed.",
+          "items_checked": 6,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-9",
+          "screen_name": "Billing",
+          "state": "error",
+          "state_description": "An error banner says billing could not be loaded or completed.",
+          "items_checked": 6,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-9",
+          "screen_name": "Billing",
+          "state": "success",
+          "state_description": "A success banner says billing is complete for the visit.",
+          "items_checked": 6,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-9",
+          "screen_name": "Billing",
+          "state": "pre-filled",
+          "state_description": "The patient has saved insurance. The policy number and group fields are pre-filled with the saved values, including a changed policy number, and can be overwritten for this visit.",
+          "items_checked": 5,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-10",
+          "screen_name": "Doctor waitlist (staff)",
+          "state": "empty",
+          "state_description": "No one is waiting for this doctor. The empty message is shown.",
+          "items_checked": 4,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-10",
+          "screen_name": "Doctor waitlist (staff)",
+          "state": "loading",
+          "state_description": "A loading spinner banner is shown while the waitlist loads.",
+          "items_checked": 4,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-10",
+          "screen_name": "Doctor waitlist (staff)",
+          "state": "error",
+          "state_description": "An error banner says the waitlist could not be loaded.",
+          "items_checked": 4,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-10",
+          "screen_name": "Doctor waitlist (staff)",
+          "state": "success",
+          "state_description": "All waiting patients are listed in join order with the join date and time of each.",
+          "items_checked": 3,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-11",
+          "screen_name": "Delayed reminders report",
+          "state": "empty",
+          "state_description": "No reminders are delayed. The empty message is shown.",
+          "items_checked": 4,
+          "flags": [
+            {
+              "kind": "component",
+              "name": "Delayed reminders",
+              "reason": "Only the column headers (Patient, Appointment, Reminder was due, Status, Actions) show; there are no rows, as the empty state expects.",
+              "explained_by_state": true
+            }
+          ],
+          "extra_pictures": [],
+          "picture": "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run1/SC-11_empty__0.jpg",
+          "pictures": [
+            "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run1/SC-11_empty__0.jpg"
+          ]
+        },
+        {
+          "screen": "SC-11",
+          "screen_name": "Delayed reminders report",
+          "state": "loading",
+          "state_description": "A loading spinner banner is shown while the report loads.",
+          "items_checked": 4,
+          "flags": [
+            {
+              "kind": "component",
+              "name": "Delayed reminders",
+              "reason": "A 'Delayed reminders' card with column headers is shown, but its rows are grey placeholder bars. No patient names, times or 'Delayed' status are visible, and no open-booking action appears. The loading state explains this.",
+              "explained_by_state": true
+            }
+          ],
+          "extra_pictures": [],
+          "picture": "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run1/SC-11_loading__0.jpg",
+          "pictures": [
+            "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run1/SC-11_loading__0.jpg"
+          ]
+        },
+        {
+          "screen": "SC-11",
+          "screen_name": "Delayed reminders report",
+          "state": "error",
+          "state_description": "An error banner says the report could not be loaded.",
+          "items_checked": 4,
+          "flags": [
+            {
+              "kind": "component",
+              "name": "Delayed reminders",
+              "reason": "A 'Delayed reminders' card with column headers (Patient, Appointment, Reminder was due, Status, Actions) shows, but no rows; it says 'Not available right now.' because the report failed to load.",
+              "explained_by_state": true
+            }
+          ],
+          "extra_pictures": [],
+          "picture": "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run1/SC-11_error__0.jpg",
+          "pictures": [
+            "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run1/SC-11_error__0.jpg"
+          ]
+        },
+        {
+          "screen": "SC-11",
+          "screen_name": "Delayed reminders report",
+          "state": "success",
+          "state_description": "Reminders still unsent 30 minutes after their scheduled time are listed as delayed.",
+          "items_checked": 3,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-12",
+          "screen_name": "Staff area",
+          "state": "empty",
+          "state_description": "Nothing is waiting for staff. The buttons are still offered.",
+          "items_checked": 7,
+          "flags": [
+            {
+              "kind": "component",
+              "name": "Loading spinner",
+              "reason": "No spinner or loading message is on screen; the empty state does not show loading.",
+              "explained_by_state": true
+            },
+            {
+              "kind": "component",
+              "name": "Staff area error banner",
+              "reason": "No error message, try again or dismiss action is visible. Only a blue info banner 'Nothing is waiting for staff.' appears.",
+              "explained_by_state": true
+            }
+          ],
+          "extra_pictures": [],
+          "picture": "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run1/SC-12_empty__0.jpg",
+          "pictures": [
+            "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run1/SC-12_empty__0.jpg"
+          ]
+        },
+        {
+          "screen": "SC-12",
+          "screen_name": "Staff area",
+          "state": "loading",
+          "state_description": "A loading spinner banner is shown while the staff area opens.",
+          "items_checked": 7,
+          "flags": [
+            {
+              "kind": "component",
+              "name": "Staff area error banner",
+              "reason": "No error message, try again or dismiss controls are visible; this is the loading state.",
+              "explained_by_state": true
+            }
+          ],
+          "extra_pictures": [],
+          "picture": "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run1/SC-12_loading__0.jpg",
+          "pictures": [
+            "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run1/SC-12_loading__0.jpg"
+          ]
+        },
+        {
+          "screen": "SC-12",
+          "screen_name": "Staff area",
+          "state": "error",
+          "state_description": "An error banner says the staff area could not be opened.",
+          "items_checked": 7,
+          "flags": [
+            {
+              "kind": "component",
+              "name": "Loading spinner",
+              "reason": "No spinner or loading message anywhere; the error state does not call for it.",
+              "explained_by_state": true
+            }
+          ],
+          "extra_pictures": [],
+          "picture": "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run1/SC-12_error__0.jpg",
+          "pictures": [
+            "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run1/SC-12_error__0.jpg"
+          ]
+        },
+        {
+          "screen": "SC-12",
+          "screen_name": "Staff area",
+          "state": "success",
+          "state_description": "The staff area is open with a button for each staff task.",
+          "items_checked": 7,
+          "flags": [
+            {
+              "kind": "component",
+              "name": "Loading spinner",
+              "reason": "No spinner or loading message; the screen shows its data in the success state.",
+              "explained_by_state": true
+            },
+            {
+              "kind": "component",
+              "name": "Staff area error banner",
+              "reason": "No error message, try again button or error banner; only a green 'The staff area is open.' banner is shown, which is a success banner.",
+              "explained_by_state": true
+            }
+          ],
+          "extra_pictures": [],
+          "picture": "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run1/SC-12_success__0.jpg",
+          "pictures": [
+            "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run1/SC-12_success__0.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "folder": "prototypes/eval-design_v2-run2/design-v1",
+      "summary": {
+        "screens": 12,
+        "pictures": 51,
+        "items_checked": 299,
+        "flags": 56,
+        "flags_explained_by_state": 4,
+        "flags_unexplained": 52,
+        "pictures_with_flags": 26
+      },
+      "pictures": [
+        {
+          "screen": "SC-1",
+          "screen_name": "Appointments and records",
+          "state": "empty",
+          "state_description": "The selected profile has no appointments or records yet. The empty message is what the user sees, with the action to book a visit.",
+          "items_checked": 11,
+          "flags": [
+            {
+              "kind": "component",
+              "name": "Find a doctor",
+              "reason": "No Find a doctor button; only four blank outlined boxes with no labels, and 'Find a doctor' appears just in flow text chips.",
+              "explained_by_state": false
+            },
+            {
+              "kind": "component",
+              "name": "My waitlist",
+              "reason": "No labeled My waitlist button; only blank boxes and flow text chips mentioning it.",
+              "explained_by_state": false
+            },
+            {
+              "kind": "component",
+              "name": "Staff area",
+              "reason": "No labeled Staff area button; only blank boxes and flow chips mentioning it.",
+              "explained_by_state": false
+            }
+          ],
+          "extra_pictures": [],
+          "picture": "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-1_empty__0.jpg",
+          "pictures": [
+            "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-1_empty__0.jpg"
+          ]
+        },
+        {
+          "screen": "SC-1",
+          "screen_name": "Appointments and records",
+          "state": "loading",
+          "state_description": "A loading spinner banner is shown while the selected profile's appointments and records load.",
+          "items_checked": 11,
+          "flags": [
+            {
+              "kind": "component",
+              "name": "Book a visit",
+              "reason": "No 'Book a visit' button on the page; the text appears only in the Flows list as 'Taps Book a visit'. Below the loading banner are four empty bordered boxes with no labels.",
+              "explained_by_state": false
+            },
+            {
+              "kind": "component",
+              "name": "Find a doctor",
+              "reason": "No 'Find a doctor' button visible; it appears only in the Flows text. The blank boxes have no readable label.",
+              "explained_by_state": false
+            },
+            {
+              "kind": "component",
+              "name": "My waitlist",
+              "reason": "No 'My waitlist' button visible; it appears only in the Flows text.",
+              "explained_by_state": false
+            },
+            {
+              "kind": "component",
+              "name": "Staff area",
+              "reason": "No 'Staff area' button visible; it appears only in the Flows text.",
+              "explained_by_state": false
+            }
+          ],
+          "extra_pictures": [],
+          "picture": "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-1_loading__0.jpg",
+          "pictures": [
+            "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-1_loading__0.jpg"
+          ]
+        },
+        {
+          "screen": "SC-1",
+          "screen_name": "Appointments and records",
+          "state": "error",
+          "state_description": "An error banner says the appointments could not be loaded, with a link to try again.",
+          "items_checked": 11,
+          "flags": [
+            {
+              "kind": "component",
+              "name": "Book a visit",
+              "reason": "Only blank empty-looking boxes below the banner; no button labelled 'Book a visit'. The text appears only in Flows chips.",
+              "explained_by_state": false
+            },
+            {
+              "kind": "component",
+              "name": "Find a doctor",
+              "reason": "No button labelled 'Find a doctor'; only blank boxes and Flows text chips.",
+              "explained_by_state": false
+            },
+            {
+              "kind": "component",
+              "name": "My waitlist",
+              "reason": "No 'My waitlist' button; the four boxes are blank, and the name appears only in Flows chips.",
+              "explained_by_state": false
+            },
+            {
+              "kind": "component",
+              "name": "Staff area",
+              "reason": "No 'Staff area' button; blank boxes only, name appears only in Flows chips.",
+              "explained_by_state": false
+            }
+          ],
+          "extra_pictures": [],
+          "picture": "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-1_error__0.jpg",
+          "pictures": [
+            "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-1_error__0.jpg"
+          ]
+        },
+        {
+          "screen": "SC-1",
+          "screen_name": "Appointments and records",
+          "state": "success",
+          "state_description": "The selected profile's own appointments and records are listed, with times in the patient's time zone. Old bookings with names in notes show unchanged under the account holder's own profile. Nothing from other profiles is listed.",
+          "items_checked": 10,
+          "flags": [
+            {
+              "kind": "component",
+              "name": "Book a visit",
+              "reason": "Only four blank empty boxes below the lists; no 'Book a visit' label. The text appears only in Flows chips, which are not the button.",
+              "explained_by_state": false
+            },
+            {
+              "kind": "component",
+              "name": "Find a doctor",
+              "reason": "No button labelled 'Find a doctor'; only blank boxes and flow chips mentioning it.",
+              "explained_by_state": false
+            },
+            {
+              "kind": "component",
+              "name": "My waitlist",
+              "reason": "No 'My waitlist' button visible; the blank boxes have no label.",
+              "explained_by_state": false
+            },
+            {
+              "kind": "component",
+              "name": "Staff area",
+              "reason": "No 'Staff area' button; only flow chips mention it.",
+              "explained_by_state": false
+            }
+          ],
+          "extra_pictures": [],
+          "picture": "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-1_success__0.jpg",
+          "pictures": [
+            "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-1_success__0.jpg"
+          ]
+        },
+        {
+          "screen": "SC-2",
+          "screen_name": "Family profiles",
+          "state": "empty",
+          "state_description": "Only the account holder's own profile is listed and the add-family-member form is untouched.",
+          "items_checked": 7,
+          "flags": [
+            {
+              "kind": "component",
+              "name": "Add family member",
+              "reason": "Only an empty, unlabeled outlined box sits below the list. I found no button labeled 'Add family member'.",
+              "explained_by_state": false
+            },
+            {
+              "kind": "state",
+              "name": "empty",
+              "reason": "The form is untouched, but the list shows 'No rows to show.' instead of the account holder's own profile. The design says that profile should be listed.",
+              "explained_by_state": false
+            }
+          ],
+          "extra_pictures": [],
+          "picture": "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-2_empty__0.jpg",
+          "pictures": [
+            "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-2_empty__0.jpg"
+          ]
+        },
+        {
+          "screen": "SC-2",
+          "screen_name": "Family profiles",
+          "state": "loading",
+          "state_description": "A loading spinner banner is shown while profiles load or a new profile is saved.",
+          "items_checked": 8,
+          "flags": [
+            {
+              "kind": "component",
+              "name": "Add family member",
+              "reason": "Only an empty, unlabeled box sits below the list. No button labeled 'Add family member' appears (that text only shows in the Flows list).",
+              "explained_by_state": false
+            }
+          ],
+          "extra_pictures": [],
+          "picture": "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-2_loading__0.jpg",
+          "pictures": [
+            "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-2_loading__0.jpg"
+          ]
+        },
+        {
+          "screen": "SC-2",
+          "screen_name": "Family profiles",
+          "state": "error",
+          "state_description": "An error banner says the profile could not be saved or loaded. The form keeps what was typed.",
+          "items_checked": 8,
+          "flags": [
+            {
+              "kind": "component",
+              "name": "Add family member",
+              "reason": "Only an empty, unlabeled box/input-like element sits below the list. No button labeled \"Add family member\" is visible.",
+              "explained_by_state": false
+            }
+          ],
+          "extra_pictures": [],
+          "picture": "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-2_error__0.jpg",
+          "pictures": [
+            "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-2_error__0.jpg"
+          ]
+        },
+        {
+          "screen": "SC-2",
+          "screen_name": "Family profiles",
+          "state": "success",
+          "state_description": "The new family member appears in the profile list within 5 seconds, with no phone number needed.",
+          "items_checked": 8,
+          "flags": [
+            {
+              "kind": "component",
+              "name": "Add family member",
+              "reason": "Only an empty, unlabeled box sits below the list; no button labeled 'Add family member' is readable.",
+              "explained_by_state": false
+            },
+            {
+              "kind": "state",
+              "name": "success",
+              "reason": "The success banner text is there, but the profile list shows three 'Deepa Nair' rows and no new 'Kavya Nair' member, so the new member is not shown in the list.",
+              "explained_by_state": false
+            }
+          ],
+          "extra_pictures": [],
+          "picture": "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-2_success__0.jpg",
+          "pictures": [
+            "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-2_success__0.jpg"
+          ]
+        },
+        {
+          "screen": "SC-3",
+          "screen_name": "New booking",
+          "state": "empty",
+          "state_description": "An untouched booking form. The required 'Who is this visit for?' selector lists all profiles under the login.",
+          "items_checked": 6,
+          "flags": [
+            {
+              "kind": "component",
+              "name": "Add family member",
+              "reason": "No button labelled \"Add family member\" anywhere. The only unlabelled box is an empty outlined rectangle below the doctor field, and it has no label.",
+              "explained_by_state": false
+            }
+          ],
+          "extra_pictures": [],
+          "picture": "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-3_empty__0.jpg",
+          "pictures": [
+            "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-3_empty__0.jpg"
+          ]
+        },
+        {
+          "screen": "SC-3",
+          "screen_name": "New booking",
+          "state": "loading",
+          "state_description": "A loading spinner banner is shown while the booking is sent.",
+          "items_checked": 7,
+          "flags": [
+            {
+              "kind": "component",
+              "name": "Add family member",
+              "reason": "No \"Add family member\" button is labelled anywhere; only an empty bordered box below the cards with no text.",
+              "explained_by_state": false
+            }
+          ],
+          "extra_pictures": [],
+          "picture": "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-3_loading__0.jpg",
+          "pictures": [
+            "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-3_loading__0.jpg"
+          ]
+        },
+        {
+          "screen": "SC-3",
+          "screen_name": "New booking",
+          "state": "error",
+          "state_description": "The booking is blocked and an error banner says 'Select who the visit is for' when no profile is chosen.",
+          "items_checked": 7,
+          "flags": [
+            {
+              "kind": "component",
+              "name": "Add family member",
+              "reason": "No \"Add family member\" button anywhere. The only unlabeled element is an empty outlined box below the cards.",
+              "explained_by_state": false
+            }
+          ],
+          "extra_pictures": [],
+          "picture": "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-3_error__0.jpg",
+          "pictures": [
+            "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-3_error__0.jpg"
+          ]
+        },
+        {
+          "screen": "SC-3",
+          "screen_name": "New booking",
+          "state": "success",
+          "state_description": "A success banner confirms the booking for the chosen profile.",
+          "items_checked": 7,
+          "flags": [
+            {
+              "kind": "component",
+              "name": "Add family member",
+              "reason": "No \"Add family member\" button is visible. The only unlabeled element is an empty bordered box below the cards, which has no label.",
+              "explained_by_state": false
+            }
+          ],
+          "extra_pictures": [],
+          "picture": "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-3_success__0.jpg",
+          "pictures": [
+            "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-3_success__0.jpg"
+          ]
+        },
+        {
+          "screen": "SC-4",
+          "screen_name": "Doctor page",
+          "state": "empty",
+          "state_description": "The doctor has no free slots in the next 30 days. The empty message is shown with the 'Join waitlist' form and date window choice.",
+          "items_checked": 6,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-4",
+          "screen_name": "Doctor page",
+          "state": "loading",
+          "state_description": "A loading spinner banner is shown while the doctor's page loads.",
+          "items_checked": 5,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-4",
+          "screen_name": "Doctor page",
+          "state": "error",
+          "state_description": "An error banner says the page or the waitlist request failed.",
+          "items_checked": 5,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-4",
+          "screen_name": "Doctor page",
+          "state": "success",
+          "state_description": "The doctor has at least one free slot in the next 30 days. Slots are listed and no 'Join waitlist' button is shown.",
+          "items_checked": 4,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-5",
+          "screen_name": "My waitlist",
+          "state": "empty",
+          "state_description": "The patient is on no waitlists. The empty message is shown with a way to find a doctor.",
+          "items_checked": 5,
+          "flags": [],
+          "extra_pictures": [
+            "after clicking \"Leave waitlist\" (a dialog opened)"
+          ],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-5",
+          "screen_name": "My waitlist",
+          "state": "loading",
+          "state_description": "A loading spinner banner is shown while entries load.",
+          "items_checked": 5,
+          "flags": [
+            {
+              "kind": "component",
+              "name": "Leave waitlist confirm",
+              "reason": "A 'Leave waitlist confirm' card is on the page with explanatory text and a greyed 'Leave waitlist' button. It is not a modal dialog, and there is no confirm or cancel button. No later picture shows it opening.",
+              "explained_by_state": false
+            }
+          ],
+          "extra_pictures": [],
+          "picture": "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-5_loading__0.jpg",
+          "pictures": [
+            "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-5_loading__0.jpg"
+          ]
+        },
+        {
+          "screen": "SC-5",
+          "screen_name": "My waitlist",
+          "state": "error",
+          "state_description": "An error banner says the waitlist could not be loaded or the entry could not be removed.",
+          "items_checked": 5,
+          "flags": [],
+          "extra_pictures": [
+            "after clicking \"leave waitlist\" (a dialog opened)"
+          ],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-5",
+          "screen_name": "My waitlist",
+          "state": "success",
+          "state_description": "An entry for the doctor shows status 'Waiting' and the chosen date window, such as 14 days.",
+          "items_checked": 4,
+          "flags": [],
+          "extra_pictures": [
+            "after clicking \"leave waitlist\" (a dialog opened)"
+          ],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-5",
+          "screen_name": "My waitlist",
+          "state": "fulfilled",
+          "state_description": "After the patient books the offered slot within 30 minutes, the entry shows status 'Fulfilled' and gets no more alerts.",
+          "items_checked": 4,
+          "flags": [
+            {
+              "kind": "state",
+              "name": "fulfilled",
+              "reason": "The banner describes the fulfilled state, but no entry shows status 'Fulfilled'. The rows show Waiting, Delayed and Delayed.",
+              "explained_by_state": false
+            }
+          ],
+          "extra_pictures": [
+            "after clicking \"leave waitlist\" (a dialog opened)"
+          ],
+          "picture": "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-5_fulfilled__0.jpg",
+          "pictures": [
+            "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-5_fulfilled__0.jpg",
+            "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-5_fulfilled__1.jpg"
+          ]
+        },
+        {
+          "screen": "SC-6",
+          "screen_name": "Pay copay",
+          "state": "empty",
+          "state_description": "The payment page is open before any payment. The copay summary is shown with an active Pay button.",
+          "items_checked": 4,
+          "flags": [
+            {
+              "kind": "component",
+              "name": "Pay button",
+              "reason": "Only an empty outlined box sits below the card; it has no 'Pay' label, so no Pay button can be identified.",
+              "explained_by_state": false
+            },
+            {
+              "kind": "state",
+              "name": "empty",
+              "reason": "Summary is shown, but the Pay button is not clearly active: the button under the card is blank with no Pay label.",
+              "explained_by_state": false
+            }
+          ],
+          "extra_pictures": [],
+          "picture": "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-6_empty__0.jpg",
+          "pictures": [
+            "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-6_empty__0.jpg"
+          ]
+        },
+        {
+          "screen": "SC-6",
+          "screen_name": "Pay copay",
+          "state": "loading",
+          "state_description": "A loading spinner banner is shown after Pay is tapped. The Pay button is disabled, even after 10 seconds.",
+          "items_checked": 5,
+          "flags": [
+            {
+              "kind": "component",
+              "name": "Pay button",
+              "reason": "There is a blank, empty rounded rectangle below the banner with no readable 'Pay' label, so the Pay button cannot be identified.",
+              "explained_by_state": false
+            }
+          ],
+          "extra_pictures": [],
+          "picture": "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-6_loading__0.jpg",
+          "pictures": [
+            "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-6_loading__0.jpg"
+          ]
+        },
+        {
+          "screen": "SC-6",
+          "screen_name": "Pay copay",
+          "state": "error",
+          "state_description": "An error banner says the payment failed, for example a declined card. The Pay button is offered again to try another card.",
+          "items_checked": 5,
+          "flags": [
+            {
+              "kind": "component",
+              "name": "Pay button",
+              "reason": "Only an empty bordered box below the banner; no 'Pay' label can be read, so the Pay button is not identifiable.",
+              "explained_by_state": false
+            }
+          ],
+          "extra_pictures": [],
+          "picture": "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-6_error__0.jpg",
+          "pictures": [
+            "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-6_error__0.jpg"
+          ]
+        },
+        {
+          "screen": "SC-6",
+          "screen_name": "Pay copay",
+          "state": "success",
+          "state_description": "The payment shows as paid, including when the patient returns from the bank and it is already recorded. No Pay button is shown.",
+          "items_checked": 4,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-6",
+          "screen_name": "Pay copay",
+          "state": "earlier attempt",
+          "state_description": "After a timeout, reopening the page first shows the status of the earlier attempt (pending, paid or failed) in a banner before Pay is offered.",
+          "items_checked": 5,
+          "flags": [
+            {
+              "kind": "component",
+              "name": "Pay button",
+              "reason": "Only an empty outlined box sits below the banner. It has no 'Pay' label, so I can't identify it as a Pay button.",
+              "explained_by_state": false
+            },
+            {
+              "kind": "state",
+              "name": "earlier attempt",
+              "reason": "The banner repeats the design description and never states pending, paid or failed. The Pay button after it has no label. So the state isn't shown as described.",
+              "explained_by_state": false
+            }
+          ],
+          "extra_pictures": [],
+          "picture": "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-6_earlier-attempt__0.jpg",
+          "pictures": [
+            "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-6_earlier-attempt__0.jpg"
+          ]
+        },
+        {
+          "screen": "SC-7",
+          "screen_name": "Clinic booking",
+          "state": "empty",
+          "state_description": "No booking is open yet. An empty message asks staff to pick a booking.",
+          "items_checked": 5,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-7",
+          "screen_name": "Clinic booking",
+          "state": "loading",
+          "state_description": "A loading spinner banner is shown while the booking and chart load.",
+          "items_checked": 5,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-7",
+          "screen_name": "Clinic booking",
+          "state": "error",
+          "state_description": "An error banner says the booking or chart could not be opened.",
+          "items_checked": 5,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-7",
+          "screen_name": "Clinic booking",
+          "state": "success",
+          "state_description": "The patient name shows the actual patient (Arjun Nair) and the account holder (Deepa Nair) is shown separately. The chart that opens is the patient's, not the account holder's.",
+          "items_checked": 4,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-8",
+          "screen_name": "Patient insurance",
+          "state": "empty",
+          "state_description": "The patient has no saved insurance. The insurance form is untouched.",
+          "items_checked": 6,
+          "flags": [
+            {
+              "kind": "component",
+              "name": "Open billing",
+              "reason": "There is an empty outlined button below the Group field with no readable label. The 'Open billing' text appears only in the Flows list, not on a button.",
+              "explained_by_state": false
+            }
+          ],
+          "extra_pictures": [],
+          "picture": "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-8_empty__0.jpg",
+          "pictures": [
+            "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-8_empty__0.jpg"
+          ]
+        },
+        {
+          "screen": "SC-8",
+          "screen_name": "Patient insurance",
+          "state": "loading",
+          "state_description": "A loading spinner banner is shown while the details are saved.",
+          "items_checked": 7,
+          "flags": [
+            {
+              "kind": "component",
+              "name": "Open billing",
+              "reason": "Only an empty, unlabeled box appears below the banner; no readable 'Open billing' label. The 'Open billing' text appears only in the flow chips, which are not the button.",
+              "explained_by_state": false
+            }
+          ],
+          "extra_pictures": [],
+          "picture": "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-8_loading__0.jpg",
+          "pictures": [
+            "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-8_loading__0.jpg"
+          ]
+        },
+        {
+          "screen": "SC-8",
+          "screen_name": "Patient insurance",
+          "state": "error",
+          "state_description": "An error banner names the policy number field when it is blank. Nothing is saved.",
+          "items_checked": 7,
+          "flags": [
+            {
+              "kind": "component",
+              "name": "Open billing",
+              "reason": "Only an empty, unlabelled outlined button sits below the banner. No 'Open billing' label is readable. The Flows chips are not the button.",
+              "explained_by_state": false
+            }
+          ],
+          "extra_pictures": [],
+          "picture": "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-8_error__0.jpg",
+          "pictures": [
+            "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-8_error__0.jpg"
+          ]
+        },
+        {
+          "screen": "SC-8",
+          "screen_name": "Patient insurance",
+          "state": "success",
+          "state_description": "The patient record shows the saved policy number and group as saved insurance details.",
+          "items_checked": 7,
+          "flags": [
+            {
+              "kind": "component",
+              "name": "Open billing",
+              "reason": "Only an empty, unlabeled button outline appears below the card; no 'Open billing' label is readable. The Open billing text appears only in the Flows list.",
+              "explained_by_state": false
+            }
+          ],
+          "extra_pictures": [],
+          "picture": "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-8_success__0.jpg",
+          "pictures": [
+            "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-8_success__0.jpg"
+          ]
+        },
+        {
+          "screen": "SC-9",
+          "screen_name": "Billing",
+          "state": "empty",
+          "state_description": "The patient has no saved insurance. The policy number and group fields are empty and accept typed input.",
+          "items_checked": 5,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-9",
+          "screen_name": "Billing",
+          "state": "loading",
+          "state_description": "A loading spinner banner is shown while billing loads or is completed.",
+          "items_checked": 6,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-9",
+          "screen_name": "Billing",
+          "state": "error",
+          "state_description": "An error banner says billing could not be loaded or completed.",
+          "items_checked": 6,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-9",
+          "screen_name": "Billing",
+          "state": "success",
+          "state_description": "A success banner says billing is complete for the visit.",
+          "items_checked": 6,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-9",
+          "screen_name": "Billing",
+          "state": "pre-filled",
+          "state_description": "The patient has saved insurance. The policy number and group fields are pre-filled with the saved values, including a changed policy number, and can be overwritten for this visit.",
+          "items_checked": 5,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-10",
+          "screen_name": "Doctor waitlist (staff)",
+          "state": "empty",
+          "state_description": "No one is waiting for this doctor. The empty message is shown.",
+          "items_checked": 4,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-10",
+          "screen_name": "Doctor waitlist (staff)",
+          "state": "loading",
+          "state_description": "A loading spinner banner is shown while the waitlist loads.",
+          "items_checked": 4,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-10",
+          "screen_name": "Doctor waitlist (staff)",
+          "state": "error",
+          "state_description": "An error banner says the waitlist could not be loaded.",
+          "items_checked": 4,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-10",
+          "screen_name": "Doctor waitlist (staff)",
+          "state": "success",
+          "state_description": "All waiting patients are listed in join order with the join date and time of each.",
+          "items_checked": 3,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-11",
+          "screen_name": "Delayed reminders report",
+          "state": "empty",
+          "state_description": "No reminders are delayed. The empty message is shown.",
+          "items_checked": 4,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-11",
+          "screen_name": "Delayed reminders report",
+          "state": "loading",
+          "state_description": "A loading spinner banner is shown while the report loads.",
+          "items_checked": 4,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-11",
+          "screen_name": "Delayed reminders report",
+          "state": "error",
+          "state_description": "An error banner says the report could not be loaded.",
+          "items_checked": 4,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-11",
+          "screen_name": "Delayed reminders report",
+          "state": "success",
+          "state_description": "Reminders still unsent 30 minutes after their scheduled time are listed as delayed.",
+          "items_checked": 3,
+          "flags": [],
+          "extra_pictures": [],
+          "picture": "",
+          "pictures": []
+        },
+        {
+          "screen": "SC-12",
+          "screen_name": "Staff area",
+          "state": "empty",
+          "state_description": "Nothing is waiting for staff. The buttons are still offered.",
+          "items_checked": 7,
+          "flags": [
+            {
+              "kind": "component",
+              "name": "Open a booking",
+              "reason": "Three empty outlined boxes with no labels appear; no button reads 'Open a booking'. Only the flow link 'Taps Open a booking' in the Flows panel, which is not the button.",
+              "explained_by_state": false
+            },
+            {
+              "kind": "component",
+              "name": "Delayed reminders report",
+              "reason": "The unlabeled boxes show no label; only flow-list entries mention the delayed reminders report, which are not the button.",
+              "explained_by_state": false
+            },
+            {
+              "kind": "component",
+              "name": "Doctor waitlist",
+              "reason": "No labeled waitlist button; only flow entries like 'Opens Dr. Iyer's waitlist' in the Flows panel.",
+              "explained_by_state": false
+            },
+            {
+              "kind": "component",
+              "name": "Loading spinner",
+              "reason": "No spinner or loading message is visible.",
+              "explained_by_state": false
+            },
+            {
+              "kind": "component",
+              "name": "Staff area error banner",
+              "reason": "No error message, try again or dismiss controls visible.",
+              "explained_by_state": false
+            }
+          ],
+          "extra_pictures": [],
+          "picture": "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-12_empty__0.jpg",
+          "pictures": [
+            "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-12_empty__0.jpg"
+          ]
+        },
+        {
+          "screen": "SC-12",
+          "screen_name": "Staff area",
+          "state": "loading",
+          "state_description": "A loading spinner banner is shown while the staff area opens.",
+          "items_checked": 7,
+          "flags": [
+            {
+              "kind": "component",
+              "name": "Open a booking",
+              "reason": "Only three empty placeholder boxes are shown, with no labeled 'Open a booking' button. The 'Taps Open a booking' item is a flow link, not the button.",
+              "explained_by_state": true
+            },
+            {
+              "kind": "component",
+              "name": "Delayed reminders report",
+              "reason": "No button with this label in the main area; the placeholders are blank. The flow links are test shortcuts, not the component.",
+              "explained_by_state": true
+            },
+            {
+              "kind": "component",
+              "name": "Doctor waitlist",
+              "reason": "No waitlist button in the main area; only blank placeholder boxes are shown.",
+              "explained_by_state": true
+            },
+            {
+              "kind": "component",
+              "name": "Staff area error banner",
+              "reason": "No error message banner, try again or dismiss controls are visible.",
+              "explained_by_state": false
+            }
+          ],
+          "extra_pictures": [],
+          "picture": "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-12_loading__0.jpg",
+          "pictures": [
+            "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-12_loading__0.jpg"
+          ]
+        },
+        {
+          "screen": "SC-12",
+          "screen_name": "Staff area",
+          "state": "error",
+          "state_description": "An error banner says the staff area could not be opened.",
+          "items_checked": 7,
+          "flags": [
+            {
+              "kind": "component",
+              "name": "Open a booking",
+              "reason": "Only three empty, unlabeled boxes are shown. The 'Taps Open a booking' chip in the Flows panel is a flow link, not the button.",
+              "explained_by_state": false
+            },
+            {
+              "kind": "component",
+              "name": "Delayed reminders report",
+              "reason": "No button with this label. The empty boxes have no text, and the Flows chips are scenario links.",
+              "explained_by_state": false
+            },
+            {
+              "kind": "component",
+              "name": "Doctor waitlist",
+              "reason": "No waitlist button is visible. The empty boxes have no label, and only the Flows chips mention the waitlist.",
+              "explained_by_state": false
+            },
+            {
+              "kind": "component",
+              "name": "Loading spinner",
+              "reason": "No spinner or loading message is shown. The state is error, so loading is not expected.",
+              "explained_by_state": true
+            }
+          ],
+          "extra_pictures": [],
+          "picture": "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-12_error__0.jpg",
+          "pictures": [
+            "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-12_error__0.jpg"
+          ]
+        },
+        {
+          "screen": "SC-12",
+          "screen_name": "Staff area",
+          "state": "success",
+          "state_description": "The staff area is open with a button for each staff task.",
+          "items_checked": 7,
+          "flags": [
+            {
+              "kind": "component",
+              "name": "Open a booking",
+              "reason": "Three empty, unlabeled outlined boxes appear under the header, so no button shows an 'Open a booking' label. The only matching text is the 'Taps Open a booking' flow chip in the Flows panel, which is not the button.",
+              "explained_by_state": false
+            },
+            {
+              "kind": "component",
+              "name": "Delayed reminders report",
+              "reason": "The unlabeled boxes show no 'Delayed reminders report' label. Only the flow chips mention it, and those are not the button.",
+              "explained_by_state": false
+            },
+            {
+              "kind": "component",
+              "name": "Doctor waitlist",
+              "reason": "No labeled waitlist button is on the screen. The only mentions are the 'Opens Dr. Iyer's waitlist' flow chips.",
+              "explained_by_state": false
+            },
+            {
+              "kind": "component",
+              "name": "Loading spinner",
+              "reason": "No spinner or loading message appears, which fits the success state.",
+              "explained_by_state": false
+            },
+            {
+              "kind": "component",
+              "name": "Staff area error banner",
+              "reason": "No error banner appears. The only banner is the green success message.",
+              "explained_by_state": false
+            },
+            {
+              "kind": "state",
+              "name": "success",
+              "reason": "A green message says the staff area is open, but the task buttons have no labels. The three boxes are blank, so 'a button for each staff task' is not shown.",
+              "explained_by_state": false
+            }
+          ],
+          "extra_pictures": [],
+          "picture": "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-12_success__0.jpg",
+          "pictures": [
+            "evals/results/2026-12-09T02-54-39Z_vision_design_v2_screens/eval-design_v2-run2/SC-12_success__0.jpg"
+          ]
+        }
+      ]
+    }
+  ]
+}
