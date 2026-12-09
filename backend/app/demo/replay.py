@@ -14,6 +14,8 @@ wrote earlier and the repo already holds.
 | PRD writer             | run 1 of the saved PRD eval (after its fix loop)                           |
 | citation checker       | says every sentence is supported (the saved run ended at 94 of 94)         |
 | flagged PRD (opt-in)   | the PRD as first written, with the one sentence the real checker flagged   |
+| spec writer            | run 1 of the saved Specify eval, as the writer left it (specify_v3)        |
+| spec lines the checker rejects | the 3 lines the real checker rejected in that run, with its reasons |
 | design writer          | the saved design run: surfaces, screens, messages, notes, flows            |
 | design critic          | the saved design run's findings (it ended with 0 flagged)                  |
 | prototype builder      | a saved real build: its built files and its report (Session 27)            |
@@ -43,6 +45,9 @@ from app.stages.classify import Classification
 from app.stages.prd_fix import CorrectionSet
 from app.stages.design import FlowSet, ScreenDraft, MessageDraft, ScreenInventory, SurfaceItem, SurfaceSet, SystemCheck
 from app.stages.prd import PrdDraft
+from app.stages.specify import (
+    DataFieldDraft, DraftLine, EvalCaseDraft, FeatureSpec, FlowDraft, MetricDraft, SECTIONS as SPEC_SECTIONS, SpecDraft,
+)
 
 REPO = Path(__file__).resolve().parents[3]  # backend/app/demo/replay.py -> the repo root
 DATASET = REPO / "evals/datasets/clinic_mixed_v1.1"
@@ -51,6 +56,7 @@ DEFINE_RUN = REPO / "evals/results/2026-12-02T02-13-28Z_define_v1_define_v2_clau
 PRD_RUN = REPO / "evals/results/2026-12-06T14-29-56Z_prd_v1_prd_v1_claude-sonnet-5-5.json"
 PROTOTYPE_BUILD = REPO / "backend/tests/fixtures/prototype_build"  # the built files and report of a real builder run
 DESIGN_RUN = REPO / "evals/results/2026-12-06T16-18-07Z_design_v1_design_v2_claude-sonnet-5-5.json"
+SPECIFY_RUN = REPO / "evals/results/2026-12-09T12-14-56Z_prd_v1_specify_v3_claude-sonnet-5-5_specify.json"  # Session 33: the specs of the five accepted features
 
 # The features the saved PRD and design runs were written from. A project that accepts these five gets the saved PRD.
 ACCEPTED = ["FT-1", "FT-4", "FT-5", "FT-8", "FT-13"]
@@ -91,6 +97,59 @@ def _json_block(text: str, tag: str) -> dict:
     return json.loads(m.group(1).replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&"))
 
 
+def draft_from_spec(saved: dict) -> SpecDraft:
+    """What the model would have sent to produce this saved spec: the reverse of `specify.assemble`.
+
+    The saved spec is what the writer left (before the checker demoted anything). Its open items already carry the `question`
+    weight code set, and a model never writes that, so those go back to `default`: `assemble` sets them again.
+    """
+    spec = FeatureSpec.model_validate(saved)
+    ps, sc, ov, sd, ev, oi = spec.problem_statement, spec.scope, spec.solution_overview, spec.solution_details, spec.evals, spec.open_items
+    lines: list[DraftLine] = []
+
+    def add(part: str, items) -> None:
+        for l in items:
+            lines.append(DraftLine(part=part, basis=l.basis, text=l.text, evidence_ids=l.evidence_ids, feature_refs=l.feature_refs,
+                                   rationale=l.rationale, weight=l.weight if l.weight in ("decision", "default", "none") else "default"))
+
+    for part, items in (("as_is", ps.as_is), ("challenges", ps.challenges), ("opportunity", ps.opportunity), ("in_scope", sc.in_scope),
+                        ("out_of_scope", sc.out_of_scope), ("description", ov.description), ("open_items", oi.open_items),
+                        ("dependencies", oi.dependencies)):
+        add(part, items)
+    for part in ("business_rules", "states_and_transitions", "configuration", "exceptions", "integrations", "permissions_and_audit",
+                 "reporting", "non_functional"):
+        add(part, getattr(sd, part))
+    return SpecDraft(
+        lines=lines,
+        data=[DataFieldDraft(name=d.name, access=d.access, source=d.source, rationale=d.rationale, weight=d.weight) for d in sd.data],
+        flow=FlowDraft(nodes=ov.flow.nodes, edges=ov.flow.edges, rationale=ov.flow.rationale, weight=ov.flow.weight),
+        metrics=[MetricDraft(name=m.name, baseline=m.baseline.text if m.baseline else None,
+                             baseline_evidence_ids=m.baseline.evidence_ids if m.baseline else [],
+                             target=m.target.text if m.target else None, target_rationale=m.target.rationale if m.target else "",
+                             target_weight=m.target.weight if m.target else "none") for m in ev.metrics],
+        test_cases=[EvalCaseDraft(behaviour=c.behaviour, input=c.input, expected=c.expected, rationale=c.rationale, weight=c.weight)
+                    for c in ev.test_cases])
+
+
+def review_and_accept_spec(client, project_id: str, feature_id: str, spec: dict, by: str = "demo") -> dict:
+    """Do what a person does in the Spec tab, through the real routes: confirm every decision, question and check one by one,
+    accept the defaults a section at a time, then accept the spec. Returns the accepted spec.
+
+    The public demo's seed and the replay tests use it. It decides nothing but "yes": the demo shows a spec as it looks once reviewed.
+    """
+    base = f"/projects/{project_id}/features/{feature_id}/spec/{spec['version']}"
+    for line in spec["lines"]:
+        if line["status"] == "pending" and line["weight"] != "default":
+            r = client.post(f"{base}/review", json={"ref": line["ref"], "action": "confirm", "reviewed_by": by})
+            assert r.status_code == 200, (line["ref"], r.text)
+    for section in SPEC_SECTIONS:
+        r = client.post(f"{base}/accept-defaults", json={"section": section, "reviewed_by": by})
+        assert r.status_code == 200, (section, r.text)
+    r = client.post(f"{base}/accept", json={"accepted_by": by})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
 class Replay:
     def __init__(self) -> None:
         self.problems = _load(PROBLEMS)["problems"]
@@ -107,6 +166,9 @@ class Replay:
         self.design = design["spec"]
         self.design_findings = {f["criterion"]: f for r in design["review"]["reviews"] for f in r["findings"]}
         self.manifest = {f["file"]: f["source_type"] for f in _load(DATASET / "manifest.json")["files"]}
+        specify = _load(SPECIFY_RUN)["runs"][0]
+        self.specs = {sp["feature_id"]: sp for sp in specify["specs_before"]}  # as the writer left them
+        self.spec_flags = {f["text"]: f for f in specify["citations"]["findings"] if not f["supported"]}  # what the real checker rejected
 
     # ---- structured calls (call_structured) ----
 
@@ -133,6 +195,10 @@ class Replay:
                             for q in p["open_questions"] if q["origin"] in ("writer", "removed")]
         keep = ["summary", "problem_statement", "target_users", "goals", "non_goals", "success_metrics", "dependencies", "risks"]
         return PrdDraft(**{k: p[k] for k in keep}, open_questions=writer_questions)
+
+    def spec_writer(self, *, model, system, user, output_model):
+        feature_id = re.search(r'<feature id="([^"]+)">', user).group(1)
+        return draft_from_spec(self.specs[feature_id])
 
     def design_writer(self, *, model, system, user, output_model):
         spec = self.design
@@ -186,6 +252,8 @@ class Replay:
         def finding(s):
             if self.flag_prd and s["text"] == self.flag_text:
                 return {"sentence": s["number"], "supported": False, "reason": self.flag_reason}
+            if s["text"] in self.spec_flags:  # a spec line the real checker rejected: it arrives as a check, with the checker's reason
+                return {"sentence": s["number"], "supported": False, "reason": self.spec_flags[s["text"]]["reason"]}
             return {"sentence": s["number"], "supported": True, "reason": "Every clause is in the cited items (replayed from the saved run)."}
         return _turn(_use("c", "submit_check", findings=[finding(s) for s in sentences]))
 
@@ -232,7 +300,7 @@ def install(setattr: Callable) -> Replay:
     """Put the replay in place of every model call. `setattr` is monkeypatch.setattr (tests) or the builtin (the launcher)."""
     from app import prototypes
     from app.agents import citation_checker, critic, design_critic, feature_critic
-    from app.stages import classify, define, design, prd, prd_fix, synthesize
+    from app.stages import classify, define, design, prd, prd_fix, specify, synthesize
 
     r = Replay()
     setattr(classify, "call_structured", r.classify)
@@ -240,6 +308,7 @@ def install(setattr: Callable) -> Replay:
     setattr(define, "call_structured", r.define)
     setattr(prd, "call_structured", r.prd)
     setattr(prd_fix, "call_structured", r.prd_fixer)
+    setattr(specify, "call_structured", r.spec_writer)
     setattr(prd_fix, "settings", FlaggedModeSettings(prd_fix.settings, r))
     setattr(design, "call_structured", r.design_writer)
     setattr(critic, "call_with_tools", r.problem_critic)

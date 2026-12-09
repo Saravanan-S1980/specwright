@@ -124,6 +124,11 @@ def seed_careslot(client, scripted) -> None:
     assert client.post("/projects/careslot/features", json={"problem_ids": ids}).status_code == 200
     for feature_id in replay.ACCEPTED:
         assert client.patch(f"/projects/careslot/features/{feature_id}", json={"status": "accepted"}).status_code == 200
+    # The second gate: every accepted feature needs an accepted spec before the PRD. Reviewed through the same routes the Spec tab uses.
+    for feature_id in replay.ACCEPTED:
+        spec = client.post(f"/projects/careslot/features/{feature_id}/spec")
+        assert spec.status_code == 200, spec.text
+        replay.review_and_accept_spec(client, "careslot", feature_id, spec.json())
     assert client.post("/projects/careslot/prd").status_code == 200
     assert client.post("/projects/careslot/prd/1/accept").status_code == 200
     assert client.post("/projects/careslot/design").status_code == 200
