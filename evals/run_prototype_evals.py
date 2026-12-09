@@ -52,7 +52,7 @@ from app.stages.prd import ScopeItem  # noqa: E402
 DATASETS_DIR = ROOT / "evals" / "datasets"
 RESULTS_DIR = ROOT / "evals" / "results"
 DEFAULT_DATASET = "design_v1"
-CHECK_ORDER = ["build", "routes", "flow_steps", "traceability", "no_external_calls"]
+CHECK_ORDER = ["build", "routes", "flow_steps", "traceability", "no_external_calls", "component_states"]
 
 
 def with_ext(stem: Path, ext: str) -> Path:
@@ -120,7 +120,7 @@ def render(result: dict) -> str:
         lines.append(f"| {n} | {sc['outcome']} | {'pass' if sc['build_passed'] else 'FAIL'} | {sc['checks_passed']}/{sc['checks_total']} | {sc['turns']} | "
                      f"{sc['tool_calls']} | ${sc['cost_usd']:.2f} | {sc['wall_time_s'] / 60:.1f} min | {sc['denied_calls']} | {sc['source_lines']} |")
     lines += ["", "| Check | " + " | ".join(f"Run {n}" for n in range(1, s["runs"] + 1)) + " |", "| --- |" + " --- |" * s["runs"]]
-    for name in CHECK_ORDER:
+    for name in (n for n in CHECK_ORDER if n != "component_states" or any(n in r["score"]["checks"] for r in result["runs"])):  # a build of a design with no shown_in has five checks
         lines.append(f"| {name} | " + " | ".join("pass" if r["score"]["checks"].get(name) else "FAIL" for r in result["runs"]) + " |")
     lines += ["", "## Per round", "",
               "Round 0 is the first build. A repair round is kept only if failures dropped and nothing that passed now fails; otherwise the build from before it is put back. "
