@@ -199,7 +199,7 @@ def test_a_build_that_does_everything_right_passes_every_check_and_is_reported(s
     assert [t.tools for t in report.turn_log] == [["Read design.json"], ["Write src/App.tsx"], ["Bash npm install"], ["Bash npm run build"]]
     assert report.turn_log[0].cost_usd == pytest.approx(0.0070)  # 1,000 in and 500 out on Sonnet: $0.002 + $0.005
     assert report.denied == [] and report.files == ["src/App.tsx", "src/index.css"]
-    assert (out / "dist" / "index.html").exists() and report.prompt == "prototype_builder_v2" and report.model == "claude-sonnet-5-5"
+    assert (out / "dist" / "index.html").exists() and report.prompt == "prototype_builder_v3" and report.model == "claude-sonnet-5-5"
 
 
 def test_the_folder_starts_as_a_fixed_project_plus_the_design(spec, scope, tmp_path):
@@ -568,7 +568,7 @@ def test_the_default_runner_is_the_sdks_query_and_the_key_is_not_read_from_the_e
 
 def test_prompt_v2_keeps_every_component_in_every_state_and_v1_is_frozen():
     v1, v2 = pb.load_prompt("prototype_builder_v1"), pb.load_prompt("prototype_builder_v2")
-    assert pb.available_prompts() == ["prototype_builder_v1", "prototype_builder_v2"] and pb.settings.prototype_prompt == "prototype_builder_v2"
+    assert pb.available_prompts() == ["prototype_builder_v1", "prototype_builder_v2", "prototype_builder_v3"] and pb.settings.prototype_prompt == "prototype_builder_v3"
     # v1 is what the Session 26 and 27 numbers came from, so it still says the old thing and none of the new things.
     assert "error shows a banner" in v1 and "Every state keeps the screen's components" not in v1 and "animate-spin" not in v1
     assert "Every state keeps the screen's components" in v2 and "every component listed for the screen is still on the page" in v2

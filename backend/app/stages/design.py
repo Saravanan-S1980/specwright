@@ -141,6 +141,11 @@ class Component(BaseModel):
     name: str = Field(min_length=1, description="What this one is, e.g. 'Profile list'")
     shows: list[str] = Field(description="The data it shows, one short phrase each")
     actions: list[str] = Field(description="The actions it offers the user, one short phrase each")
+    # Session 29, ADR 0043. A banner that says "could not save" has no business on screen while nothing has gone wrong. Empty means "in every
+    # state", which is what every design before design_v4 meant, so old saved designs stay valid and mean the same thing as before.
+    shown_in: list[str] = Field(
+        default_factory=list,
+        description="The states this component is on screen in, by name (like ['error']). Leave empty when it is there in every state")
 
 
 class ScreenDraft(BaseModel):
@@ -323,7 +328,7 @@ def build_screens_brief(prd: Prd, criteria: list[CriterionRef]) -> str:
 def _screen_for_brief(s: Screen) -> dict:
     return {"id": s.id, "name": s.name, "purpose": s.purpose, "persona": s.persona, "story_ids": s.story_ids,
             "states": [{"name": st.name, "description": st.description, "criteria": st.criteria} for st in s.states],
-            "components": [{"type": c.type, "name": c.name, "shows": c.shows, "actions": c.actions} for c in s.components]}
+            "components": [{"type": c.type, "name": c.name, "shows": c.shows, "actions": c.actions, "shown_in": c.shown_in} for c in s.components]}
 
 
 def build_flows_brief(item: ScopeItem, screens: list[Screen], criteria: list[CriterionRef]) -> str:
@@ -604,13 +609,21 @@ def check_flow_steps(spec: DesignSpec) -> CheckResult:
 
 
 def check_components(spec: DesignSpec) -> CheckResult:
-    """Every component is one of the design system's, and every screen has at least one."""
+    """Every component is one of the design system's, every screen has at least one, and every `shown_in` names a state of its screen."""
     problems = []
     for sc in spec.screens:
         if not sc.components:
             problems.append(f"{sc.id} has no components")
         problems += [f"{sc.id} uses {c.type!r} ({c.name}), which is not in the design system" for c in sc.components
                      if c.type not in COMPONENTS]
+        states = {st.name.strip().lower() for st in sc.states}
+        # A typo here would hide a component in every state, so it is a failed check, and the fix loop sends it back to the writer.
+        problems += [f"{sc.id} component {c.name!r} is shown_in {name!r}, which is not a state of the screen (its states: {', '.join(sorted(states))})"
+                     for c in sc.components for name in c.shown_in if name.strip().lower() not in states]
+        # A state with nothing on screen would be a blank page, so at least one component must be there in every state.
+        problems += [f"{sc.id} has nothing on screen in the {st.name!r} state: every component is shown_in other states"
+                     for st in sc.states if sc.components and not any(not c.shown_in or st.name.strip().lower() in {n.strip().lower() for n in c.shown_in}
+                                                                       for c in sc.components)]
     return _result("components_in_design_system", problems)
 
 
@@ -708,9 +721,9 @@ def render_markdown(spec: DesignSpec, title: str = "Design spec") -> str:
         for st in sc.states:
             met = f" *(criteria: {', '.join(st.criteria)})*" if st.criteria else ""
             out.append(f"- **{st.name}.** {st.description}{met}")
-        out += ["", "**Components**", "", "| Component | Name | Shows | Actions |", "| --- | --- | --- | --- |"]
+        out += ["", "**Components**", "", "| Component | Name | Shows | Actions | Shown in |", "| --- | --- | --- | --- | --- |"]
         for c in sc.components:
-            out.append(f"| {c.type} | {_cell(c.name)} | {_cell('; '.join(c.shows))} | {_cell('; '.join(c.actions))} |")
+            out.append(f"| {c.type} | {_cell(c.name)} | {_cell('; '.join(c.shows))} | {_cell('; '.join(c.actions))} | {_cell(', '.join(c.shown_in) or 'every state')} |")
         out.append("")
 
     out += ["## Messages", ""]

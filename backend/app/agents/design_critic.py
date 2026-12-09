@@ -209,6 +209,7 @@ def run_get_screen(args: GetScreenInput, spec: DesignSpec, seen: set[str]) -> st
         states = "\n".join(f"- {st.name}: {st.description}" + (f" (covers {', '.join(st.criteria)})" if st.criteria else "")
                            for st in screen.states)
         parts = "\n".join(f"- {c.type} '{c.name}'. Shows: {'; '.join(c.shows) or 'nothing'}. Actions: {'; '.join(c.actions) or 'none'}"
+                          + (f". On screen only in: {', '.join(c.shown_in)}" if c.shown_in else "")
                           for c in screen.components)
         body = f"Purpose: {screen.purpose}\nUsed by: {screen.persona}\nStates:\n{states}\nComponents:\n{parts}"
         blocks.append(f'<screen id="{escape(sid, quote=True)}" name="{escape(screen.name, quote=True)}">\n'
