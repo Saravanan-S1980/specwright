@@ -194,3 +194,11 @@ def test_nothing_is_saved_for_a_folder_with_no_build(tmp_path):
 
     with pytest.raises(FileNotFoundError):
         build_archive.pack(tmp_path, tmp_path / "x.tar.gz")
+
+
+def test_a_sixth_check_counts_only_for_a_build_that_had_it():
+    five = report()
+    six = {**five, "checks": five["checks"] + [{"name": ev.STATE_CHECK, "passed": True, "problems": []}]}
+    assert ev.STATE_CHECK not in ev.score_run(five)["checks"] and ev.score_run(five)["checks_total"] == 5
+    sc = ev.score_run(six)
+    assert sc["checks"][ev.STATE_CHECK] is True and (sc["checks_passed"], sc["checks_total"]) == (6, 6)
