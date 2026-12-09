@@ -26,8 +26,10 @@ def check_allowed(env: dict[str, str]) -> None:
         sys.exit(f"Refusing to start. This server answers from saved eval runs, not from models. Set {FLAG}=1 if this is a test run.")
 
 
-def build_app(workdir: Path, setattr=setattr):
+def install_scripted(workdir: Path, setattr=setattr):
     """The real FastAPI app, with scripted models, fake embeddings and an empty database in `workdir`.
+
+    Returns `(app, replay)`. The public demo (demo_server.py) starts from here too, and adds its own fence.
 
     `setattr` is the builtin for the launcher (the patches stay for the life of the process) and `monkeypatch.setattr`
     in a test (they are undone when it ends).
@@ -59,7 +61,13 @@ def build_app(workdir: Path, setattr=setattr):
         contextualizer_factory=lambda: Contextualizer(model="test", cache_dir=None, call=fake_context_call),
         chunking="contextual", mode="hybrid_rerank", duplicate_threshold=0.9)
     setattr(main, "SEARCH", scripted_search)
-    return with_controls(main.app, scripted)
+    return main.app, scripted
+
+
+def build_app(workdir: Path, setattr=setattr):
+    """The scripted API plus the one test-only switch (see `with_controls`)."""
+    api, scripted = install_scripted(workdir, setattr)
+    return with_controls(api, scripted)
 
 
 def with_controls(api, scripted):

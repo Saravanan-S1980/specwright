@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { DemoBanner, DemoProvider } from "@/lib/demo";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -9,7 +10,12 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className="h-full antialiased">
-      <body className="min-h-full bg-background font-sans text-foreground">{children}</body>
+      <body className="min-h-full bg-background font-sans text-foreground">
+        <DemoProvider>
+          <DemoBanner />
+          {children}
+        </DemoProvider>
+      </body>
     </html>
   );
 }
