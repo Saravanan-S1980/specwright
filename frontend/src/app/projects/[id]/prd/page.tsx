@@ -47,7 +47,7 @@ export default function PrdPage() {
         )}
       </PageTitle>
       <ErrorNote error={problem ?? (none ? null : prd.error?.message)} />
-      {none && <p className="text-sm text-muted-foreground">No PRD yet. Accept at least one feature, then generate.</p>}
+      {none && <p className="text-sm text-muted-foreground">No PRD yet. Accept at least one feature and accept its spec on the Spec tab, then generate.</p>}
 
       {r && (
         <>

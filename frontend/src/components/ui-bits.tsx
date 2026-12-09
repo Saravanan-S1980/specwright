@@ -9,6 +9,7 @@ import { useDemo } from "@/lib/demo";
 const TONE: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
   critical: "destructive", high: "destructive", medium: "secondary", low: "outline",
   accepted: "default", rejected: "destructive", draft: "outline",
+  confirmed: "default", edited: "secondary", pending: "outline",
   ready: "default", failed: "destructive", indexing: "secondary", needs_review: "secondary",
 };
 

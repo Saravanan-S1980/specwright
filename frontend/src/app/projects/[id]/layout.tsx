@@ -13,6 +13,7 @@ const TABS = [
   ["inputs", "Inputs"],
   ["problems", "Problems"],
   ["features", "Features"],
+  ["spec", "Spec"],
   ["prd", "PRD"],
   ["design", "Design"],
   ["prototype", "Prototype"],
