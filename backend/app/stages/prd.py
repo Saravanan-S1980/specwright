@@ -6,6 +6,8 @@ success metrics, the dependencies and the risks. Our code does everything that h
 - scope: the accepted features are COPIED in with their stories and criteria. The model never
   rewrites what a PM approved, so there is nothing to drift,
 - open questions: every assumption a story labelled lands here, added by code,
+- the functional specification (Session 33, ADR 0047): how each feature behaves, copied from its ACCEPTED spec. The PM
+  already reviewed every proposal in it, so nothing here is written by the model or read by the citation checker,
 - the evidence appendix: the text of every cited item, copied from the store,
 - the checks: do the citations exist, are the numbers sourced, is every section there, is scope
   unchanged. None of them calls a model.
@@ -21,6 +23,7 @@ a target, a risk, a question). Numbers in choices are fine. That one field is wh
 
 import json
 import re
+from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from html import escape
 from pathlib import Path
@@ -48,6 +51,12 @@ TITLES = {
     "goals": "Goals", "non_goals": "Non-goals", "success_metrics": "Success metrics", "scope": "Scope",
     "dependencies": "Dependencies", "risks": "Risks", "open_questions": "Open questions",
     "evidence_appendix": "Evidence appendix",
+    "functional_spec": "Functional specification",  # not in SECTIONS: only the products with accepted specs have it (see Prd.functional_spec)
+}
+# The six sections of a spec, as the Functional specification shows them (the same titles as stages/specify.py: a test keeps them equal).
+FUNCTIONAL_SECTIONS = {
+    "problem_statement": "Problem statement", "scope": "Scope boundary", "solution_overview": "Solution overview",
+    "solution_details": "Solution details", "evals": "Evals", "open_items": "Open items and dependencies",
 }
 # The sections the model writes. Code writes the other two (scope, evidence_appendix) and adds to open_questions.
 WRITTEN_SECTIONS = [s for s in SECTIONS if s not in ("scope", "evidence_appendix")]
@@ -149,6 +158,42 @@ class AppendixEntry(BaseModel):
     text: str
 
 
+class FunctionalLine(BaseModel):
+    """One statement of the Functional specification.
+
+    evidence: a finding, with the items that show it (the citation checker read it when the spec was written).
+    feature: restates the accepted feature, and says where ('story 2').
+    decision: the writer proposed it and a person confirmed it, or wrote it themselves (`edited`). It cites nothing and
+    reads as a plain statement, attributed to the PM's decision. `open` is a question the PM confirmed is still open.
+    """
+
+    text: str
+    basis: Literal["evidence", "feature", "decision"]
+    evidence_ids: list[str] = Field(default_factory=list)
+    feature_refs: list[str] = Field(default_factory=list)
+    label: str = ""  # a metric's "Baseline" or "Target"
+    decided_by: str | None = None
+    decided_at: datetime | None = None
+    edited: bool = False
+    open: bool = False
+
+
+class FunctionalPart(BaseModel):
+    section: str  # a key of FUNCTIONAL_SECTIONS
+    name: str  # "Business rules", "Metric: Reminders on time"
+    lines: list[FunctionalLine]
+
+
+class FunctionalFeature(BaseModel):
+    """One accepted feature's spec as the PRD carries it. Built by code (specs.functional_spec_for), never by the model."""
+
+    feature_id: str
+    title: str
+    spec_version: int  # the accepted spec this came from
+    parts: list[FunctionalPart]
+    flowchart: str | None = None  # Mermaid text, when the PM confirmed the flow as it was drawn
+
+
 class Prd(BaseModel):
     summary: list[Sentence]
     problem_statement: list[Sentence]
@@ -161,6 +206,8 @@ class Prd(BaseModel):
     risks: list[Sentence]
     open_questions: list[OpenQuestion]
     evidence_appendix: list[AppendixEntry]
+    # How each accepted feature behaves, from its accepted spec (Session 33). An older PRD, saved before this, has none.
+    functional_spec: list[FunctionalFeature] = Field(default_factory=list)
     # Past decisions the writer kept to (Session 22, Part B). Code drops any ID it wasn't shown.
     respected_decisions: list[RespectedDecision] = Field(default_factory=list)
     # How it was made, so a saved PRD can be traced to a prompt and a model.
@@ -242,9 +289,10 @@ def iter_sentences(prd: Prd, *, with_assumptions: bool = True) -> Iterator[Ref]:
 
 
 def cited_ids(prd: Prd) -> list[str]:
-    """Every evidence ID the PRD cites, in first-seen order: its sentences, then the scope stories."""
+    """Every evidence ID the PRD cites, in first-seen order: its sentences, the scope stories, then the functional specification."""
     ids = [i for r in iter_sentences(prd) for i in r.sentence.evidence_ids]
     ids += [i for item in prd.scope for st in item.user_stories for i in st.evidence_ids]
+    ids += [i for f in prd.functional_spec for p in f.parts for l in p.lines for i in l.evidence_ids]
     return list(dict.fromkeys(ids))
 
 
@@ -346,11 +394,13 @@ def appendix_for(ids: list[str], evidence_by_id: dict[str, Evidence]) -> list[Ap
 
 
 def assemble(draft: PrdDraft, features: list[Feature], evidence_by_id: dict[str, Evidence], *,
-             prompt: str = "", model: str = "", shown_decision_ids: set[str] | None = None) -> Prd:
+             prompt: str = "", model: str = "", shown_decision_ids: set[str] | None = None,
+             functional_spec: list[FunctionalFeature] | None = None) -> Prd:
     """The model's draft plus the parts code owns: scope, the assumptions, the choices to confirm, the appendix.
 
     `shown_decision_ids` is the set of past decisions the writer was shown. A respected-decision entry
     with any other ID is dropped: the model can't claim to have kept a decision it never saw.
+    `functional_spec` is built by code from the accepted specs (specs.py) and is copied in whole, so its evidence IDs reach the appendix.
     """
     prd = Prd(
         summary=draft.summary, problem_statement=draft.problem_statement, target_users=draft.target_users,
@@ -359,6 +409,7 @@ def assemble(draft: PrdDraft, features: list[Feature], evidence_by_id: dict[str,
         dependencies=draft.dependencies, risks=draft.risks,
         open_questions=[OpenQuestion(**q.model_dump()) for q in draft.open_questions] + assumption_questions(features),
         respected_decisions=[d for d in draft.respected_decisions if d.decision_id in (shown_decision_ids or set())],
+        functional_spec=[f.model_copy(deep=True) for f in functional_spec or []],  # copied in, like scope: the model never writes it
         evidence_appendix=[], prompt=prompt, model=model)
     prd.open_questions += choice_questions(prd)
     prd.evidence_appendix = appendix_for(cited_ids(prd), evidence_by_id)
@@ -368,6 +419,7 @@ def assemble(draft: PrdDraft, features: list[Feature], evidence_by_id: dict[str,
 def write_prd(
     features: list[Feature], problems: dict[str, list[StoredProblem]], evidence_by_id: dict[str, Evidence], *,
     prompt_version: str | None = None, model: str | None = None, decisions: PastDecisions | None = None,
+    functional_spec: list[FunctionalFeature] | None = None,
 ) -> Prd:
     """Ask Sonnet for the PRD, then add scope, assumptions, choices to confirm and the appendix in code.
 
@@ -382,7 +434,7 @@ def write_prd(
     draft = call_structured(model=model, system=load_prompt(prompt_version),
                             user=build_brief(features, problems, items, decisions), output_model=PrdDraft)
     return assemble(draft, features, evidence_by_id, prompt=prompt_version, model=model,
-                    shown_decision_ids=decisions.ids if decisions else set())
+                    shown_decision_ids=decisions.ids if decisions else set(), functional_spec=functional_spec)
 
 
 # ---- the code checks (no model) ---------------------------------------------
@@ -468,6 +520,23 @@ def check_scope(prd: Prd, features: list[Feature]) -> CheckResult:
     return CheckResult(name="scope_unchanged", passed=not problems, problems=problems)
 
 
+def check_functional_spec(prd: Prd, expected: list[FunctionalFeature]) -> CheckResult:
+    """The Functional specification is exactly what the accepted specs say, one entry per accepted feature (nothing rewrote it)."""
+    problems = []
+    got = {f.feature_id: f for f in prd.functional_spec}
+    for e in expected:
+        f = got.get(e.feature_id)
+        if f is None:
+            problems.append(f"{e.feature_id} has an accepted spec but is missing from the functional specification.")
+        elif f != e:
+            problems.append(f"{e.feature_id} in the functional specification differs from its accepted spec (version {e.spec_version}).")
+    wanted = {e.feature_id for e in expected}
+    problems += [f"{i} is in the functional specification but has no accepted spec." for i in got if i not in wanted]
+    if len(got) != len(prd.functional_spec):
+        problems.append("A feature appears in the functional specification more than once.")
+    return CheckResult(name="functional_spec_unchanged", passed=not problems, problems=problems)
+
+
 def unsourced_numbers(prd: Prd, evidence_by_id: dict[str, Evidence]) -> list[tuple[str, str]]:
     """(ref, number) for every number in a fact that no cited item holds.
 
@@ -513,12 +582,19 @@ def check_choices_listed(prd: Prd) -> CheckResult:
 
 def run_code_checks(
     prd: Prd, features: list[Feature], problems: dict[str, list[StoredProblem]],
-    evidence_by_id: dict[str, Evidence], allowed: list[str] | None = None,
+    evidence_by_id: dict[str, Evidence], allowed: list[str] | None = None, functional_spec: list[FunctionalFeature] | None = None,
 ) -> list[CheckResult]:
-    """All seven code checks. No model, no network, same answer every time."""
-    return [check_sections(prd), check_citations(prd, evidence_by_id, allowed), check_not_stale(features, problems),
-            check_scope(prd, features), check_numbers(prd, evidence_by_id), check_assumptions(prd, features),
-            check_choices_listed(prd)]
+    """All seven code checks, and an eighth when the project has accepted specs. No model, no network, same answer every time.
+
+    `functional_spec` is what the accepted specs say. Leave it out (an eval run with no specs, or a PRD from before Session 33) and
+    the check isn't run, so a PRD with no functional specification isn't failed for lacking one: the gate in prds.py is what requires it.
+    """
+    checks = [check_sections(prd), check_citations(prd, evidence_by_id, allowed), check_not_stale(features, problems),
+              check_scope(prd, features), check_numbers(prd, evidence_by_id), check_assumptions(prd, features),
+              check_choices_listed(prd)]
+    if functional_spec is not None:
+        checks.append(check_functional_spec(prd, functional_spec))
+    return checks
 
 
 # ---- the Markdown file ------------------------------------------------------
@@ -529,6 +605,38 @@ def _cite(s: Sentence) -> str:
 
 def _line(s: Sentence) -> str:
     return f"{s.text.strip()}{_cite(s)}"
+
+
+def _functional_mark(line: FunctionalLine) -> str:
+    """What follows a statement: evidence ends with its IDs, a feature line says where the feature says it, a decision says whose it is."""
+    if line.basis == "evidence":
+        return f" [{', '.join(dict.fromkeys(line.evidence_ids))}]"
+    if line.basis == "feature":
+        return f" *(Accepted feature: {', '.join(dict.fromkeys(line.feature_refs))}.)*"
+    if line.open:
+        return " *(Open question, kept open by the PM.)*"
+    return " *(PM decision, edited.)*" if line.edited else " *(PM decision.)*"
+
+
+def _functional_markdown(features: list[FunctionalFeature]) -> list[str]:
+    out = ["Built by code from each feature's accepted spec. A statement marked *PM decision* was proposed by the writer and confirmed "
+           "or changed by a person. A proposal the PM rejected is not here. The acceptance criteria are in Scope.", ""]
+    for f in features:
+        out.extend([f"### {f.feature_id}: {f.title} (spec version {f.spec_version})", ""])
+        current = None
+        for part in f.parts:
+            if part.section != current:
+                if current == "solution_overview" and f.flowchart:  # the flow closes its section
+                    out.extend(["**Process flow**", "", "```mermaid", f.flowchart, "```", ""])
+                current = part.section
+                out.extend([f"#### {list(FUNCTIONAL_SECTIONS).index(part.section) + 1}. {FUNCTIONAL_SECTIONS[part.section]}", ""])
+            out.extend([f"**{part.name}**", ""])
+            out.extend([f"- {(l.label + ': ') if l.label else ''}{l.text.strip()}{_functional_mark(l)}" for l in part.lines] + [""])
+        if current == "solution_overview" and f.flowchart:
+            out.extend(["**Process flow**", "", "```mermaid", f.flowchart, "```", ""])
+        elif f.flowchart and not any(p.section == "solution_overview" for p in f.parts):
+            out.extend(["#### 3. Solution overview", "", "**Process flow**", "", "```mermaid", f.flowchart, "```", ""])
+    return out
 
 
 def render_markdown(prd: Prd, title: str = "Product requirements document") -> str:
@@ -567,6 +675,9 @@ def render_markdown(prd: Prd, title: str = "Product requirements document") -> s
         for n, c in enumerate(item.acceptance_criteria, start=1):
             out.append(f"{n}. Given {c.given}, when {c.when}, then {c.then}")
         out.append("")
+    if prd.functional_spec:
+        section("functional_spec")
+        out.extend(_functional_markdown(prd.functional_spec))
     section("dependencies")
     bullets(prd.dependencies)
     section("risks")

@@ -12,6 +12,7 @@ from app.main import PRDS, app
 from app.prds import PrdNotAcceptableError, PrdNotFoundError, PrdStore
 from app.stages.prd import Sentence
 from app.stages.prd_fix import Correction, CorrectionSet
+from tests.spec_helpers import accept_spec
 from tests.test_prd import make_draft
 from tests.test_prd_api import accept, models  # noqa: F401 (fixture)
 from tests.test_feature_review import project  # noqa: F401 (fixture)
@@ -198,6 +199,7 @@ def test_accept_prd_in_claude_desktop_accepts_the_latest_by_default(mcp_with_fea
     with pytest.raises(ValueError, match="No such PRD version"):
         mcp_with_feature.accept_prd()  # nothing written yet
     mcp_with_feature.review_feature("FT-1", "accepted")
+    accept_spec(mcp_with_feature.SPECS, "claude", mcp_with_feature.FEATURES.get("claude", "FT-1"))
     mcp_with_feature.write_prd()
     with pytest.raises(ValueError, match="No PRD version 4"):
         mcp_with_feature.accept_prd(4)

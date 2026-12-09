@@ -42,7 +42,8 @@ def test_the_final_record_counts_what_a_pm_must_look_at_after_the_demotion():
     after = sp.demote_unsupported(before, {"problem_statement.challenges.1": "Not in the item."})
     fin = ev.final_record(after, feature, EVIDENCE, ["T-1", "T-2"])
     assert fin["demoted"] == 1 and fin["proposals"] == len(sp.proposals(before)) + 1
-    assert fin["decisions"] == 2 and fin["defaults"] == fin["proposals"] - 2  # the metric target, and the demoted line (nobody confirmed it)
+    # the metric target is the one decision. The demoted line is a check and the open item a question (ADR 0046), so neither is a decision.
+    assert fin["decisions"] == 1 and fin["checks"] == 1 and fin["questions"] == 1 and fin["defaults"] == fin["proposals"] - 3
     assert all(c["passed"] for c in fin["code_checks"])
 
 
@@ -53,7 +54,7 @@ def record(**kw):
 
 
 def final(**kw):
-    return {**{"feature_id": "FT-1", "code_checks": [{"name": "a", "passed": True, "problems": []}], "proposals": 8, "decisions": 3, "defaults": 5, "demoted": 2}, **kw}
+    return {**{"feature_id": "FT-1", "code_checks": [{"name": "a", "passed": True, "problems": []}], "proposals": 8, "decisions": 3, "defaults": 3, "questions": 1, "checks": 1, "demoted": 2}, **kw}
 
 
 def test_unlabelled_proposals_are_counted_before_the_demotion_and_once_each():
@@ -85,13 +86,14 @@ def test_summary_pools_lines_across_runs():
             "features": 5, "specs_written": 5, "sections_complete": 30, "sections_total": 30, "code_checks_passed": 25, "code_checks_total": 25,
             "final_checks_passed": 25, "final_checks_total": 25, "feature_lines": 10, "evidence_lines": read,
             "evidence_lines_read": read, "evidence_lines_supported": supported, "evidence_lines_unread": 0,
-            "unlabelled_proposals": ["r"] * unlabelled, "demoted": unlabelled, "proposed_lines": 100, "decisions": decisions, "defaults": 100 - decisions,
+            "unlabelled_proposals": ["r"] * unlabelled, "demoted": unlabelled, "proposed_lines": 100, "decisions": decisions, "defaults": 100 - decisions, "questions": 3, "checks": 1,
             "decisions_by_feature": {"FT-1": decisions}, "features_over_aim": []}}
     s = ev.summarize([run(40, 36, 4, 0.5, 50), run(60, 60, 0, 0.7, 30)])
     assert (s["evidence_lines_read"], s["evidence_lines_supported"], s["supported_share"]) == (100, 96, 0.96)
     assert (s["unlabelled_proposals"], s["proposals_per_feature"], s["cost_usd"]) == (4, 20.0, 1.2)
     assert (s["decisions_per_feature"], s["decisions_max"], s["demoted"]) == (8.0, 50, 4)
     assert (s["sections_complete"], s["sections_total"]) == (60, 60)
+    assert (s["questions"], s["checks"]) == (6, 2)  # set by code, counted apart from the decisions
 
 
 def test_the_report_lists_flagged_lines_and_nothing_else():
@@ -102,10 +104,48 @@ def test_the_report_lists_flagged_lines_and_nothing_else():
     citations = {"findings": [finding("FT-1.problem_statement.as_is.1", True, "UNFLAGGED-REASON"),
                               finding("FT-1.problem_statement.challenges.1", False, "adds a cause the item doesn't say")], "unchecked": []}
     score = ev.score_run(["FT-1"], [rec], [fin], {}, citations)
-    run = {"records": [rec], "finals": [fin], "errors": {}, "citations": citations, "usage": {"cost_usd": 0.1}, "score": score}
-    result = {"dataset": "d", "prompt": "specify_v2", "writer_model": "w", "checker_model": "c", "checker_prompt": "p", "timestamp": "t",
-              "features": ["FT-1"], "runs": [run], "summary": ev.summarize([run])}
+    run = {"records": [rec], "finals": [fin], "errors": {}, "citations": citations, "usage": {"cost_usd": 0.1}, "score": score,
+           "specs": [before.model_dump(mode="json")]}
+    result = {"dataset": "d", "prompt": "specify_v3", "writer_model": "w", "checker_model": "c", "checker_prompt": "p", "timestamp": "t",
+              "features": ["FT-1"], "runs": [run], "summary": ev.summarize([run]), "weight_flags": ev.weight_flags([run, run])}
     report = ev.render(result)
     assert "adds a cause the item doesn't say" in report and "FT-1.problem_statement.challenges.1" in report
     assert "UNFLAGGED-REASON" not in report and "Unlabelled proposals, before the demotion: 1" in report
     assert "Decisions per feature" in report and "over the aim" not in report.split("## Run 1")[1]  # one decision: nothing to flag
+
+
+# ---- weight flags (Session 33) ---------------------------------------------------------------
+
+def spec_with(*lines):
+    """A spec whose business rules are these lines (everything else as make_spec has it)."""
+    spec = make_spec()
+    spec.solution_details.business_rules = list(lines)
+    return spec
+
+
+def test_a_default_that_names_a_trade_off_is_flagged_with_the_word_that_matched():
+    spec = spec_with(prop("A cancelled booking sends no reminder.", "Obvious.", "default"),
+                     prop("The SMS is retried twice.", "Usual.", "default"),
+                     prop("Each send is logged with the booking ID.", "Standard.", "default"),
+                     prop("A booking that is rescheduled gets a new reminder.", "Follows the criteria.", "decision"))
+    flags = ev.default_flags(spec)
+    assert [(f["ref"], f["term"]) for f in flags] == [
+        ("solution_details.business_rules.1", "cancelled"), ("solution_details.business_rules.2", "retried")]
+    assert flags[0]["rationale"] == "Obvious."  # the writer's own reason travels with the flag, so the owner can judge it
+    assert not [f for f in flags if "logged" in f["text"]] and not [f for f in flags if "rescheduled" in f["text"]]  # a decision is left alone
+
+
+def test_the_same_line_weighted_differently_in_two_runs_is_flagged():
+    a = spec_with(prop("Reminders are retried twice if the SMS provider fails.", weight="default"), prop("Each send is logged.", weight="default"))
+    b = spec_with(prop("Reminders are retried twice if the SMS provider fails to accept them.", weight="decision"), prop("Each send is logged.", weight="default"))
+    flags = ev.mismatch_flags(a, b)
+    assert [(f["run1_weight"], f["run2_weight"], f["run1_ref"]) for f in flags] == [("default", "decision", "solution_details.business_rules.1")]
+    assert ev.mismatch_flags(a, a) == []  # the same weight twice is no flag
+    unlike = spec_with(prop("Something else entirely about batches.", weight="decision"))
+    assert not [f for f in ev.mismatch_flags(a, unlike) if f["run1_ref"].endswith("business_rules.1")]  # lines that aren't alike aren't the same content
+
+
+def test_questions_and_checks_are_not_compared_across_runs_because_code_sets_them():
+    a, b = make_spec(), make_spec()
+    b.open_items.open_items[0].weight = "decision"  # even if a run disagreed, a question isn't the writer's weight
+    assert ev.mismatch_flags(a, b) == []

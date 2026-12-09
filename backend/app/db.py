@@ -233,6 +233,59 @@ class PrdAcceptanceRow(Base):
     accepted_by: Mapped[str] = mapped_column(String)
 
 
+class SpecRow(Base):
+    """One row per spec written for a feature. Writing again makes version 2, 3, ...: old ones stay, like PRD versions (Session 33, ADR 0047)."""
+
+    __tablename__ = "specs"
+
+    project_id: Mapped[str] = mapped_column(String, primary_key=True)
+    feature_id: Mapped[str] = mapped_column(String, primary_key=True)
+    version: Mapped[int] = mapped_column(Integer, primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    data: Mapped[dict] = mapped_column(JSON)  # a FeatureSpec, as the citation checker left it (unsupported lines already demoted)
+    code_checks: Mapped[list] = mapped_column(JSON)  # list of CheckResult
+    citations: Mapped[dict] = mapped_column(JSON)  # a CitationReport, trajectories included
+
+
+class SpecReviewRow(Base):
+    """One review of one line of a saved spec. Append only: the newest row for a line is its state, older rows are the history.
+
+    A separate table, so the spec itself is never edited: what the writer wrote and what the PM decided stay apart.
+    """
+
+    __tablename__ = "spec_reviews"
+
+    seq: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    project_id: Mapped[str] = mapped_column(String, index=True)
+    feature_id: Mapped[str] = mapped_column(String, index=True)
+    version: Mapped[int] = mapped_column(Integer)
+    ref: Mapped[str] = mapped_column(String)  # where the line sits in the spec: "solution_details.business_rules.2"
+    action: Mapped[str] = mapped_column(String)  # confirmed, edited or rejected
+    text: Mapped[str | None] = mapped_column(Text, nullable=True)  # the PM's words, for an edit
+    reason: Mapped[str | None] = mapped_column(Text, nullable=True)  # one line, for a rejection (optional)
+    # What the PM was looking at, copied here so the decisions log can say it without reading the spec (decisions.py
+    # reads only the database, and the spec classes import it): the line's section, its weight and its words as written.
+    section: Mapped[str] = mapped_column(String)
+    weight: Mapped[str] = mapped_column(String)  # decision, default, question or check
+    line_text: Mapped[str] = mapped_column(Text)
+    bulk: Mapped[bool] = mapped_column(Boolean, default=False)  # True when a section's defaults were accepted together
+    reviewed_by: Mapped[str] = mapped_column(String)
+    reviewed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class SpecAcceptanceRow(Base):
+    """A PM accepted this spec version. Like `prd_acceptances`: a separate table, so an existing database gets it
+    from create_all without a migration. No row means not accepted."""
+
+    __tablename__ = "spec_acceptances"
+
+    project_id: Mapped[str] = mapped_column(String, primary_key=True)
+    feature_id: Mapped[str] = mapped_column(String, primary_key=True)
+    version: Mapped[int] = mapped_column(Integer, primary_key=True)
+    accepted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    accepted_by: Mapped[str] = mapped_column(String)
+
+
 class DesignRow(Base):
     """One row per design written. Writing again makes version 2, 3, ...: old ones stay, like PRD versions."""
 

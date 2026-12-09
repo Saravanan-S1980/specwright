@@ -336,6 +336,27 @@ Features are now records a PM can review. Define saves each one as a `draft`. Yo
 
 **Known gaps.** The search index is rebuilt from the saved evidence when the server starts, in the background, and not saved. The disk caches make that free when nothing changed. Until it finishes, files show `indexing`. History records who a caller says they are: there are no logins yet. Tables are created, not migrated: a change to an existing table needs a migration tool first. Nobody has run the stores on Postgres. The schema compiles for it and that is all that is checked.
 
+### Specify and review (Sessions 32 and 33)
+
+Between Features and the PRD, the Specify stage writes one spec per accepted feature (`backend/app/stages/specify.py`, `prompts/specify_v3.md`, ADRs 0045 to 0047). A spec says how a feature behaves, in six sections: problem statement, scope boundary, solution overview with a flow, solution details (rules, data, states, configuration, exceptions, integrations, permissions, reporting, non-functional needs), evals, and open items. Every line is `evidence` (it cites items, and the citation checker reads it), `feature` (it restates the accepted feature) or `proposed` (the writer's own design choice).
+
+**Weights.** Every proposal has one, and it sets how it is reviewed. The writer chooses `decision` (a business trade-off: what happens on cancel, a fallback, a retry, a limit, a permission) or `default` (what nearly any team would choose). Code adds `question` (every open item) and `check` (an evidence line the checker demoted). Decisions, questions and checks are reviewed one by one. Defaults are accepted a section at a time, never all at once.
+
+**The Spec tab** shows each feature's spec: citation chips on evidence lines, a visible mark on proposals, and Confirm, Edit and Reject on each. A spec is accepted only when every proposal has a review and the checks pass. Each review goes in the decisions log, and project memory shows it to the writer the next time. The PRD gets a **Functional specification** section that code copies from the accepted specs (a confirmed proposal becomes a plain statement attributed to the PM's decision, a rejected one is dropped), and the PRD can't be written until every accepted feature has an accepted spec.
+
+| Route | What it does |
+|---|---|
+| `POST /projects/{id}/features/{fid}/spec` | Write a new spec version for an accepted feature |
+| `GET /projects/{id}/specs` | The newest spec of each feature: version, accepted, how many proposals wait, by weight |
+| `GET /projects/{id}/features/{fid}/spec` | One spec: every line with its basis, weight and review, the checks, the Markdown and the versions |
+| `POST .../spec/{version}/review` | Confirm, edit or reject one proposal |
+| `POST .../spec/{version}/accept-defaults` | Confirm the unreviewed defaults of one section |
+| `POST .../spec/{version}/accept` | Accept the version (409 with the reasons if it can't be) |
+
+The MCP server has `specify_feature`. It has no review or accept tool on purpose: a person reads and accepts specs in the web app or the API.
+
+**Evals.** `python evals/run_specify_evals.py` writes the specs of the five `prd_v1` features twice and reports sections complete, evidence lines supported, decisions per feature and **weight flags** (defaults that name a trade-off, and the same line weighted differently in two runs). With `specify_v3`: 100% of sections complete, 92% of evidence lines supported before the demotion, 10.3 decisions per feature (v2: 14.3, counted differently, see ADR 0046), 14 weight flags and 2 inconsistent lines, $2.02 for both runs. `python evals/live_spec_check.py` is the live end-to-end check on CareSlot: specify, review, accept, then the PRD (one feature, about $0.80). One run, so it shows the path works, not how often.
+
 ### Write the PRD (Session 21)
 
 Stage 4 writes a PRD from the accepted features (`backend/app/stages/prd.py`, `prompts/prd_v1.md`, ADR 0027). The model writes the summary, problem statement, target users, goals, non-goals, success metrics, dependencies and risks. **Code writes the rest**: scope is a copy of each accepted feature with its stories and criteria exactly as approved, every labelled story assumption becomes an open question, and the evidence appendix is the text of every cited item. Every sentence is a `fact` (it cites evidence, and any number in it must be in a cited item) or a `choice` (a goal, target, risk or question, where a new number is fine). That one field is how code tells a sourced number from a target.
@@ -443,7 +464,7 @@ Run it with `python evals/run_design_evals.py` (needs `SPECWRIGHT_API_KEY` only,
 
 ### The web app (Session 24)
 
-`frontend/` is a Next.js app (TypeScript, Tailwind, shadcn/ui) that calls the API. It has seven screens: projects, inputs, problems, features, PRD, design and prototype. Every number and status on screen is read from the API. The browser tests click through the whole path in a real browser against the real API, with the models scripted by replaying saved CareSlot eval runs (ADR 0034), so the pictures below show real model output, not filler.
+`frontend/` is a Next.js app (TypeScript, Tailwind, shadcn/ui) that calls the API. It has eight screens: projects, inputs, problems, features, spec, PRD, design and prototype. Every number and status on screen is read from the API. The browser tests click through the whole path in a real browser against the real API, with the models scripted by replaying saved CareSlot eval runs (ADR 0034), so the pictures below show real model output, not filler.
 
 | | |
 | --- | --- |
@@ -452,6 +473,7 @@ Run it with `python evals/run_design_evals.py` (needs `SPECWRIGHT_API_KEY` only,
 | **Duplicates:** the new item beside the stored item it matches. | ![Duplicates](docs/screenshots/03-inputs-duplicates.jpg) |
 | **Problems:** run synthesis and the critic, read each verdict, select. | ![Problems](docs/screenshots/04-problems.jpg) |
 | **Features:** edit stories, criteria and Effort, accept or reject with a reason, RICE, edit history. | ![Features](docs/screenshots/05-features.jpg) |
+| **Spec:** proposed lines marked, Confirm, Edit and Reject on each, defaults accepted a section at a time (Session 33). | ![Spec](docs/screenshots/07a-spec-review.jpg) |
 | **PRD citation:** click any citation. An answer comes with the question asked before it. | ![Citation](docs/screenshots/06-prd-citation.jpg) |
 | **PRD:** code checks, checker flags, accept a version. | ![PRD](docs/screenshots/07-prd.jpg) |
 | **PRD flag:** a sentence the checker flagged shows with its reason, and the version can't be accepted. | ![Flagged PRD](docs/screenshots/07b-prd-flagged.jpg) |
@@ -709,7 +731,7 @@ Stop it with `docker compose down`. Add `-v` to also delete the saved projects a
 
 The demo is the real API answering from saved eval runs, plus the web app. It can't run a model, an agent, a shell or a Voyage search, because none of those can be reached: the server holds no keys and refuses to start if it finds one, every live entry point raises, and it answers only GET requests. Uploads, generate and build buttons say "Run Specwright locally to try this with your own inputs" and link here.
 
-- **CareSlot** shows every tab: 13 problems with the critic's verdicts, 5 features, the PRD with its citation panel, the design with its flows, and the built prototype with its trace panel.
+- **CareSlot** shows every tab: 13 problems with the critic's verdicts, 5 features, the reviewed and accepted specs, the PRD with its citation panel, the design with its flows, and the built prototype with its trace panel.
 - **Ledgerly** shows inputs and problems only. Its synthesis is the only Ledgerly run I saved, so the later tabs are empty.
 
 `backend/tests/test_demo_server.py` is the guard. It builds the demo with traps on every way a live call starts, sends every method to every route, and fails if a write gets through or a trap fires. `npm run e2e:demo` clicks through the built demo in a real browser (every CareSlot tab, a citation, the prototype trace panel, the refused buttons, both Ledgerly views) and fails if any write gets past the server.

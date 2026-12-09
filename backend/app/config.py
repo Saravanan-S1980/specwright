@@ -101,8 +101,8 @@ class Settings:
 
     # The specify stage (Session 32, ADR 0045). Sonnet writes one spec per accepted feature (specify_vN.md in app/prompts/). Every line is
     # `evidence` (cited, and the citation checker above reads it), `feature` (restates the accepted feature, cited by number) or
-    # `proposed` (a decision for the PM to confirm). v2 adds the feature basis, the weights and the stricter rules for proposals.
-    specify_prompt: str = os.getenv("SPECWRIGHT_SPECIFY_PROMPT", "specify_v2")
+    # `proposed` (a decision for the PM to confirm). v2 adds the feature basis, the weights and the stricter rules for proposals. v3 (Session 33, ADR 0046) defines the weights by trade-off, and code sets the kinds it can know (question, check).
+    specify_prompt: str = os.getenv("SPECWRIGHT_SPECIFY_PROMPT", "specify_v3")
 
     # The design stage (Session 23, ADR 0031 and 0032). Sonnet classifies any criterion that has no surface yet
     # (design_surface_vN.md), then writes the screens, message templates and behind-the-scenes notes once

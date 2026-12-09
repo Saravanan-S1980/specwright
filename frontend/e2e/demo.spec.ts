@@ -33,6 +33,14 @@ test("the public demo: a visitor can click through every tab of CareSlot and not
   await page.getByRole("link", { name: "Features" }).click();
   await expect(page.getByTestId("feature-FT-1")).toBeVisible();
 
+  // Spec: reviewed and accepted in the saved demo, proposed lines marked, and writing a new one is refused
+  await page.getByRole("link", { name: "Spec", exact: true }).click();
+  await expect(page.getByRole("navigation", { name: "Features with a spec" }).getByRole("button")).toHaveCount(5);
+  await expect(page.getByText(/accepted by demo/)).toBeVisible();
+  await expect(page.locator("[data-testid^='line-'][data-weight='decision']").first()).toContainText("proposed");
+  await page.getByRole("button", { name: "Write a new version" }).click();
+  await expect(page.locator('[data-slot="alert"]')).toContainText(MSG);
+
   // PRD: open a citation
   await page.getByRole("link", { name: "PRD" }).click();
   await expect(page.getByText("Accepted").first()).toBeVisible();
@@ -64,7 +72,7 @@ test("Ledgerly shows inputs and problems, and says why the rest is empty", async
   await page.goto(`/projects/ledgerly/problems`);
   await expect(page.getByText("Ledgerly stops at Problems in this demo")).toBeVisible();
   await expect(page.getByTestId("problem-PR-10")).toBeVisible();
-  for (const tab of ["features", "prd", "design", "prototype"]) {
+  for (const tab of ["features", "spec", "prd", "design", "prototype"]) {
     await page.goto(`/projects/ledgerly/${tab}`);
     await expect(page.getByRole("note", { name: "Public demo" })).toBeVisible();
     await expect(page.locator("main, section").first()).toBeVisible();

@@ -162,6 +162,8 @@ def test_it_serves_what_the_saved_runs_hold(demo):
     assert len(client.get("/projects/careslot/problems").json()) == 13
     assert len(client.get("/projects/careslot/features").json()) == 5
     assert client.get("/projects/careslot/prd").json()["accepted"]
+    specs = client.get("/projects/careslot/specs").json()  # Session 33: the demo shows the Spec tab with every spec reviewed and accepted
+    assert len(specs) == 5 and all(s["accepted"] for s in specs)
     assert len(client.get("/projects/careslot/design").json()["spec"]["screens"]) == 11
     built = client.get("/projects/careslot/prototype").json()
     assert built["status"] == "ready" and built["url"]

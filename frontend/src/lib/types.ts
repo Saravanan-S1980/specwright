@@ -205,3 +205,53 @@ export type Trace = {
   evidence_note: string;
   unknown: string[];
 };
+
+// Session 33 (ADR 0047): a feature's spec. The API sends every line with its basis, weight and review; the page copies no rules.
+export type SpecWeight = "decision" | "question" | "check" | "default" | "none";
+export type LineReview = { action: "confirmed" | "edited" | "rejected"; text: string | null; reason: string | null; reviewed_by: string; reviewed_at: string; bulk: boolean };
+export type SpecLine = {
+  ref: string;
+  section: string;
+  part: string;
+  label: string;
+  basis: "evidence" | "feature" | "proposed";
+  weight: SpecWeight;
+  text: string;
+  rationale: string;
+  evidence_ids: string[];
+  feature_refs: string[];
+  flowchart: string | null;
+  status: "pending" | "confirmed" | "edited" | "rejected" | "none";
+  review: LineReview | null;
+};
+export type SpecRecord = {
+  project_id: string;
+  feature_id: string;
+  version: number;
+  created_at: string;
+  spec: { title: string };
+  lines: SpecLine[];
+  pending: Record<string, number>;
+  code_checks: CheckResult[];
+  code_checks_passed: boolean;
+  citations: { findings: CheckedSentence[]; unchecked: string[]; supported_share: number | null; cost_usd: number };
+  accepted: boolean;
+  accepted_at: string | null;
+  accepted_by: string | null;
+  cost_usd: number;
+  markdown: string;
+  versions: { version: number; created_at: string; accepted: boolean }[];
+};
+export type SpecSummary = {
+  feature_id: string;
+  title: string;
+  version: number;
+  accepted: boolean;
+  accepted_version: number | null;
+  proposals: number;
+  reviewed: number;
+  pending: Record<string, number>;
+  checks_passed: number;
+  checks_total: number;
+  unread: number;
+};

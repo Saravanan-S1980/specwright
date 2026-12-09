@@ -159,13 +159,84 @@ test("4. features: define, edit Effort, reject with a reason, accept, read the h
   await shot("05-features");
 });
 
+test("4b. spec: write, review one by one, accept defaults a section at a time, accept; the PRD waits for all five", async () => {
+  await page.goto(`${projectUrl}/prd`);
+  await page.getByRole("button", { name: "Generate PRD" }).click();
+  // The second gate: no accepted feature has an accepted spec yet, and the page says which.
+  await expect(page.locator("[data-slot='alert']")).toContainText("FT-1");
+  await page.goto(`${projectUrl}/spec`);
+  await expect(page.getByRole("navigation", { name: "Features with a spec" }).getByRole("button")).toHaveCount(5);
+
+  for (const id of ACCEPT) {
+    await page.getByRole("navigation", { name: "Features with a spec" }).getByRole("button", { name: new RegExp(`^${id} `) }).click();
+    await page.getByRole("button", { name: "Write spec" }).click();
+    await expect(page.getByText("Version 1", { exact: true })).toBeVisible();
+    await expect(page.getByLabel("Spec code checks")).toContainText("pass");
+
+    const pending = page.locator("[data-testid^='line-'][data-status='pending']");
+    // A proposed line is marked, shows why it was proposed, and offers all three choices.
+    const first = page.locator("[data-weight='decision'][data-status='pending']").first();
+    await expect(first).toContainText("proposed");
+    for (const name of ["Confirm", "Edit", "Reject"]) await expect(first.getByRole("button", { name, exact: true })).toBeVisible();
+    // An evidence line has citation chips and no review buttons.
+    const evidence = page.locator("[data-testid^='line-'][data-status='none']").filter({ has: page.locator("button.font-mono") }).first();
+    await expect(evidence.getByRole("button", { name: "Confirm" })).toHaveCount(0);
+    // The page can't accept while something still waits.
+    await expect(page.getByRole("button", { name: "Accept version 1" })).toBeDisabled();
+
+    if (id === "FT-1") {
+      await shot("07a-spec-review", { fullPage: false });
+      // Edit the first decision in your own words, reject the second with a reason, then confirm the rest one by one.
+      const decisions = page.locator("[data-weight='decision'][data-status='pending']");
+      const one = decisions.first();
+      const ref = (await one.getAttribute("data-testid"))!.replace("line-", "");
+      await one.getByRole("button", { name: "Edit", exact: true }).click();
+      await page.getByLabel(`Your words for ${ref}`).fill("Cancelling inside two hours keeps the slot for the clinic.");
+      await page.getByRole("button", { name: "Save my version" }).click();
+      await expect(page.getByTestId(`line-${ref}`)).toHaveAttribute("data-status", "edited");
+      await expect(page.getByTestId(`line-${ref}`)).toContainText("Cancelling inside two hours keeps the slot for the clinic.");
+      const two = decisions.first();
+      const ref2 = (await two.getAttribute("data-testid"))!.replace("line-", "");
+      await two.getByRole("button", { name: "Reject", exact: true }).click();
+      await page.getByLabel(`Reason for rejecting ${ref2}`).fill("Not for the first release");
+      await page.getByRole("button", { name: "Confirm reject" }).click();
+      await expect(page.getByTestId(`line-${ref2}`)).toHaveAttribute("data-status", "rejected");
+    }
+
+    // Decisions, questions and checks: one at a time. Never a button for all of them.
+    const one_by_one = page.locator("[data-status='pending']:not([data-weight='default'])");
+    while ((await one_by_one.count()) > 0) {
+      const before = await one_by_one.count();
+      await one_by_one.first().getByRole("button", { name: "Confirm", exact: true }).click();
+      await expect(one_by_one).toHaveCount(before - 1);
+    }
+    // Defaults: a section at a time. Each button says how many it takes.
+    await expect(page.getByRole("button", { name: /Accept all|every section/i })).toHaveCount(0);
+    const defaults = page.getByRole("button", { name: /^Accept \d+ defaults? in this section/ });
+    while ((await defaults.count()) > 0) {
+      const before = await defaults.count();
+      await defaults.first().click();
+      await expect(defaults).toHaveCount(before - 1);
+    }
+    await expect(pending).toHaveCount(0);
+    await expect(page.getByTestId("waiting")).toHaveCount(0);
+    await page.getByRole("button", { name: "Accept version 1" }).click();
+    await expect(page.getByText(/accepted by web/)).toBeVisible();
+    if (id === "FT-1") await shot("07a-spec-accepted");
+  }
+});
+
 test("5. PRD: generate, open a citation, read the checks, accept", async () => {
   await page.goto(`${projectUrl}/prd`);
   await expect(page.getByText("No PRD yet")).toBeVisible();
   await page.getByRole("button", { name: "Generate PRD" }).click();
   const doc = page.getByLabel("Rendered PRD");
   await expect(doc).toContainText("Problem statement");
-  await expect(page.getByText("Code checks 7 of 7 passed")).toBeVisible();
+  // Built by code from the five accepted specs: the PM's decisions as plain statements, the rejected ones dropped.
+  await expect(doc).toContainText("Functional specification");
+  await expect(doc).toContainText("Cancelling inside two hours keeps the slot for the clinic.");
+  await expect(doc).not.toContainText("Not for the first release");
+  await expect(page.getByText("Code checks 8 of 8 passed")).toBeVisible();
   await expect(page.getByText("No flagged sentences")).toBeVisible();
 
   // A citation opens the evidence behind it. An answer comes with the question asked just before it.
@@ -193,7 +264,7 @@ test("5b. PRD: a flagged sentence shows in the checker panel and blocks acceptin
     await expect(panel).toContainText("one in five reminders going out more than an hour after");
     await expect(panel).toContainText("SMS provider logs, not a support log");
     await expect(panel).toContainText("summary.3");
-    await expect(page.getByText("Code checks 7 of 7 passed")).toBeVisible();
+    await expect(page.getByText("Code checks 8 of 8 passed")).toBeVisible();
 
     // The API refuses to accept a version that still has an unresolved flag, and the page says why.
     await page.getByRole("button", { name: "Accept version 2" }).click();

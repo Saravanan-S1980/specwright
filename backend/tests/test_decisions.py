@@ -58,8 +58,8 @@ def test_an_accepted_prd_is_a_decision_with_its_features(project, models):
     accept()
     client.post("/projects/demo/prd")
     client.post("/projects/demo/prd/1/accept", json={"accepted_by": "asha"})
-    (d,) = LOG.events("demo")
-    assert (d.id, d.kind, d.prd_version, d.by) == ("D-1", "prd_accepted", 1, "asha")
+    (d,) = [d for d in LOG.events("demo") if d.kind == "prd_accepted"]  # accept() also accepted the feature's spec (Session 33), which the log records too
+    assert (d.kind, d.prd_version, d.by) == ("prd_accepted", 1, "asha")
     assert d.text == "PRD version 1 was accepted (features FT-1)."
 
 

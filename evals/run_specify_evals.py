@@ -16,15 +16,21 @@ Numbers it reports:
   don't say it, the line cites nothing, or it cites an ID that doesn't exist or wasn't shown.
 - Demoted: how many of those became proposals, each with the checker's reason as its rationale. Nothing is dropped.
 - Feature lines: lines that restate the accepted feature and cite it by number. They need no confirmation.
-- Proposals per feature, after the demotion: the lines a PM has to look at, and of those the **decisions per feature**
-  (the PM must choose; the aim is 15 or fewer) and the defaults (accept in bulk).
+- Proposals per feature, after the demotion: the lines a PM has to look at. Four kinds (ADR 0046): the **decisions per feature**
+  (the PM must choose a trade-off; the aim is 15 or fewer), the defaults (accepted a section at a time), the questions
+  (every open item, set by code) and the checks (a demoted line, set by code). Questions and checks are not decisions.
+- **Weight flags** (Session 33): where the writer's own weights look wrong. Two kinds. A `default` whose words name a business
+  trade-off (a cancel, a fallback, a retry, a limit, a permission): the weights the owner found inconsistent. And the same
+  line in the two runs of one feature with different weights. They are a net, not a verdict: the owner decides each one.
 - Cost: every model call of the run (writer and checker), from the call trace.
 
 The report shows only flagged lines (the owner's rule for audits, ADR 0027). The JSON keeps every spec and finding.
 """
 
 import argparse
+import difflib
 import json
+import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -78,7 +84,8 @@ def final_record(spec: FeatureSpec, feature: Feature, evidence_by_id: dict[str, 
         "feature_id": spec.feature_id,
         "code_checks": [c.model_dump(mode="json") for c in checks],
         "proposals": len(spec_stage.proposals(spec)), "decisions": len(spec_stage.decisions(spec)),
-        "defaults": sum(l.item.weight == "default" for l in spec_stage.proposals(spec)),
+        "defaults": len(spec_stage.with_weight(spec, "default")), "questions": len(spec_stage.with_weight(spec, "question")),
+        "checks": len(spec_stage.with_weight(spec, "check")),
         "demoted": len(spec.demoted),
     }
 
@@ -115,6 +122,7 @@ def score_run(feature_ids: list[str], records: list[dict], finals: list[dict], e
         "proposed_lines": sum(r["proposals"] for r in finals),
         "proposals_per_feature": round(sum(r["proposals"] for r in finals) / written, 2) if written else None,
         "decisions": sum(decisions), "defaults": sum(r["defaults"] for r in finals),
+        "questions": sum(r["questions"] for r in finals), "checks": sum(r["checks"] for r in finals),
         "decisions_per_feature": round(sum(decisions) / written, 2) if written else None,
         "decisions_by_feature": {r["feature_id"]: r["decisions"] for r in finals},
         "features_over_aim": sorted(r["feature_id"] for r in finals if r["decisions"] > DECISION_AIM),
@@ -140,11 +148,59 @@ def summarize(runs: list[dict]) -> dict:
         "proposed_lines": sum(x["proposed_lines"] for x in s),
         "proposals_per_feature": round(sum(x["proposed_lines"] for x in s) / written, 2) if written else None,
         "decisions": sum(x["decisions"] for x in s), "defaults": sum(x["defaults"] for x in s),
+        "questions": sum(x["questions"] for x in s), "checks": sum(x["checks"] for x in s),
         "decisions_per_feature": round(sum(x["decisions"] for x in s) / written, 2) if written else None,
         "decisions_max": max((v for x in s for v in x["decisions_by_feature"].values()), default=None),
         "feature_runs_over_aim": sum(len(x["features_over_aim"]) for x in s),
         "cost_usd": round(sum(r["usage"]["cost_usd"] for r in runs), 4),
     }
+
+
+# ---- weight flags (Session 33): where the writer's own weights look wrong -----------------
+
+# Words that name a business trade-off. A `default` line holding one of them is listed for the owner to judge. It is a net: a
+# line that says "an admin can edit the lead time" is a fair default and will be flagged too. The owner decides each one.
+TRADE_OFF = re.compile(
+    r"\b(cancel\w*|reschedul\w*|fall ?back\w*|falls back|retr(?:y|ies|ied)|re-?send\w*|limit\w*|cap(?:s|ped)?|maximum|at most|"
+    r"permission\w*|who (?:can|may)|(?:can|may|only) (?:edit|approve|delete))\b", re.IGNORECASE)
+SAME_LINE = 0.8  # how alike two lines of the two runs must be (difflib ratio, lowercase) to count as the same content
+
+
+def default_flags(spec: FeatureSpec) -> list[dict]:
+    """Each `default` proposal whose words name a trade-off, with the word that matched."""
+    out = []
+    for line in spec_stage.with_weight(spec, "default"):
+        m = TRADE_OFF.search(line.item.statement())
+        if m:
+            out.append({"feature_id": spec.feature_id, "ref": line.ref, "text": line.item.statement(), "term": m.group(0).lower(), "rationale": line.item.rationale})
+    return out
+
+
+def mismatch_flags(a: FeatureSpec, b: FeatureSpec) -> list[dict]:
+    """Lines of the same feature in two runs that say nearly the same thing and carry a different weight (decision against default).
+
+    Each line of run A is matched to its closest line of run B in the same section, and is a flag if they are at least
+    SAME_LINE alike and the weights differ. Questions and checks are set by code, so only decision and default are compared.
+    """
+    def weighed(spec):
+        return [l for l in spec_stage.proposals(spec) if l.item.weight in ("decision", "default")]
+
+    out, mine, theirs = [], weighed(a), weighed(b)
+    for la in mine:
+        best = max(((difflib.SequenceMatcher(None, la.item.statement().lower(), lb.item.statement().lower()).ratio(), lb)
+                    for lb in theirs if lb.section == la.section), key=lambda x: x[0], default=(0.0, None))
+        if best[1] is not None and best[0] >= SAME_LINE and best[1].item.weight != la.item.weight:
+            out.append({"feature_id": a.feature_id, "run1_ref": la.ref, "run1_weight": la.item.weight, "run2_ref": best[1].ref,
+                        "run2_weight": best[1].item.weight, "text": la.item.statement(), "alike": round(best[0], 2)})
+    return out
+
+
+def weight_flags(runs: list[dict]) -> dict:
+    """Flags over every run: defaults that name a trade-off (each run), and, when there are two runs, lines weighted differently between them."""
+    specs = [{sp["feature_id"]: FeatureSpec.model_validate(sp) for sp in r["specs"]} for r in runs]
+    defaults = [dict(f, run=n) for n, by_id in enumerate(specs, start=1) for sp in by_id.values() for f in default_flags(sp)]
+    mismatches = [f for fid, a in specs[0].items() for f in mismatch_flags(a, specs[1][fid]) if fid in specs[1]] if len(specs) >= 2 else []
+    return {"defaults_that_name_a_trade_off": defaults, "different_between_runs": mismatches}
 
 
 # ---- the report: flagged lines only -------------------------------------------------
@@ -164,18 +220,32 @@ def render(result: dict) -> str:
         f"- Feature lines (restate the accepted feature, need no confirmation): {s['feature_lines']}",
         f"- **Proposals per feature, after the demotion: {s['proposals_per_feature']}** ({s['proposed_lines']} lines)",
         f"- **Decisions per feature: {s['decisions_per_feature']}** (aim {DECISION_AIM} or fewer; the most any feature had: {s['decisions_max']}; "
-        f"{s['feature_runs_over_aim']} of {s['specs_written']} specs over the aim). Defaults: {s['defaults']} lines in all",
+        f"{s['feature_runs_over_aim']} of {s['specs_written']} specs over the aim). Defaults: {s['defaults']} lines in all. "
+        f"Set by code: {s['questions']} questions (open items), {s['checks']} checks (demoted lines)",
+        f"- **Weight flags: {len(result['weight_flags']['defaults_that_name_a_trade_off'])} defaults that name a trade-off, "
+        f"{len(result['weight_flags']['different_between_runs'])} lines weighted differently between the two runs**",
         f"- **Cost: ${s['cost_usd']:.4f}** (writer and checker)", "",
         "Only flagged lines are listed below.", "",
     ]
     if result.get("stopped"):
         lines[2:2] = [f"- **INCOMPLETE: {result['stopped']}**"]
+    wf = result["weight_flags"]
+    if wf["defaults_that_name_a_trade_off"] or wf["different_between_runs"]:
+        lines += ["## Weight flags", "", "Defaults whose words name a trade-off (a cancel, fallback, retry, limit or permission). Each may be fine: you decide.", ""]
+        lines += [f"- run {f['run']}, `{f['feature_id']}.{f['ref']}` (matched \"{f['term']}\"): {f['text']} Writer's reason: {f['rationale']}"
+                  for f in wf["defaults_that_name_a_trade_off"]]
+        if wf["different_between_runs"]:
+            lines += ["", "The same line in both runs of a feature, weighted differently:", ""]
+            lines += [f"- {f['feature_id']}: run 1 `{f['run1_ref']}` {f['run1_weight']}, run 2 `{f['run2_ref']}` {f['run2_weight']} ({f['alike']:.0%} alike): {f['text']}"
+                      for f in wf["different_between_runs"]]
+        lines.append("")
     for n, r in enumerate(result["runs"], start=1):
         sc = r["score"]
         lines += [f"## Run {n}", "",
                   f"- Sections complete {sc['sections_complete']} of {sc['sections_total']}; code checks {sc['code_checks_passed']} of {sc['code_checks_total']}; "
                   f"evidence lines supported {sc['evidence_lines_supported']} of {sc['evidence_lines_read']}; demoted {sc['demoted']}; "
-                  f"proposals per feature {sc['proposals_per_feature']}; decisions per feature {sc['decisions_per_feature']} {sc['decisions_by_feature']}; ${r['usage']['cost_usd']:.4f}"]
+                  f"proposals per feature {sc['proposals_per_feature']}; decisions per feature {sc['decisions_per_feature']} {sc['decisions_by_feature']}; "
+                  f"questions {sc['questions']}, checks {sc['checks']}; ${r['usage']['cost_usd']:.4f}"]
         for fid, msg in r["errors"].items():
             lines.append(f"- NO SPEC for {fid}: {msg}")
         for fid in sc["features_over_aim"]:
@@ -252,7 +322,8 @@ def main() -> None:
         sc = run["score"]
         print(f"  run {n}: specs {sc['specs_written']}/{sc['features']}, sections {sc['sections_complete']}/{sc['sections_total']}, checks {sc['code_checks_passed']}/{sc['code_checks_total']},"
               f" evidence lines supported {sc['evidence_lines_supported']}/{sc['evidence_lines_read']}, unlabelled {len(sc['unlabelled_proposals'])} (demoted {sc['demoted']}),"
-              f" proposals per feature {sc['proposals_per_feature']}, decisions per feature {sc['decisions_per_feature']}, ${run['usage']['cost_usd']:.2f}")
+              f" proposals per feature {sc['proposals_per_feature']}, decisions per feature {sc['decisions_per_feature']},"
+              f" questions {sc['questions']}, checks {sc['checks']}, ${run['usage']['cost_usd']:.2f}")
     if not runs:
         sys.exit(f"No run finished. {stopped}")
     result = {
@@ -260,7 +331,7 @@ def main() -> None:
         "dataset": args.dataset, "prompt": args.prompt, "writer_model": settings.model_main, "checker_model": settings.model_deep,
         "checker_prompt": settings.citation_checker_prompt,
         "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H-%M-%SZ"),
-        "features": [f.id for f in features], "summary": summarize(runs), "runs": runs,
+        "features": [f.id for f in features], "summary": summarize(runs), "runs": runs, "weight_flags": weight_flags(runs),
     }
 
     RESULTS_DIR.mkdir(exist_ok=True)

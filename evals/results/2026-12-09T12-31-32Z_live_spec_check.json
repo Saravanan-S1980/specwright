@@ -1,0 +1,25 @@
+{
+  "feature": "FT-1",
+  "passed": true,
+  "gate_ok": true,
+  "accept_before_review_refused": true,
+  "spec_pending": {
+    "decision": 8,
+    "question": 8,
+    "check": 1,
+    "default": 28
+  },
+  "spec_lines": 77,
+  "flagged_evidence_lines": 1,
+  "prd_code_checks_failed": [],
+  "edit_in_prd": true,
+  "rejected_absent": true,
+  "rejected_came_back_verbatim": false,
+  "near_copy": false,
+  "usage": {
+    "api_calls": 28,
+    "input_tokens": 115670,
+    "output_tokens": 35752,
+    "cost_usd": 0.8209
+  }
+}

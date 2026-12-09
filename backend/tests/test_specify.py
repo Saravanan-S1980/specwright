@@ -82,7 +82,7 @@ def make_draft() -> SpecDraft:
 
 def make_spec(feature=None, **sections):
     """A complete spec. Pass whole sections (`scope=ScopeBoundary(...)`) to replace them."""
-    spec = sp.assemble(make_draft(), feature or make_feature(), prompt="specify_v2", model="m")
+    spec = sp.assemble(make_draft(), feature or make_feature(), prompt="specify_v3", model="m")
     for name, value in sections.items():
         assert name in type(spec).model_fields, name
         setattr(spec, name, value)
@@ -212,14 +212,14 @@ def test_a_feature_line_that_points_at_nothing_is_named(line, expected):
 
 # ---- the weight of a proposal (change 5) ----------------------------------------------
 
-def test_only_a_proposal_has_a_weight_and_it_is_decision_or_default():
+def test_only_a_proposal_has_a_weight_and_it_is_one_of_the_four_kinds():
     feature = make_feature()
     spec = make_spec(scope=ScopeBoundary(
         in_scope=[Line(basis="proposed", text="No weight.", evidence_ids=[], feature_refs=[], rationale="why", weight="none"),
                   Line(basis="evidence", text="Weighted by mistake.", evidence_ids=["T-1"], feature_refs=[], rationale="", weight="decision")],
         out_of_scope=[prop("Fine.")]))
     ok, found = problems_of(sp.check_basis(spec, feature))
-    assert "scope.in_scope.1: a proposed line must be weighted decision or default." in found
+    assert "scope.in_scope.1: a proposed line must be weighted decision, default, question or check." in found
     assert "scope.in_scope.2: only a proposed line has a weight." in found
 
 
@@ -228,7 +228,74 @@ def test_decisions_are_the_proposals_weighted_decision_and_nothing_else():
     everything = sp.proposals(spec)
     chosen = sp.decisions(spec)
     assert [l.ref for l in chosen] == ["evals.metrics.1.target"]  # make_draft weights only the target as a decision
-    assert len(chosen) < len(everything) and all(l.item.weight == "default" for l in everything if l not in chosen)
+    # the open item is a question (code set it), so it is neither a decision nor a default
+    assert [l.ref for l in sp.with_weight(spec, "question")] == ["open_items.open_items.1"]
+    assert all(l.item.weight == "default" for l in everything if l not in chosen and l.ref != "open_items.open_items.1")
+    assert [l.ref for l in sp.one_by_one(spec)] == ["evals.metrics.1.target", "open_items.open_items.1"]  # defaults are accepted a section at a time
+
+
+# ---- the kinds code sets (Session 33, ADR 0046) ------------------------------------------
+
+def test_an_open_item_is_a_question_whatever_weight_the_writer_gave_it():
+    draft = make_draft()
+    open_item = next(l for l in draft.lines if l.part == "open_items")
+    assert open_item.weight == "default"  # the writer called it a default
+    spec = sp.assemble(draft, make_feature())
+    assert [l.weight for l in spec.open_items.open_items] == ["question"]
+    assert sp.check_basis(spec, make_feature()).passed
+
+
+def test_the_open_items_keep_an_evidence_line_as_it_is():
+    draft = make_draft()
+    draft.lines.append(dl("open_items", ev_line("Support says it hears this every week.", "T-2")))
+    spec = sp.assemble(draft, make_feature())
+    assert [(l.basis, l.weight) for l in spec.open_items.open_items] == [("proposed", "question"), ("evidence", "none")]
+
+
+def test_a_metric_with_no_target_stays_in_evals_and_asks_for_its_target_in_the_open_items():
+    draft = make_draft()
+    draft.metrics.append(MetricDraft(name="Opt-out rate", baseline=None, baseline_evidence_ids=[], target=None, target_rationale="", target_weight="none"))
+    draft.metrics.append(MetricDraft(name="Blank", baseline=None, baseline_evidence_ids=[], target="  ", target_rationale="", target_weight="none"))
+    spec = sp.assemble(draft, make_feature())
+    assert [m.target is None for m in spec.evals.metrics] == [False, True, True]  # the metric is still there: its baseline is evidence
+    asked = [l for l in spec.open_items.open_items if l.text.startswith("Set a target")]
+    assert [l.text for l in asked] == ['Set a target for the metric "Opt-out rate".', 'Set a target for the metric "Blank".']
+    assert all(l.basis == "proposed" and l.weight == "question" and l.rationale for l in asked)
+    assert sp.check_basis(spec, make_feature()).passed and sp.check_sections(spec).passed
+    assert "evals.metrics.2.target" not in [l.ref for l in sp.iter_lines(spec)]  # nothing to review where nothing was proposed
+    assert "Target: None yet, see the open items." in sp.render_markdown(spec)
+
+
+def test_the_target_question_is_added_once():
+    draft = make_draft()
+    draft.metrics.append(MetricDraft(name="Opt-out rate", baseline=None, baseline_evidence_ids=[], target=None, target_rationale="", target_weight="none"))
+    spec = sp.assemble(draft, make_feature())
+    sp.set_kinds(spec)  # running it again changes nothing
+    assert len([l for l in spec.open_items.open_items if "Opt-out rate" in l.text]) == 1
+
+
+def test_a_question_is_only_valid_in_the_open_items_and_a_check_only_after_a_demotion():
+    feature = make_feature()
+    spec = make_spec(scope=ScopeBoundary(
+        in_scope=[prop("A question in the wrong place.", weight="question"), prop("A check nobody demoted.", weight="check")],
+        out_of_scope=[prop("Fine.")]))
+    spec.open_items.open_items = [prop("Not weighted as a question.", weight="decision")]
+    ok, found = problems_of(sp.check_basis(spec, feature))
+    assert not ok
+    assert "scope.in_scope.1: only an open item is a question." in found
+    assert "scope.in_scope.2: only a line the citation checker didn't support is a check." in found
+    assert "open_items.open_items.1: a proposed open item must be weighted question." in found
+
+
+def test_the_model_can_write_decision_default_or_none_and_never_question_or_check():
+    from app.llm import tool_schema
+
+    schema = tool_schema(SpecDraft)
+    for name in ("DraftLine", "MetricDraft"):
+        weight = schema["$defs"][name]["properties"].get("weight") or schema["$defs"][name]["properties"]["target_weight"]
+        assert set(weight["enum"]) == {"decision", "default", "none"}, name
+    with pytest.raises(ValueError):
+        DraftLine(part="as_is", basis="proposed", text="x", evidence_ids=[], feature_refs=[], rationale="y", weight="question")
 
 
 def test_every_basis_field_is_required_in_the_schema_the_model_gets():
@@ -361,7 +428,7 @@ def test_write_spec_sends_only_allowed_evidence_and_returns_the_assembled_spec(m
     spec, allowed = sp.write_spec(feature, [], EVIDENCE)
     assert allowed == ["T-1", "T-2"] and 'id="T-3"' not in seen["user"]  # T-3 isn't cited by the feature or its problems
     assert seen["output_model"] is SpecDraft and seen["model"] == "claude-sonnet-5-5"
-    assert (spec.feature_id, spec.prompt) == ("FT-1", "specify_v2") and spec.solution_details.acceptance_criteria
+    assert (spec.feature_id, spec.prompt) == ("FT-1", "specify_v3") and spec.solution_details.acceptance_criteria
 
 
 def test_write_specs_keeps_going_when_one_feature_fails(monkeypatch):
@@ -438,7 +505,7 @@ def test_an_unsupported_evidence_line_becomes_a_proposal_with_the_checkers_reaso
     spec = make_spec()
     out = sp.demote_unsupported(spec, {"problem_statement.challenges.1": "The cited item says the opposite."})
     line = out.problem_statement.challenges[0]
-    assert (line.basis, line.evidence_ids, line.rationale, line.weight) == ("proposed", [], "The cited item says the opposite.", "decision")
+    assert (line.basis, line.evidence_ids, line.rationale, line.weight) == ("proposed", [], "The cited item says the opposite.", "check")  # a fact to verify, not a choice (ADR 0046)
     assert line.text == spec.problem_statement.challenges[0].text  # the words stay
     assert [(d.ref, d.evidence_ids, d.reason) for d in out.demoted] == [
         ("problem_statement.challenges.1", ["T-2"], "The cited item says the opposite.")]  # and so do the citations it had
@@ -446,6 +513,8 @@ def test_an_unsupported_evidence_line_becomes_a_proposal_with_the_checkers_reaso
     assert out.problem_statement.as_is == spec.problem_statement.as_is  # a supported line is left alone
     assert sp.check_basis(out, feature).passed
     assert len(sp.proposals(out)) == len(sp.proposals(spec)) + 1
+    assert [l.ref for l in sp.with_weight(out, "check")] == ["problem_statement.challenges.1"]
+    assert "problem_statement.challenges.1" not in [l.ref for l in sp.decisions(out)]  # a demoted line isn't counted as a decision any more
 
 
 def test_a_demoted_baseline_stays_a_proposal_and_still_passes_the_basis_check():
@@ -495,10 +564,14 @@ def test_the_brief_numbers_stories_criteria_and_out_of_scope_items_so_a_line_can
     assert brief.count('"number"') == 3  # one story, one criterion, one out-of-scope item
 
 
-def test_the_default_prompt_is_the_one_that_knows_the_three_bases_and_v1_stays_frozen():
+def test_the_default_prompt_is_the_one_that_knows_the_weights_by_trade_off_and_v1_and_v2_stay_frozen():
     from app.config import settings
-    assert settings.specify_prompt == "specify_v2" and sp.available_prompts() == ["specify_v1", "specify_v2"]
-    v2, v1 = sp.load_prompt("specify_v2"), sp.load_prompt("specify_v1")
+    assert settings.specify_prompt == "specify_v3" and sp.available_prompts() == ["specify_v1", "specify_v2", "specify_v3"]
+    v3, v2, v1 = sp.load_prompt("specify_v3"), sp.load_prompt("specify_v2"), sp.load_prompt("specify_v1")
     for word in ("feature_refs", "story 2", "always proposed", "One person's experience stays one person", "weight", "default"):
-        assert word in v2
+        assert word in v3 and word in v2
+    # v3 (ADR 0046): a default is what nearly any team would choose, a trade-off is always a decision, and code sets the other two kinds
+    for word in ("What nearly any team would choose", "cancels or changes", "a fallback", "a retry: how many", "The same content always gets the same weight",
+                 "`question`", "`check`", "set `target` to null"):
+        assert word in v3 and word not in v2, word
     assert "feature_refs" not in v1 and "weight" not in v1
