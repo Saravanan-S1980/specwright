@@ -42,7 +42,7 @@ export function ErrorNote({ error }: { error: string | null | undefined }) {
 export function PageTitle({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <h2 className="text-xl font-semibold">{title}</h2>
+      <h2 className="text-title font-bold">{title}</h2>
       <div className="flex flex-wrap items-center gap-2">{children}</div>
     </div>
   );

@@ -229,7 +229,8 @@ export type SpecRecord = {
   feature_id: string;
   version: number;
   created_at: string;
-  spec: { title: string };
+  // `demoted` lists the evidence lines the citation checker would not support (ADR 0045): their old citations and the checker's reason.
+  spec: { title: string; demoted?: { ref: string; text: string; evidence_ids: string[]; reason: string }[] };
   lines: SpecLine[];
   pending: Record<string, number>;
   code_checks: CheckResult[];

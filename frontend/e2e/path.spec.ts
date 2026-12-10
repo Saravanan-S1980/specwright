@@ -159,6 +159,17 @@ test("4. features: define, edit Effort, reject with a reason, accept, read the h
   await shot("05-features");
 });
 
+test("4a. rail: the PRD is locked, with its reason, until every accepted feature has an accepted spec", async () => {
+  await page.goto(`${projectUrl}/spec`);
+  const rail = page.getByRole("navigation", { name: "Project steps" });
+  // The rail counts accepted specs, not written ones, so Spec waits on you until all five are accepted.
+  await expect(rail.getByRole("link", { name: "Spec", exact: true })).toHaveAttribute("data-state", "review");
+  await expect(rail.getByRole("link", { name: "Spec", exact: true })).toHaveAccessibleDescription(/0 of 5 accepted/);
+  await expect(rail.getByRole("link", { name: "PRD", exact: true })).toHaveAttribute("data-state", "locked");
+  await expect(rail.getByRole("link", { name: "PRD", exact: true })).toHaveAccessibleDescription(/Accept 5 specs first/);
+  await expect(page.getByRole("banner")).toContainText("PRD unlocks when all 5 specs are accepted. 5 to go.");
+});
+
 test("4b. spec: write, review one by one, accept defaults a section at a time, accept; the PRD waits for all five", async () => {
   await page.goto(`${projectUrl}/prd`);
   await page.getByRole("button", { name: "Generate PRD" }).click();
@@ -171,7 +182,7 @@ test("4b. spec: write, review one by one, accept defaults a section at a time, a
     await page.getByRole("navigation", { name: "Features with a spec" }).getByRole("button", { name: new RegExp(`^${id} `) }).click();
     await page.getByRole("button", { name: "Write spec" }).click();
     await expect(page.getByText("Version 1", { exact: true })).toBeVisible();
-    await expect(page.getByLabel("Spec code checks")).toContainText("pass");
+    await expect(page.getByRole("button", { name: /^Quality checks: 5 of 5 passed/ })).toBeVisible();
 
     const pending = page.locator("[data-testid^='line-'][data-status='pending']");
     // A proposed line is marked, shows why it was proposed, and offers all three choices.
@@ -186,6 +197,13 @@ test("4b. spec: write, review one by one, accept defaults a section at a time, a
 
     if (id === "FT-1") {
       await shot("07a-spec-review", { fullPage: false });
+      // The Session 34 pictures: nothing accepted yet, so the rail says "0 of 5 accepted" and the PRD is locked. One line is picked, so the panel has something in it.
+      await page.keyboard.press("j");
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await shot("34-spec-light", { fullPage: false });
+      await page.getByRole("switch", { name: "Dark theme" }).click();
+      await shot("34-spec-dark", { fullPage: false });
+      await page.getByRole("switch", { name: "Dark theme" }).click();
       // Edit the first decision in your own words, reject the second with a reason, then confirm the rest one by one.
       const decisions = page.locator("[data-weight='decision'][data-status='pending']");
       const one = decisions.first();
@@ -212,17 +230,186 @@ test("4b. spec: write, review one by one, accept defaults a section at a time, a
     }
     // Defaults: a section at a time. Each button says how many it takes.
     await expect(page.getByRole("button", { name: /Accept all|every section/i })).toHaveCount(0);
-    const defaults = page.getByRole("button", { name: /^Accept \d+ defaults? in this section/ });
+    const defaults = page.getByRole("button", { name: /^Accept section defaults/ });
     while ((await defaults.count()) > 0) {
       const before = await defaults.count();
       await defaults.first().click();
       await expect(defaults).toHaveCount(before - 1);
     }
     await expect(pending).toHaveCount(0);
-    await expect(page.getByTestId("waiting")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /items? open/ })).toHaveCount(0); // nothing left to review
     await page.getByRole("button", { name: "Accept version 1" }).click();
     await expect(page.getByText(/accepted by web/)).toBeVisible();
     if (id === "FT-1") await shot("07a-spec-accepted");
+  }
+});
+
+test("4c. spec: keyboard review (J and K move, C confirms, E edits, R rejects) and never fires while typing", async () => {
+  // The rail has caught up: every spec is accepted, so the PRD is the next thing to do.
+  await page.goto(`${projectUrl}/spec`);
+  const rail = page.getByRole("navigation", { name: "Project steps" });
+  await expect(rail.getByRole("link", { name: "Spec", exact: true })).toHaveAttribute("data-state", "done");
+  await expect(rail.getByRole("link", { name: "Spec", exact: true })).toHaveAccessibleDescription(/5 of 5 accepted/);
+  await expect(rail.getByRole("link", { name: "PRD", exact: true })).toHaveAttribute("data-state", "current");
+
+  // A second version of FT-1 is a fresh spec with everything waiting. (The accepted first version still stands for the PRD.)
+  await page.getByRole("navigation", { name: "Features with a spec" }).getByRole("button", { name: /^FT-1 / }).click();
+  await page.getByRole("button", { name: "Write a new version" }).click();
+  await expect(page.getByText("Version 2", { exact: true })).toBeVisible();
+  const accept = page.getByRole("button", { name: /^Accept version 2/ });
+  await expect(accept).toBeDisabled();
+  const open = async () => Number((await accept.textContent())!.match(/\((\d+) items? open\)/)![1]);
+  const before = await open(); // "Accept version 2 (24 items open)": the button says how many are left
+
+  // Each feature's pill shows its spec's state. FT-1's newest spec has everything waiting, the other four are accepted.
+  const pills = page.getByRole("navigation", { name: "Features with a spec" });
+  await expect(pills.getByRole("button", { name: /^FT-1 · \d+ open$/ })).toBeVisible();
+  await expect(pills.getByRole("button", { name: "FT-4 · accepted" })).toBeVisible();
+  // The main view has no "waiting" line and no cost. One row sums up the checks, and opens to the detail.
+  await expect(page.getByText(/Waiting for you|Checker cost/)).toHaveCount(0);
+  const quality = page.getByRole("button", { name: /^Quality checks: 5 of 5 passed, \d+ lines? demoted$/ });
+  await expect(quality).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByLabel("Spec code checks")).toHaveCount(0);
+  await quality.click();
+  await expect(page.getByLabel("Spec code checks")).toContainText("pass");
+  await expect(page.getByText(/Checker cost \$/)).toBeVisible(); // the cost lives inside the detail
+  await quality.click();
+  await expect(page.getByLabel("Spec code checks")).toHaveCount(0);
+  // At 1280 by 900 the first spec lines are on screen without scrolling.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const firstLines = page.locator("[data-testid^='line-']");
+  await expect(firstLines.nth(0)).toBeInViewport({ ratio: 1 });
+  await expect(firstLines.nth(1)).toBeInViewport({ ratio: 1 });
+
+  // The four counters are on the page, one for each kind of line.
+  for (const kind of ["decision", "question", "check", "default"]) await expect(page.getByTestId(`counter-${kind}`)).toBeVisible();
+  // The shortcuts are listed in the evidence panel.
+  const panel = page.getByRole("complementary", { name: "Evidence" });
+  await expect(panel.getByLabel("Keyboard shortcuts")).toContainText("confirm");
+
+  const lines = page.locator("[data-testid^='line-'][data-status='pending']:not([data-weight='default'])");
+  const selected = page.locator("[data-testid^='line-'][data-selected='true']");
+  await expect(selected).toHaveCount(0);
+
+  // J picks the first line you can act on, and the panel shows it and what it rests on.
+  await page.keyboard.press("j");
+  await expect(selected).toHaveCount(1);
+  const first = await selected.getAttribute("data-testid");
+  expect(first).toBe(await lines.first().getAttribute("data-testid"));
+  await expect(panel.getByLabel("Selected line")).toBeVisible();
+  await expect(panel.getByLabel("Selected line")).toContainText(/Proposed|Demoted/);
+  // J again moves down, K moves back up, and K at the top stays at the top.
+  await page.keyboard.press("j");
+  expect(await selected.getAttribute("data-testid")).not.toBe(first);
+  await page.keyboard.press("k");
+  expect(await selected.getAttribute("data-testid")).toBe(first);
+  await page.keyboard.press("k");
+  expect(await selected.getAttribute("data-testid")).toBe(first);
+
+  // C confirms the picked line.
+  await page.keyboard.press("c");
+  await expect(page.getByTestId(first!)).toHaveAttribute("data-status", "confirmed");
+  await expect.poll(open).toBe(before - 1);
+
+  // E opens the line for editing. Typing j, c, e, r into the field is typing: no shortcut fires, and nothing is saved.
+  await page.keyboard.press("j");
+  const second = (await selected.getAttribute("data-testid"))!;
+  expect(second).not.toBe(first);
+  await page.keyboard.press("e");
+  const field = page.getByLabel(`Your words for ${second.replace("line-", "")}`);
+  await expect(field).toBeFocused();
+  await field.fill("");
+  await page.keyboard.type("jcker kept as typed");
+  await expect(field).toHaveValue("jcker kept as typed");
+  await expect(page.getByTestId(second)).toHaveAttribute("data-status", "pending");
+  expect(await selected.getAttribute("data-testid")).toBe(second);
+  await page.keyboard.press("Escape"); // leaves the field without saving
+  await expect(field).toHaveCount(0);
+  await expect(page.getByTestId(second)).toHaveAttribute("data-status", "pending");
+
+  // R opens the reason field. Escape closes it.
+  await page.keyboard.press("r");
+  const reason = page.getByLabel(`Reason for rejecting ${second.replace("line-", "")}`);
+  await expect(reason).toBeFocused();
+  await page.keyboard.type("rrr");
+  await expect(reason).toHaveValue("rrr");
+  await page.keyboard.press("Escape");
+  await expect(reason).toHaveCount(0);
+  await expect(page.getByTestId(second)).toHaveAttribute("data-status", "pending");
+
+  // A shortcut with Ctrl held is the browser's, not ours.
+  await page.keyboard.press("Control+c");
+  await expect(page.getByTestId(second)).toHaveAttribute("data-status", "pending");
+
+  // R with the line picked rejects it with a reason, from the keyboard alone.
+  await page.keyboard.press("r");
+  await page.keyboard.type("Not for the first release");
+  await page.getByRole("button", { name: "Confirm reject" }).click();
+  await expect(page.getByTestId(second)).toHaveAttribute("data-status", "rejected");
+  await expect.poll(open).toBe(before - 2);
+
+  // Pick a line to leave the panel showing something, then take the light picture.
+  await page.keyboard.press("j");
+});
+
+test("4d. theme: light by default, the toggle switches to dark, and the choice is kept in this browser", async () => {
+  await page.goto(`${projectUrl}/spec`);
+  const html = page.locator("html");
+  const toggle = page.getByRole("switch", { name: "Dark theme" });
+  const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+
+  await expect(html).not.toHaveClass(/dark/);
+  await expect(toggle).toHaveAttribute("aria-checked", "false");
+  expect(await background()).toBe("rgb(246, 246, 243)"); // --bg, light
+
+  await page.getByRole("navigation", { name: "Features with a spec" }).getByRole("button", { name: /^FT-1 / }).click();
+  await page.keyboard.press("j");
+  await toggle.click();
+  await expect(html).toHaveClass(/dark/);
+  await expect(toggle).toHaveAttribute("aria-checked", "true");
+  expect(await background()).toBe("rgb(14, 17, 22)"); // --bg, dark
+  expect(await page.evaluate(() => localStorage.getItem("specwright-theme"))).toBe("dark");
+
+  // The choice stays across a reload, and on another page, with no white flash first (the script in <head> sets it).
+  await page.reload();
+  await expect(html).toHaveClass(/dark/);
+  await page.goto(`${projectUrl}/prd`);
+  await expect(html).toHaveClass(/dark/);
+
+  // And back to light.
+  await page.getByRole("switch", { name: "Dark theme" }).click();
+  await expect(html).not.toHaveClass(/dark/);
+  await page.reload();
+  await expect(html).not.toHaveClass(/dark/);
+  expect(await background()).toBe("rgb(246, 246, 243)");
+});
+
+test("4e. narrow screen: the rail becomes a top bar and the evidence panel a drawer", async () => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  try {
+    await page.goto(`${projectUrl}/spec`);
+    const bar = page.getByRole("banner");
+    const box = (await bar.boundingBox())!;
+    expect(box.y).toBe(0); // on top of the page, not at its left
+    expect(box.width).toBeGreaterThan(380);
+    await expect(page.getByRole("navigation", { name: "Project steps" }).getByRole("link", { name: "PRD", exact: true })).toBeVisible();
+    await expect(page.getByRole("complementary", { name: "Evidence" })).toBeHidden(); // no docked panel
+    // No sideways scrolling: the page fits the screen.
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+    // A citation chip opens the same panel as a drawer.
+    await page.getByRole("navigation", { name: "Features with a spec" }).getByRole("button", { name: /^FT-1 / }).click();
+    const chip = page.locator("[data-testid^='line-'] button.font-mono").first();
+    const id = (await chip.textContent())!;
+    await chip.click();
+    const drawer = page.getByRole("dialog");
+    await expect(drawer).toContainText("Evidence");
+    await expect(drawer.getByLabel(`Evidence ${id}`)).toBeVisible(); // the chip's own item, in full
+    await shot("34-spec-narrow", { fullPage: false });
+    await page.keyboard.press("Escape");
+    await expect(drawer).toBeHidden();
+  } finally {
+    await page.setViewportSize({ width: 1280, height: 900 });
   }
 });
 
@@ -241,12 +428,11 @@ test("5. PRD: generate, open a citation, read the checks, accept", async () => {
 
   // A citation opens the evidence behind it. An answer comes with the question asked just before it.
   await doc.getByRole("button", { name: "M08-T034", exact: true }).first().click();
-  const panel = page.getByRole("dialog");
+  // On the PRD tab the panel sits beside the page (a drawer only on a narrow screen).
+  const panel = page.getByRole("complementary", { name: "Evidence" });
   await expect(panel).toContainText("M08-T034");
   await expect(panel).toContainText("Question asked just before this answer");
   await shot("06-prd-citation", { fullPage: false });
-  await page.keyboard.press("Escape");
-  await expect(panel).toBeHidden();
 
   await page.getByRole("button", { name: "Accept version 1" }).click();
   await expect(page.getByText(/accepted by web/)).toBeVisible();
@@ -287,7 +473,7 @@ test("6. design: generate and read the screens and Mermaid flows", async () => {
   await expect(page.getByTestId("mermaid")).toHaveCount(20); // one diagram per flow, each drawn when it scrolls into the page
   // Accepting is the PM's sign-off (ADR 0039). The replayed design has no failed check and no critic flag, so it goes through,
   // and the button goes away. The prototype builder starts only from an accepted design.
-  await expect(page.getByText("not accepted")).toBeVisible();
+  await expect(page.getByText("not accepted", { exact: true })).toBeVisible(); // exact: the stage rail says "v1, not accepted" too
   await page.getByRole("button", { name: "Accept version 1" }).click();
   await expect(page.getByText(/accepted by web/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Accept version 1" })).toHaveCount(0);
