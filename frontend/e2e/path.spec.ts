@@ -52,7 +52,13 @@ test("1. projects: create one and see it listed", async () => {
   await expect(page).toHaveURL(/\/projects\/careslot-clinic-app\/inputs/);
   projectUrl = page.url().replace(/\/inputs$/, "");
   await page.goto("/");
-  await expect(page.getByRole("link", { name: /CareSlot clinic app/ })).toContainText("0 files");
+  const row = page.getByRole("link", { name: /CareSlot clinic app/ });
+  await expect(row).toContainText("0 files");
+  // The seven stage dots and the next action, worked out the same way as the rail. A new project: Inputs is next, six are locked.
+  await expect(row).toContainText("Next up: Inputs");
+  await expect(row.locator("li[data-state]")).toHaveCount(7);
+  await expect(row.locator('li[data-state="locked"]')).toHaveCount(6);
+  await expect(page.getByRole("switch", { name: "Dark theme" })).toBeVisible();
   await shot("01-projects");
 });
 
@@ -613,6 +619,28 @@ test("7b. prototype: a build that needs review shows its repair rounds, an undon
 });
 
 
+test("7c. prototype: built from an older design says so at the top and in its status, instead of ready", async () => {
+  // MADE UP records: the PRD is accepted, design v2 is accepted, and the prototype was built from design v1. Nothing in the
+  // scripted path reaches this state, so it is served by hand for "inputs-demo", like 7b.
+  const summary = (version: number) => ({ version, prd_version: 1, screens: 1, checks_passed: 8, criteria_flagged: 0, accepted: true });
+  const routes = {
+    prd: { project_id: "inputs-demo", version: 1, accepted: true, feature_ids: [], citations: { findings: [] }, prd: {}, history: [] },
+    design: { project_id: "inputs-demo", version: 2, prd_version: 1, accepted: true, review: { flagged: [] }, history: [summary(1), summary(2)] },
+    prototype: { project_id: "inputs-demo", design_version: 1, status: "ready", started_at: "2026-12-10T00:00:00Z", finished_at: "2026-12-10T00:05:00Z", url: null, error: null, report: null, vision: null },
+  };
+  for (const [name, json] of Object.entries(routes)) await page.route(`**/api/projects/inputs-demo/${name}`, (route) => route.fulfill({ json }));
+  try {
+    await page.goto("/projects/inputs-demo/prototype");
+    await expect(page.getByTestId("stale-note")).toHaveText("Built from an older design");
+    await expect(page.getByText("Built from an older design", { exact: true })).toHaveCount(2); // the note, and the status that was "ready"
+    await expect(page.getByText("ready", { exact: true })).toHaveCount(0);
+    await expect(page.getByText("Built from design version 1")).toBeVisible();
+  } finally {
+    for (const name of Object.keys(routes)) await page.unroute(`**/api/projects/inputs-demo/${name}`);
+  }
+});
+
+
 // Session 35: every tab, in both themes, at desktop width and at 390px. The pages must fit the screen, and the pictures go in the PR.
 const TABS = ["inputs", "problems", "features", "spec", "prd", "design", "prototype"];
 
@@ -650,8 +678,12 @@ test("9. screenshots: every tab in both themes", async () => {
         const rail = page.getByRole("navigation", { name: "Project steps" });
         await expect(rail.getByRole("link", { name: "Design", exact: true })).toHaveAttribute("data-state", "locked");
         await expect(rail.getByRole("link", { name: "Prototype", exact: true })).toHaveAttribute("data-state", "review");
-        await expect(rail.getByRole("link", { name: "Prototype", exact: true })).toHaveAccessibleDescription(/Built from an older design/);
+        await expect(rail.getByRole("link", { name: "Prototype", exact: true })).toHaveAccessibleDescription(/Waiting on the PRD/);
       }
+      // Design is locked here only because the PRD was rewritten. Every stage was still made from the current version of its input,
+      // so no page says "older", and the Prototype page keeps its own status (the rail says what it waits on, asserted above).
+      await expect(page.getByTestId("stale-note")).toHaveCount(0);
+      if (tab === "prototype") await expect(page.getByText("ready", { exact: true })).toBeVisible();
       await shot(`35-${tab}-${theme}`, { fullPage: false });
     }
   }

@@ -302,3 +302,59 @@ def test_define_features_leaves_a_reviewed_feature_alone(mcp_with_feature):
     mcp_with_feature.review_feature("FT-1", "accepted")
     out = mcp_with_feature.define_features(["PR-1"])
     assert out["features"] == [] and "already exists" in out["skipped"][0]["reason"]
+
+
+# ---- Session 36: the extension's rules ----
+
+def test_both_keys_are_required_and_the_message_names_the_missing_one():
+    from mcp_server.keys import missing_keys, require_keys
+    assert missing_keys({"SPECWRIGHT_API_KEY": "sk-ant-x", "VOYAGE_API_KEY": "pa-x"}) == []
+    # ANTHROPIC_API_KEY still counts for the Anthropic key, as in config.py.
+    assert missing_keys({"ANTHROPIC_API_KEY": "sk-ant-x", "VOYAGE_API_KEY": "pa-x"}) == []
+    with pytest.raises(SystemExit) as only_voyage:
+        require_keys({"SPECWRIGHT_API_KEY": "sk-ant-x"})
+    assert "Voyage API key (VOYAGE_API_KEY)" in str(only_voyage.value) and "Anthropic" not in str(only_voyage.value)
+    with pytest.raises(SystemExit) as only_anthropic:
+        require_keys({"VOYAGE_API_KEY": "pa-x"})
+    assert "Anthropic API key (SPECWRIGHT_API_KEY)" in str(only_anthropic.value) and "Voyage" not in str(only_anthropic.value)
+    with pytest.raises(SystemExit) as neither:
+        require_keys({})
+    assert "Anthropic" in str(neither.value) and "Voyage" in str(neither.value)
+
+
+def test_a_blank_or_unfilled_key_counts_as_missing():
+    from mcp_server.keys import missing_keys
+    env = {"SPECWRIGHT_API_KEY": "   ", "VOYAGE_API_KEY": "${user_config.voyage_api_key}"}
+    assert len(missing_keys(env)) == 2
+
+
+def test_running_the_server_file_without_keys_exits_before_doing_anything():
+    import subprocess
+    root = Path(__file__).resolve().parents[2]
+    env = {k: v for k, v in __import__("os").environ.items() if k not in ("SPECWRIGHT_API_KEY", "ANTHROPIC_API_KEY", "VOYAGE_API_KEY")}
+    done = subprocess.run([sys.executable, "-m", "mcp_server.server"], cwd=root, env=env, capture_output=True, text=True, timeout=60)
+    assert done.returncode != 0
+    assert "Anthropic API key" in done.stderr and "Voyage API key" in done.stderr
+    assert done.stdout == ""  # stdout carries the protocol, so nothing is printed there
+
+
+def test_build_prototype_is_not_listed_without_the_builder_packages():
+    """The extension has no claude-agent-sdk or Playwright. Setting a module to None in sys.modules makes importing it fail, as if it were absent."""
+    import subprocess
+    code = (
+        "import sys, asyncio; sys.modules['claude_agent_sdk'] = None; sys.modules['playwright'] = None\n"
+        "from mcp_server import server\n"
+        "print(sorted(t.name for t in asyncio.run(server.mcp.list_tools())))\n"
+    )
+    root = Path(__file__).resolve().parents[2]
+    done = subprocess.run([sys.executable, "-c", code], cwd=root, capture_output=True, text=True, timeout=120)
+    assert done.returncode == 0, done.stderr
+    assert "build_prototype" not in done.stdout and "design_screens" in done.stdout
+
+
+def test_there_is_no_tool_to_review_or_accept_a_spec_and_accept_tools_say_to_ask_first():
+    import asyncio
+    tools = {t.name: t for t in asyncio.run(server.mcp.list_tools())}
+    assert not [n for n in tools if "spec" in n and n != "specify_feature"]
+    for name in ("review_feature", "accept_prd", "accept_design"):
+        assert "user has asked" in tools[name].description, name

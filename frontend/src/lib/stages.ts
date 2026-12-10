@@ -27,15 +27,14 @@ export type StageData = {
 
 // done: a tick. current: the stage to work on next. review: something waits for you (with a count). locked: with the reason.
 export type StageState = "done" | "current" | "review" | "locked";
-export type StageInfo = { slug: StageSlug; label: string; state: StageState; meta: string; count?: number; reason?: string };
+// older: the stage really was made from a version that is not the current one (a PRD from older specs, a design from an older PRD,
+// a prototype from an older design), and `meta` says which. A stage that only sits after a closed gate is NOT older: see the end of computeStages.
+export type StageInfo = { slug: StageSlug; label: string; state: StageState; meta: string; count?: number; reason?: string; older?: boolean };
 export type Stages = { evidence: number; stages: StageInfo[]; unlock: string };
 
-// What a stage says when it was made from an input that has since changed or been closed again. Never a tick: the work is there, but a person has to look.
-const OLDER: Record<StageSlug, string> = {
-  inputs: "",
-  problems: "Found from older inputs",
-  features: "Defined from older problems",
-  spec: "Written from older features",
+// What a stage says when it was made from a version that is not the current one. Never a tick: the work is there, but a person has to look.
+// Only these three can happen for real: each is checked against the version it was made from, above.
+const OLDER = {
   prd: "Written from older specs",
   design: "Built from an older PRD",
   prototype: "Built from an older design",
@@ -49,6 +48,15 @@ function prdOutOfDate(prd: PrdRecord, accepted: Feature[], specOf: Map<string, S
 }
 
 const n = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+
+// The one thing to do next, for the project list: the first stage, in order, that is not done and not locked.
+// Something waiting for you reads "51 items to review in Spec". An open stage reads "Next up: Problems".
+export function nextAction(stages: Stages): string {
+  const next = stages.stages.find((s) => s.state === "review" || s.state === "current");
+  if (!next) return "Every stage is done";
+  if (next.state === "review") return `${n(next.count ?? 1, "item")} to review in ${next.label}`;
+  return `Next up: ${next.label}`;
+}
 
 export function computeStages(d: StageData): Stages {
   const files = d.files ?? [];
@@ -68,7 +76,7 @@ export function computeStages(d: StageData): Stages {
   const proto = d.prototype;
 
   const out: StageInfo[] = [];
-  const add = (slug: StageSlug, state: StageState, meta: string, extra: { count?: number; reason?: string } = {}) =>
+  const add = (slug: StageSlug, state: StageState, meta: string, extra: { count?: number; reason?: string; older?: boolean } = {}) =>
     out.push({ slug, label: STAGES.find((s) => s[0] === slug)![1], state, meta, ...extra });
 
   // Inputs
@@ -98,7 +106,7 @@ export function computeStages(d: StageData): Stages {
   const specsReady = accepted.length > 0 && specsToGo === 0;
   if (!specsReady) add("prd", "locked", "Waiting for specs", { reason: accepted.length === 0 ? "Accept a feature first" : `Accept ${n(specsToGo, "spec")} first` });
   else if (!prd) add("prd", "current", "Not written yet");
-  else if (prd.accepted && prdOutOfDate(prd, accepted, specOf)) add("prd", "review", OLDER.prd, { count: 1 });
+  else if (prd.accepted && prdOutOfDate(prd, accepted, specOf)) add("prd", "review", OLDER.prd, { count: 1, older: true });
   else if (prd.accepted) add("prd", "done", `v${prd.version} accepted`);
   else if (prdFlagged > 0) add("prd", "review", `v${prd.version}, not accepted`, { count: prdFlagged });
   else add("prd", "current", `v${prd.version}, not accepted`);
@@ -106,7 +114,7 @@ export function computeStages(d: StageData): Stages {
   // Design
   if (!prd?.accepted) add("design", "locked", "Waiting for the PRD", { reason: "Accept the PRD first" });
   else if (!design) add("design", "current", "Not written yet");
-  else if (design.accepted && design.prd_version !== prd.version) add("design", "review", OLDER.design, { count: 1 });
+  else if (design.accepted && design.prd_version !== prd.version) add("design", "review", OLDER.design, { count: 1, older: true });
   else if (design.accepted) add("design", "done", `v${design.version} accepted`);
   else if (designFlagged > 0) add("design", "review", `v${design.version}, not accepted`, { count: designFlagged });
   else add("design", "current", `v${design.version}, not accepted`);
@@ -114,19 +122,21 @@ export function computeStages(d: StageData): Stages {
   // Prototype
   if (!design?.accepted) add("prototype", "locked", "Waiting for the design", { reason: "Accept the design first" });
   else if (!proto) add("prototype", "current", "Not built yet");
-  else if (proto.status === "ready" && proto.design_version !== design.version) add("prototype", "review", OLDER.prototype, { count: 1 });
+  else if (proto.status === "ready" && proto.design_version !== design.version) add("prototype", "review", OLDER.prototype, { count: 1, older: true });
   else if (proto.status === "ready") add("prototype", "done", "Ready");
   else if (proto.status === "needs_review") add("prototype", "review", "Built, needs review", { count: proto.report?.failures?.length ?? 1 });
   else if (proto.status === "running") add("prototype", "current", "Building");
   else add("prototype", "current", "Build failed");
 
   // A stage after a locked stage can't show a tick. If Design is locked because the PRD was rewritten, a prototype built from
-  // the old design is still there, but it is not known to be good. It waits for you, and says why.
-  let closed = false;
-  for (const stage of out) {
-    if (closed && stage.state === "done") Object.assign(stage, { state: "review", meta: OLDER[stage.slug], count: 1 });
-    if (stage.state === "locked") closed = true;
-  }
+  // the old design is still there, but it is not known to be good. It waits for you, and says what it is waiting on: the stage
+  // just before the locked one, which is what the locked stage itself is waiting for. It is not "older": it may well be made from
+  // the current version, and a page must not say it isn't. Only a real version mismatch (above) says "older".
+  let waitingOn: string | null = null;
+  out.forEach((stage, i) => {
+    if (waitingOn && stage.state === "done") Object.assign(stage, { state: "review", meta: `Waiting on the ${waitingOn}`, count: 1 });
+    if (!waitingOn && stage.state === "locked") waitingOn = out[i - 1].label;
+  });
 
   // One line about the first closed gate, in the words of what opens it.
   const first = out.find((s) => s.state === "locked");

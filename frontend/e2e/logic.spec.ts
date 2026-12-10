@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { specCounts } from "../src/lib/spec-counts";
-import { computeStages, type StageData } from "../src/lib/stages";
+import { computeStages, nextAction, type StageData } from "../src/lib/stages";
 import type { Feature, SpecLine, SpecSummary } from "../src/lib/types";
 
 // The two small pieces of screen logic, with no browser: the stage rail's statuses and the Spec counters.
@@ -74,7 +74,7 @@ test("Design is locked because the PRD was rewritten: the prototype built from t
   // PRD v2 is written and not accepted, so Design is locked. Design v1 is still accepted, and a prototype was built from it.
   const s = computeStages(whole({ prd: prd({ version: 2, accepted: false }) }));
   expect(byName(s, "design")).toMatchObject({ state: "locked", reason: "Accept the PRD first" });
-  expect(byName(s, "prototype")).toMatchObject({ state: "review", meta: "Built from an older design", count: 1 });
+  expect(byName(s, "prototype")).toMatchObject({ state: "review", meta: "Waiting on the PRD", count: 1 });
 });
 
 test("a PRD written before the specs changed is review: 'written from older specs'", () => {
@@ -101,4 +101,46 @@ test("a design made from an older PRD is review, and so is a prototype made from
 test("a prototype that is building, or needs review, keeps its own status when its design is current", () => {
   expect(byName(computeStages(whole({ prototype: proto({ status: "running" }) })), "prototype").state).toBe("current");
   expect(byName(computeStages(whole({ prototype: proto({ status: "needs_review", report: { failures: [1, 2] } }) })), "prototype")).toMatchObject({ state: "review", count: 2 });
+});
+
+// ---- the project list's "next action" line ----
+
+test("next action: a new project says Inputs is next up", () => {
+  expect(nextAction(computeStages(data({})))).toBe("Next up: Inputs");
+});
+
+test("next action: 51 specs to accept reads '51 items to review in Spec'", () => {
+  const ids = Array.from({ length: 51 }, (_, i) => `FT-${i + 1}`);
+  const s = computeStages(data({ files: [file(20)], problems: [{ stale: false } as never], features: ids.map((id) => feature(id, "accepted")), specs: [] }));
+  expect(nextAction(s)).toBe("51 items to review in Spec");
+});
+
+test("next action: one item is singular, and a finished project says so", () => {
+  // The PRD was copied from spec version 0, but spec version 1 is accepted now: one item waits on you, in the PRD.
+  const older = prd({ prd: { functional_spec: [{ feature_id: "FT-1", spec_version: 0 }] } });
+  expect(nextAction(computeStages(whole({ prd: older })))).toBe("1 item to review in PRD");
+  expect(nextAction(computeStages(whole()))).toBe("Every stage is done");
+});
+
+test("a stage made from an older version is flagged older, and one that only sits after a closed gate is not", () => {
+  // A prototype built from design v1 while design v2 is accepted: really older.
+  const real = computeStages(whole({ design: design({ version: 2 }) }));
+  expect(byName(real, "prototype")).toMatchObject({ state: "review", older: true });
+  expect(byName(real, "design").older).toBeUndefined();
+  // PRD v2 not accepted: Design is locked. The prototype is still built from the current design (v1), so the rail says what it waits on, and it is not older.
+  const closed = computeStages(whole({ prd: prd({ version: 2, accepted: false }) }));
+  expect(byName(closed, "prototype")).toMatchObject({ state: "review", meta: "Waiting on the PRD" });
+  expect(byName(closed, "prototype").older).toBeUndefined();
+  expect(computeStages(whole()).stages.some((x) => x.older)).toBe(false);
+});
+
+test("waiting on: the stage just before the first locked stage is named, whichever it is", () => {
+  // Features accepted but no spec accepted yet: PRD is locked, so nothing after it can show a tick, and what it waits on is Spec.
+  const features = [feature("FT-1", "accepted")];
+  const s = computeStages(whole({ features, specs: [spec("FT-1", null)], design: design(), prototype: proto() }));
+  expect(byName(s, "prd")).toMatchObject({ state: "locked" });
+  expect(byName(s, "design")).toMatchObject({ state: "review", meta: "Waiting on the Spec", count: 1 });
+  expect(byName(s, "prototype")).toMatchObject({ state: "review", meta: "Waiting on the Spec" });
+  // Nothing is locked: no stage waits on anything.
+  expect(computeStages(whole()).stages.some((x) => x.meta.startsWith("Waiting on"))).toBe(false);
 });

@@ -45,3 +45,21 @@ jobs:
       - run: npm run e2e
       # The public demo: the same app against the read-only API. No keys, no model.
       - run: npm run e2e:demo
+
+  # The Claude Desktop extension (Session 36, ADR 0050). Builds specwright.mcpb the same way a release does: stage the bundle,
+  # scan it for keys, .env files and databases, run `mcpb validate` and `mcpb pack`, and scan the finished file again.
+  extension:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+      - run: python scripts/build_mcpb.py
+      - uses: actions/upload-artifact@v5
+        with:
+          name: specwright.mcpb
+          path: dist/specwright.mcpb

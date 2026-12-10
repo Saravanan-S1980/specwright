@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { ErrorNote, PageTitle, Panel, Pill, when } from "@/components/ui-bits";
 import { TracePanel, type Tags } from "@/components/trace-panel";
 import { api, errorText } from "@/lib/api";
+import { useStage } from "@/lib/stage-context";
 import type { BuildRound, DesignRecord, PrototypeRecord, VisionReport } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
 
@@ -128,6 +129,11 @@ export default function PrototypePage() {
   const p = proto.data;
   const noBuild = proto.error?.status === 404;
   const running = p?.status === "running";
+  // Built from an older design: the rail says so, so this page says the same and not "ready".
+  const stage = useStage("prototype");
+  // Only a build that claims "ready" can be overridden. A build that is running, failed or needs review keeps its own status, even if the
+  // rail (which loads on its own schedule) has not caught up with it yet.
+  const older = p?.status === "ready" && stage?.older ? stage.meta : null;
 
   async function build() {
     setStarting(true);
@@ -159,7 +165,7 @@ export default function PrototypePage() {
       {p && (
         <>
           <div className="flex flex-wrap items-center gap-3 text-sm">
-            <Pill tone={p.status === "running" ? "indexing" : p.status}>{p.status === "needs_review" ? "needs review" : p.status}</Pill>
+            {older ? <Pill tone="needs_review">{older}</Pill> : <Pill tone={p.status === "running" ? "indexing" : p.status}>{p.status === "needs_review" ? "needs review" : p.status}</Pill>}
             <span>Built from design version {p.design_version}</span>
             {p.finished_at && <span className="text-muted-foreground">{when(p.finished_at)}</span>}
           </div>
