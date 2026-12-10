@@ -25,7 +25,8 @@
     "rag"
   ],
   "privacy_policies": [
-    "https://www.anthropic.com/legal/privacy"
+    "https://www.anthropic.com/legal/privacy",
+    "https://www.voyageai.com/privacy"
   ],
   "server": {
     "type": "python",

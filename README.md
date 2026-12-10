@@ -623,8 +623,8 @@ The three flags above were a design gap: the design never said which components 
 **Use only data you're allowed to send to these accounts, so no employer or client documents on personal keys.** Your documents go to Anthropic and Voyage AI under your keys, and every call is billed to you. I never see your keys or your data.
 
 1. Install [Python 3.12](https://www.python.org/downloads/) or newer. On Windows, tick "Add python.exe to PATH" in the installer.
-2. Download `specwright.mcpb` from the [latest release](https://github.com/Saravanan-S1980/specwright/releases/latest).
-3. Double-click it, then enter your [Anthropic API key](https://console.anthropic.com/), your [Voyage AI API key](https://www.voyageai.com/) and a data folder (the default is `Specwright` in your home folder). Claude Desktop keeps both keys in your computer's keychain.
+2. Opt out of training at Voyage AI, before you enter any key. Voyage may train on data sent through its API unless you opt out on its website, and the opt-out only covers data sent afterwards. Anthropic doesn't train on API data by default, so there is nothing to opt out of there.
+3. Download `specwright.mcpb` from the [latest release](https://github.com/Saravanan-S1980/specwright/releases/latest) and double-click it. Enter your [Anthropic API key](https://console.anthropic.com/), your [Voyage AI API key](https://www.voyageai.com/) and a data folder (the default is `Specwright` in your home folder). Claude Desktop keeps both keys in your computer's keychain.
 
 The first start installs Specwright's packages into your data folder. It needs the internet and takes a few minutes, and Claude Desktop may say the extension is disconnected until it finishes. Later starts take a few seconds. Then ask: "Use Specwright to load clinic_mixed_v1.1, then find the problems."
 
