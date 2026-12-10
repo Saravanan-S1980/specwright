@@ -18,9 +18,11 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // suppressHydrationWarning: the script below may add the "dark" class before React starts, and React should leave that alone.
+    // The same flag is on the script itself: antivirus tools (Kaspersky, for one) inject their own scripts into <head>
+    // on localhost, so the HTML React gets is no longer the HTML the server sent, and React would call that a hydration error.
     <html lang="en" className={`${inter.variable} ${mono.variable} h-full antialiased`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} suppressHydrationWarning />
       </head>
       <body className="min-h-full bg-background font-sans text-foreground">
         <DemoProvider>

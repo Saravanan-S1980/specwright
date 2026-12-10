@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { specCounts } from "../src/lib/spec-counts";
-import { computeStages, type StageData } from "../src/lib/stages";
+import { computeStages, nextAction, type StageData } from "../src/lib/stages";
 import type { Feature, SpecLine, SpecSummary } from "../src/lib/types";
 
 // The two small pieces of screen logic, with no browser: the stage rail's statuses and the Spec counters.
@@ -101,4 +101,30 @@ test("a design made from an older PRD is review, and so is a prototype made from
 test("a prototype that is building, or needs review, keeps its own status when its design is current", () => {
   expect(byName(computeStages(whole({ prototype: proto({ status: "running" }) })), "prototype").state).toBe("current");
   expect(byName(computeStages(whole({ prototype: proto({ status: "needs_review", report: { failures: [1, 2] } }) })), "prototype")).toMatchObject({ state: "review", count: 2 });
+});
+
+// ---- the project list's "next action" line ----
+
+test("next action: a new project says Inputs is next up", () => {
+  expect(nextAction(computeStages(data({})))).toBe("Next up: Inputs");
+});
+
+test("next action: 51 specs to accept reads '51 items to review in Spec'", () => {
+  const ids = Array.from({ length: 51 }, (_, i) => `FT-${i + 1}`);
+  const s = computeStages(data({ files: [file(20)], problems: [{ stale: false } as never], features: ids.map((id) => feature(id, "accepted")), specs: [] }));
+  expect(nextAction(s)).toBe("51 items to review in Spec");
+});
+
+test("next action: one item is singular, and a finished project says so", () => {
+  // The PRD was copied from spec version 0, but spec version 1 is accepted now: one item waits on you, in the PRD.
+  const older = prd({ prd: { functional_spec: [{ feature_id: "FT-1", spec_version: 0 }] } });
+  expect(nextAction(computeStages(whole({ prd: older })))).toBe("1 item to review in PRD");
+  expect(nextAction(computeStages(whole()))).toBe("Every stage is done");
+});
+
+test("a stage made from an older input is flagged older, and a current one is not", () => {
+  const s = computeStages(whole({ prd: prd({ version: 2, accepted: false }) }));
+  expect(byName(s, "prototype").older).toBe(true);
+  expect(byName(s, "prd").older).toBeUndefined();
+  expect(computeStages(whole()).stages.some((x) => x.older)).toBe(false);
 });

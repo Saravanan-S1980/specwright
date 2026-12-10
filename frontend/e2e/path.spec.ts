@@ -52,7 +52,13 @@ test("1. projects: create one and see it listed", async () => {
   await expect(page).toHaveURL(/\/projects\/careslot-clinic-app\/inputs/);
   projectUrl = page.url().replace(/\/inputs$/, "");
   await page.goto("/");
-  await expect(page.getByRole("link", { name: /CareSlot clinic app/ })).toContainText("0 files");
+  const row = page.getByRole("link", { name: /CareSlot clinic app/ });
+  await expect(row).toContainText("0 files");
+  // The seven stage dots and the next action, worked out the same way as the rail. A new project: Inputs is next, six are locked.
+  await expect(row).toContainText("Next up: Inputs");
+  await expect(row.locator("li[data-state]")).toHaveCount(7);
+  await expect(row.locator('li[data-state="locked"]')).toHaveCount(6);
+  await expect(page.getByRole("switch", { name: "Dark theme" })).toBeVisible();
   await shot("01-projects");
 });
 
@@ -651,6 +657,13 @@ test("9. screenshots: every tab in both themes", async () => {
         await expect(rail.getByRole("link", { name: "Design", exact: true })).toHaveAttribute("data-state", "locked");
         await expect(rail.getByRole("link", { name: "Prototype", exact: true })).toHaveAttribute("data-state", "review");
         await expect(rail.getByRole("link", { name: "Prototype", exact: true })).toHaveAccessibleDescription(/Built from an older design/);
+      }
+      if (tab === "prototype") {
+        // Same state: the page says what the rail says, at the top, and its status is no longer "ready".
+        await expect(page.getByTestId("stale-note")).toHaveText("Built from an older design");
+        await expect(page.getByText("ready", { exact: true })).toHaveCount(0);
+      } else {
+        await expect(page.getByTestId("stale-note")).toHaveCount(0);
       }
       await shot(`35-${tab}-${theme}`, { fullPage: false });
     }
