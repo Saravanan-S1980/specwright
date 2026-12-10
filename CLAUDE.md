@@ -34,7 +34,7 @@ The owner is a product manager learning to build AI products hands-on. This repo
 ```
 backend/app/
   main.py        FastAPI routes
-  config.py      settings and model IDs
+  config.py      settings and model IDs. SPECWRIGHT_DATA_DIR sets the database and both caches together
   schemas.py     Pydantic models: Evidence, Problem, ProblemList
   db.py          SQLAlchemy tables and the connection (SQLite by default)
   store.py       evidence and problem stores, and the problem selection, saved in the database
@@ -43,6 +43,7 @@ backend/app/
   prds.py        saved PRD versions, the write-check-fix pipeline, and accepting a version
   decisions.py   project memory: the decisions log (rejections, hand edits, spec reviews, accepted PRDs and specs, problem selections) read from history
   projects.py    project names, file counts and last-changed times (GET/POST /projects)
+  active_project.py  which project the MCP tools work on (saved in the database), and the old "claude" data becoming "default"
   designs.py     saved design versions, accepting one, and the write-check-fix-review pipeline that needs an accepted PRD
   prototypes.py  prototype builds: the background job, its saved status and report, and the folder each one lives in
   design_system.py  the fixed set of UI components a design may use

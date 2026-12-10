@@ -139,16 +139,16 @@ def test_an_accepted_design_is_in_the_decisions_log_but_never_shown_to_a_model()
 
 # ---- the MCP tool --------------------------------------------------------------------------------
 
-def test_accept_design_in_claude_desktop_accepts_the_latest_by_default(monkeypatch):
+def test_accept_design_in_claude_desktop_accepts_the_latest_by_default(monkeypatch, claude_project):
     from mcp_server import server
 
     monkeypatch.setattr(server, "DESIGNS", DESIGNS)
     with pytest.raises(ValueError, match="No such design version"):
         server.accept_design()  # nothing written yet
-    save(review(flagged=("FT-1.AC2",)), project=server.PROJECT)
+    save(review(flagged=("FT-1.AC2",)), project="claude")
     with pytest.raises(ValueError, match="Unresolved critic flag on FT-1.AC2"):
         server.accept_design()
-    save(project=server.PROJECT)  # version 2 is clean
+    save(project="claude")  # version 2 is clean
     with pytest.raises(ValueError, match="No design version 9"):
         server.accept_design(9)
     out = server.accept_design()

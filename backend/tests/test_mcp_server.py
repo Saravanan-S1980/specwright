@@ -78,6 +78,7 @@ def test_tools_are_registered():
     import asyncio
     tools = asyncio.run(server.mcp.list_tools())
     assert {t.name for t in tools} == {
+        "list_projects", "create_project", "use_project",
         "synthesize_tickets", "list_datasets", "load_text", "load_dataset", "search_evidence",
         "find_problems", "define_features", "list_features", "review_feature", "specify_feature", "write_prd", "accept_prd", "list_decisions", "design_screens", "accept_design", "build_prototype"}
 
@@ -85,7 +86,7 @@ def test_tools_are_registered():
 # ---- search_evidence and the tools that load its evidence ----
 
 @pytest.fixture
-def loaded_server(monkeypatch):
+def loaded_server(monkeypatch, claude_project):
     """A server with its own empty store and a search index backed by the fakes."""
     store = EvidenceStore()
     voyage = FakeVoyage()
@@ -271,7 +272,7 @@ def test_review_feature_accepts_and_sets_effort_and_the_score_comes_back(mcp_wit
     assert f["status"] == "accepted" and f["rice"]["effort"] == 2
     assert f["rice"]["score"] == round(1 * 1.0 * 0.6 / 2, 2)  # reach 1 x impact 1 x confidence 0.6 (one source file) / 2
     assert mcp_with_feature.list_features()["features"][0]["status"] == "accepted"  # it was saved
-    history = mcp_with_feature.FEATURES.history(mcp_with_feature.PROJECT, "FT-1")
+    history = mcp_with_feature.FEATURES.history("claude", "FT-1")
     assert [(h.field, h.changed_by) for h in history] == [("effort", "mcp"), ("status", "mcp")]
 
 
@@ -358,3 +359,100 @@ def test_there_is_no_tool_to_review_or_accept_a_spec_and_accept_tools_say_to_ask
     assert not [n for n in tools if "spec" in n and n != "specify_feature"]
     for name in ("review_feature", "accept_prd", "accept_design"):
         assert "user has asked" in tools[name].description, name
+
+
+# ---- projects (Session 37, ADR 0051) ----
+
+@pytest.fixture
+def no_project(monkeypatch, loaded_server):
+    """The server with a project made, but none active: what a fresh data folder looks like."""
+    from app.active_project import ActiveProject
+    monkeypatch.setattr(loaded_server, "ACTIVE", ActiveProject())  # a new object: no memory of the project loaded_server made
+    from sqlalchemy import delete
+    from app.db import AppStateRow
+    with loaded_server.ACTIVE.db.begin() as s:  # forget the choice, keep the project
+        s.execute(delete(AppStateRow))
+    return loaded_server
+
+
+def test_the_three_project_tools_make_list_and_switch(loaded_server):
+    made = loaded_server.create_project("Refund requests")
+    assert made == {"project": {"id": "refund-requests", "name": "Refund requests"}, "active": True, "files": 0}
+    listed = loaded_server.list_projects()
+    assert listed["active_project"] == {"id": "refund-requests", "name": "Refund requests"}
+    assert {(p["name"], p["active"]) for p in listed["projects"]} == {("Claude", False), ("Refund requests", True)}
+    assert loaded_server.use_project("claude")["project"] == {"id": "claude", "name": "Claude"}
+    assert loaded_server.list_projects()["active_project"]["name"] == "Claude"
+    with pytest.raises(ValueError, match="No project called 'Nope'"):
+        loaded_server.use_project("Nope")
+    with pytest.raises(ValueError, match="already exists"):
+        loaded_server.create_project("refund REQUESTS")
+
+
+def test_loading_with_no_active_project_fails_and_says_what_to_do(no_project):
+    for call in (lambda: no_project.load_text("maya.txt", INTERVIEW, "interview"),
+                 lambda: no_project.load_dataset("clinic_mixed_v1.1")):
+        with pytest.raises(ValueError, match="No project is active.*create_project.*use_project"):
+            call()
+    # Nothing was stored anywhere, and no project was made up to hold it.
+    assert [p["name"] for p in no_project.list_projects()["projects"]] == ["Claude"]
+    assert no_project.list_projects()["projects"][0]["files"] == 0
+    assert no_project.list_projects()["active_project"] is None
+
+
+def test_every_tool_that_works_on_a_project_refuses_without_one(no_project):
+    s = no_project
+    calls = [lambda: s.load_text("a.txt", "x", "idea"), lambda: s.load_dataset("clinic_mixed_v1.1"), lambda: s.search_evidence("x"),
+             s.find_problems, lambda: s.define_features(["PR-1"]), s.list_features, lambda: s.review_feature("FT-1", "accepted"),
+             lambda: s.specify_feature("FT-1"), s.write_prd, s.design_screens, s.accept_design, s.accept_prd, s.list_decisions,
+             s.build_prototype]
+    for call in calls:
+        with pytest.raises(ValueError, match="No project is active"):
+            call()
+
+
+def test_results_name_the_project_they_worked_on(loaded_server):
+    loaded_server.create_project("Refund requests")
+    loaded = loaded_server.load_text("maya.txt", INTERVIEW, "interview")
+    assert loaded["project"] == {"id": "refund-requests", "name": "Refund requests"}
+    assert loaded_server.search_evidence("insurance", k=2)["project"]["name"] == "Refund requests"
+    assert loaded_server.list_features()["project"]["name"] == "Refund requests"
+    assert loaded_server.list_decisions()["project"]["name"] == "Refund requests"
+
+
+def test_two_projects_keep_their_evidence_apart(loaded_server):
+    loaded_server.create_project("First")
+    loaded_server.load_text("maya.txt", INTERVIEW, "interview")
+    loaded_server.create_project("Second")
+    with pytest.raises(ValueError, match="No evidence is loaded in project 'Second'"):
+        loaded_server.search_evidence("insurance")
+    loaded_server.load_text("maya.txt", INTERVIEW, "interview")  # the same text is fine here: it isn't a repeat in this project
+    assert loaded_server.use_project("First")["files"] == 1
+    assert loaded_server.search_evidence("insurance", k=1)["project"]["name"] == "First"
+
+
+def test_the_project_is_remembered_after_the_server_restarts(loaded_server, monkeypatch):
+    from app.active_project import ActiveProject
+    loaded_server.create_project("Refund requests")
+    monkeypatch.setattr(loaded_server, "ACTIVE", ActiveProject())  # a restart builds a new one from the database
+    assert loaded_server.list_projects()["active_project"]["name"] == "Refund requests"
+    assert loaded_server.load_text("maya.txt", INTERVIEW, "interview")["project"]["name"] == "Refund requests"
+
+
+def test_old_data_is_a_project_called_default_you_can_switch_to(monkeypatch):
+    # What an upgrade looks like: evidence stored under the ID "claude", from before the server had projects. No project is chosen.
+    from app.ingest.intake import commit_upload, parse_upload
+    from app.schemas import SourceType
+    store = EvidenceStore()
+    monkeypatch.setattr(server, "EVIDENCE", store)
+    raw = INTERVIEW.encode()
+    digest, index, items = parse_upload(store, "claude", "maya.txt", raw, SourceType.interview)
+    commit_upload(store, "claude", "maya.txt", SourceType.interview, digest, index, items, raw)
+
+    listed = server.list_projects()
+    assert [(p["id"], p["name"], p["files"]) for p in listed["projects"]] == [("claude", "default", 1)]
+    assert listed["active_project"] is None  # it is there, but nobody picked it
+    with pytest.raises(ValueError, match="No project is active"):
+        server.list_features()
+    assert server.use_project("default")["project"] == {"id": "claude", "name": "default"}
+    assert server.list_features()["project"] == {"id": "claude", "name": "default"}

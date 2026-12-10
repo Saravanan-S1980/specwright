@@ -64,3 +64,15 @@ def no_real_browser_for_the_label_check(monkeypatch):
     from app.agents import prototype_builder
 
     monkeypatch.setattr(prototype_builder, "default_label_check", lambda folder: {"screens": 0, "problems": []})
+
+
+@pytest.fixture
+def claude_project():
+    """Make a project (ID "claude") and make it the active one, for tests that call the MCP tools.
+
+    The tools refuse to run with no active project (Session 37, ADR 0051), so a test of, say, write_prd needs one first.
+    The ID "claude" is the one the MCP server used before it had projects, which many tests write their data under.
+    """
+    from app.active_project import ActiveProject
+
+    return ActiveProject().create("Claude")

@@ -12,7 +12,9 @@ Each store call opens its own short transaction (`database.begin()`) and closes 
 a connection between calls, so the API's worker threads and the background indexer don't fight over one.
 """
 
+import sqlite3
 import threading
+import time
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -22,6 +24,7 @@ from sqlalchemy import (
     JSON, Boolean, DateTime, Float, ForeignKeyConstraint, Integer, LargeBinary, String, Text, create_engine, event,
 )
 from sqlalchemy.engine import Engine, make_url
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
 from app.config import settings
@@ -60,6 +63,17 @@ class ProjectInfoRow(Base):
     name: Mapped[str] = mapped_column(String)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class AppStateRow(Base):
+    """Small facts the app remembers between runs, as key and value. Today: which project the MCP server is working on
+    (Session 37, ADR 0051). It lives in the database, so it sits in the data folder with everything else, and a new
+    database file gets the table from create_all without a migration."""
+
+    __tablename__ = "app_state"
+
+    key: Mapped[str] = mapped_column(String, primary_key=True)
+    value: Mapped[str] = mapped_column(String)
 
 
 def touch_project(session: Session, project_id: str) -> None:
@@ -346,12 +360,58 @@ def make_engine(url: str) -> Engine:
     if sqlite:
         @event.listens_for(engine, "connect")
         def _pragmas(dbapi_connection, _record):
+            # None means "don't start transactions for me": the "begin" listener below does it, with a stronger lock.
+            dbapi_connection.isolation_level = None
             cursor = dbapi_connection.cursor()
             cursor.execute("PRAGMA foreign_keys=ON")  # SQLite ignores foreign keys unless asked
-            cursor.execute("PRAGMA journal_mode=WAL")  # readers don't block the writer, and the reverse
+            _switch_to_wal(cursor)  # readers don't block the writer, and the reverse
+            cursor.execute("PRAGMA busy_timeout=30000")  # a second writer waits up to 30 s for its turn (same as "timeout" above)
             cursor.close()
-    Base.metadata.create_all(engine)
+
+        @event.listens_for(engine, "begin")
+        def _take_the_write_lock_first(connection):
+            # Why IMMEDIATE? A normal SQLite transaction starts as a reader and asks for the write lock at its first write.
+            # Our stores read first ("is this project ID free?") and write second. If another process wrote in between,
+            # SQLite refuses the upgrade at once ("database is locked"), and the busy timeout doesn't apply. BEGIN IMMEDIATE
+            # asks for the write lock up front, so a second process waits its turn and then reads what the first one wrote.
+            # Transactions here last milliseconds, so waiting costs little. Two processes share one data folder (ADR 0051).
+            connection.exec_driver_sql("BEGIN IMMEDIATE")
+    _create_tables(engine)
     return engine
+
+
+def _switch_to_wal(cursor) -> None:
+    """Turn on WAL mode, trying again for a few seconds if another process has the file busy.
+
+    Switching the journal mode needs the file to itself for a moment, and SQLite refuses at once, without using the busy
+    timeout, if another process is in the middle of a write. The mode is saved in the file, so this only happens for the
+    first connection ever, or when two processes first meet an old file together.
+    """
+    deadline = time.monotonic() + 10
+    while True:
+        try:
+            cursor.execute("PRAGMA journal_mode=WAL")
+            return
+        except sqlite3.OperationalError:
+            if time.monotonic() > deadline:
+                raise
+            time.sleep(0.05)
+
+
+def _create_tables(engine: Engine) -> None:
+    """Make the tables that are missing. Safe when two processes start on a new file at the same moment.
+
+    create_all looks for each table and then creates it, as two steps. If the API and the extension both start on an empty
+    data folder, each can look, see nothing, and then one of them hits "table already exists". The tables are there by then,
+    so asking again finds nothing left to make.
+    """
+    for attempt in range(5):
+        try:
+            Base.metadata.create_all(engine)
+            return
+        except OperationalError as exc:
+            if "already exists" not in str(exc) or attempt == 4:
+                raise
 
 
 class Database:

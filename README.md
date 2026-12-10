@@ -630,6 +630,24 @@ The first start installs Specwright's packages into your data folder. It needs t
 
 Your projects, evidence, caches and installed packages stay in that data folder. Nothing is written anywhere else. The server refuses to start without both keys and says which one is missing.
 
+**One project per feature.** Ask Claude to "create a project called Refund requests" before you load its inputs, and "use the Onboarding project" to go back to another. `list_projects` shows them all. Nothing is loaded until a project is active, so two sets of inputs never mix.
+
+### Review in the web app
+
+Chat and the web app can share one data folder, so every project you create in chat is there to review (features, specs, the PRD, the design). Both can run at the same time.
+
+1. Find the data folder you gave the extension (the default is `Specwright` in your home folder).
+2. Point `SPECWRIGHT_DATA_DIR` at that same folder, then start the API from `backend/`. One setting moves the database and both caches together:
+
+   ```bash
+   export SPECWRIGHT_DATA_DIR="$HOME/Specwright"       # Windows PowerShell: $env:SPECWRIGHT_DATA_DIR = "C:\Users\you\Specwright"
+   export SPECWRIGHT_API_KEY=sk-ant-... VOYAGE_API_KEY=pa-...   # only needed for anything that calls a model
+   uvicorn app.main:app --reload
+   ```
+3. In a second terminal, start the web app: `cd frontend && npm install && npm run dev`, then open http://localhost:3000. Your projects are on the home screen.
+
+`SPECWRIGHT_DATABASE_URL`, `SPECWRIGHT_EMBED_CACHE` and `SPECWRIGHT_CONTEXT_CACHE` still work and win over `SPECWRIGHT_DATA_DIR`. Prototype builds are not in the data folder (`SPECWRIGHT_PROTOTYPES_DIR`, in the repo). Why two programs can write to one SQLite file safely: [ADR 0051](docs/decisions/0051-projects-in-mcp-and-one-data-folder.md).
+
 **What the extension leaves out.** It has no prototype builder, so there is no `build_prototype` tool. To get it, use the full install below (it needs `claude-agent-sdk` and Playwright). It has no tool to review or accept a spec: a person does that in the web app, so `write_prd` needs the full install too. Claude only accepts a feature, a PRD or a design when you ask it to.
 
 **If you set Specwright up by hand before (the `claude_desktop_config.json` entry), remove it so the server doesn't run twice:**
@@ -648,8 +666,11 @@ How the extension is built, and why it installs its packages on first start: [AD
 
 **How it differs from the FastAPI route.** FastAPI is built for a program you wrote, such as a future web UI. That caller knows the URL and the JSON shape in advance. MCP is built for a model. The server describes each tool in words, and Claude decides when to call it from what you say. Same pipeline underneath, different door.
 
-Fifteen tools:
+Nineteen tools (eighteen in the Claude Desktop extension, which leaves out `build_prototype`):
 
+- `list_projects()`: lists the projects in the data folder and says which one is active.
+- `create_project(name)`: makes an empty project and makes it the active one. Use one project per feature or initiative. Two projects can't share a name.
+- `use_project(name)`: switches the active project (by name or ID). Claude is told to ask you which one rather than pick.
 - `synthesize_tickets(csv_text)`: runs ingest and synthesize, returns the ranked problem list as JSON.
 - `list_datasets()`: lists the golden datasets and their planted problems.
 - `load_text(filename, text, source_type)`: loads pasted text (an interview, an SOP, a ticket CSV) as evidence and starts indexing it.
@@ -660,6 +681,7 @@ Fifteen tools:
 - `define_features(problem_ids)`: turns the chosen problems into features with cited stories, Given/When/Then criteria, edge cases and RICE (reach, impact, confidence; effort is yours). Duplicates among the chosen problems are folded into one feature. It runs the critics too, takes a minute or two and costs about $0.18 a feature. The features are saved as drafts.
 - `list_features()`: shows the saved features with status, stale flag, stories, criteria and RICE, so you can review them in Claude Desktop.
 - `review_feature(fid, status, reason, effort)`: accepts or rejects a feature (rejecting needs a one-line reason) and sets its Effort. The change is kept in the history as made by `mcp`.
+- `specify_feature(fid)`: writes the spec of one accepted feature (six sections). Every proposed line waits for a person to confirm it in the web app's Spec tab. It costs about a dollar.
 - `write_prd()`: writes the PRD from the accepted features, every factual sentence cited, runs the citation checker, sends flagged sentences back to the writer for up to two rounds, runs the seven code checks, and saves it as the next version. It refuses with a clear message if no feature is accepted. It takes a few minutes and costs a dollar or two.
 - `accept_prd(version)`: accepts a saved PRD version as your sign-off (the latest if you leave the version out). It refuses, and says which, if a code check failed or a checker flag is still open, or a fact sentence was never read.
 - `list_decisions()`: the project's decisions log, oldest first: rejections with reasons, hand edits, accepted PRDs and accepted designs, each marked in force or not.
@@ -667,7 +689,9 @@ Fifteen tools:
 - `accept_design(version)`: accepts a saved design version as your sign-off (the latest if you leave the version out). It refuses, and says which, if a code check failed or the design critic flagged a criterion (or never read it).
 - `build_prototype(rebuild)`: builds the clickable prototype from the latest accepted design. The build runs in the background for a few minutes (an agent in the Claude Agent SDK harness, about a dollar), so the call returns the job. Call it again to see the status and the check report.
 
-Evidence you load through the MCP server is saved in the same database the API uses, so it is still there when Claude Desktop restarts. Loading the same text again is refused as a repeat.
+**Projects.** Every tool above except `list_projects`, `create_project`, `use_project`, `synthesize_tickets` and `list_datasets` works on the active project, and its answer names that project (`"project": {"id": "refund-requests", "name": "Refund requests"}`), so you and Claude can always see where you are. The active project is saved in the database, so it survives a restart. With none active, the tools that need one refuse and say to call `create_project` or `use_project`. They never fall back to a default project. Data from before projects existed is now a project called `default`: call `use_project("default")` to carry on with it.
+
+Evidence you load through the MCP server is saved in the same database the API uses, so it is still there when Claude Desktop restarts. Loading the same text again into the same project is refused as a repeat.
 
 The server refuses to start without both `SPECWRIGHT_API_KEY` and `VOYAGE_API_KEY` in its `env`, and says which is missing. Try: "Load clinic_mixed_v1.1 with specwright, then what did the receptionist say about insurance?" or "Find the problems, then define features for the top two."
 

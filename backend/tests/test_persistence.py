@@ -178,7 +178,7 @@ def test_every_table_can_be_created_on_postgres():
         names.add(table.name)
     assert names == {"projects", "files", "evidence", "problem_lists", "problems", "critiques", "features",
                      "feature_history", "prds", "prd_acceptances", "designs", "design_acceptances", "prototype_builds", "project_info", "duplicate_pairs", "problem_selections",
-                     "specs", "spec_reviews", "spec_acceptances"}
+                     "specs", "spec_reviews", "spec_acceptances", "app_state"}
 
 
 def test_a_synthesize_run_that_finds_nothing_replaces_the_old_list(url):
