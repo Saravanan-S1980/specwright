@@ -4,127 +4,148 @@
 
 @custom-variant dark (&:is(.dark *));
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
-}
-
+/*
+  The design tokens (docs/decisions/0048). This is the only file with colour values in it.
+  Components use the Tailwind names below (bg-surface, text-evidence, border-decision-border ...), never a hex.
+  Light is the default. Dark is a class on <html> that the theme toggle sets.
+  e2e/contrast.spec.ts reads the pairs below and checks every one at 4.5:1 or better.
+*/
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --bg: #F6F6F3;
+  --surface: #FFFFFF;
+  --border: #E4E4E0;
+  --text: #18181B;
+  --muted: #6B6B66;
+
+  /* Evidence: citation chips, links, the primary button. */
+  --evidence: #0F766E;
+  --evidence-bg: #E6F2F0;
+  --on-evidence: #FFFFFF; /* text on a solid --evidence button */
+
+  /* The kinds of spec line. */
+  --decision: #92400E;
+  --decision-bg: #FDE9C8;
+  --decision-card: #FFFBF3;
+  --decision-border: #F3D9B1;
+  --question: #1D4ED8;
+  --question-bg: #DBEAFE;
+  --check: #9F1239;
+  --check-bg: #FCE1E8;
+  --check-card: #FFF6F8;
+  --check-border: color-mix(in srgb, var(--check) 25%, var(--surface));
+  --default: #3F3F3B; /* always drawn with a dashed border */
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --bg: #0E1116;
+  --surface: #161A22;
+  --border: #1F2430;
+  --text: #E6E8EB;
+  --muted: #9BA3B4;
+
+  --evidence: #5EEAD4;
+  --evidence-bg: #12302D;
+  --on-evidence: #0E1116;
+
+  --decision: #F5B451;
+  --decision-bg: #2A2113;
+  --decision-card: var(--surface);
+  --decision-border: color-mix(in srgb, var(--decision) 30%, var(--surface));
+  --question: #A5B4FF;
+  --question-bg: #151C36;
+  --check: #F49AB6;
+  --check-bg: #2A1520;
+  --check-card: var(--surface);
+  --check-border: color-mix(in srgb, var(--check) 30%, var(--surface));
+  --default: #C9CED8;
+}
+
+@theme inline {
+  /* Our names. */
+  --color-surface: var(--surface);
+  --color-evidence: var(--evidence);
+  --color-evidence-bg: var(--evidence-bg);
+  --color-on-evidence: var(--on-evidence);
+  --color-decision: var(--decision);
+  --color-decision-bg: var(--decision-bg);
+  --color-decision-card: var(--decision-card);
+  --color-decision-border: var(--decision-border);
+  --color-question: var(--question);
+  --color-question-bg: var(--question-bg);
+  --color-check: var(--check);
+  --color-check-bg: var(--check-bg);
+  --color-check-card: var(--check-card);
+  --color-check-border: var(--check-border);
+  --color-default: var(--default);
+
+  /* shadcn's names, pointed at our tokens so every shadcn component follows the design. */
+  --color-background: var(--bg);
+  --color-foreground: var(--text);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--text);
+  --color-popover: var(--surface);
+  --color-popover-foreground: var(--text);
+  --color-primary: var(--evidence);
+  --color-primary-foreground: var(--on-evidence);
+  --color-secondary: var(--bg);
+  --color-secondary-foreground: var(--text);
+  --color-muted: var(--bg); /* shadcn's "muted" is a quiet fill. Our --muted is a text colour, so it is muted-foreground. */
+  --color-muted-foreground: var(--muted);
+  --color-accent: var(--evidence-bg);
+  --color-accent-foreground: var(--text);
+  --color-destructive: var(--check);
+  --color-border: var(--border);
+  --color-input: var(--border);
+  --color-ring: var(--evidence);
+  --color-sidebar: var(--surface);
+  --color-sidebar-foreground: var(--text);
+  --color-sidebar-border: var(--border);
+  --color-sidebar-accent: var(--evidence-bg);
+  --color-sidebar-accent-foreground: var(--text);
+  --color-sidebar-primary: var(--evidence);
+  --color-sidebar-primary-foreground: var(--on-evidence);
+  --color-sidebar-ring: var(--evidence);
+  --color-chart-1: var(--evidence);
+  --color-chart-2: var(--decision);
+  --color-chart-3: var(--question);
+  --color-chart-4: var(--check);
+  --color-chart-5: var(--muted);
+
+  --radius-lg: var(--radius-control);
+  --radius-xl: var(--radius-card);
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@theme {
+  /* The type scale: body 15/1.55, small 13, section title 17, page title 28. Plain Tailwind sizes now mean these. */
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 0.9375rem;
+  --text-base--line-height: 1.55;
+  --text-lg: 1.0625rem;
+  --text-lg--line-height: 1.4;
+  --text-title: 1.75rem;
+  --text-title--line-height: 1.2;
+  --radius-card: 12px;
+  --radius-control: 8px;
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
-  body {
-    @apply bg-background text-foreground;
-  }
   html {
     @apply font-sans;
+  }
+  body {
+    @apply bg-background text-foreground text-base;
+  }
+  /* Keyboard focus is always visible, in the evidence colour. */
+  :focus-visible {
+    outline: 2px solid var(--evidence);
+    outline-offset: 2px;
   }
 }

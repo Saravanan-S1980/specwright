@@ -1,6 +1,9 @@
 // Every call to the Specwright API goes through here. The browser asks this app at /api/...,
 // and next.config.ts passes the request on to the API (so there is no CORS to set up).
 
+// Announced after every save that worked, so the stage rail can look again. (A page that reads with GET doesn't announce.)
+export const CHANGED_EVENT = "specwright:changed";
+
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
     super(message);
@@ -27,6 +30,7 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
     }
     throw new ApiError(res.status, detail);
   }
+  if (rest.method && rest.method !== "GET" && typeof window !== "undefined") window.dispatchEvent(new Event(CHANGED_EVENT));
   return res.json() as Promise<T>;
 }
 

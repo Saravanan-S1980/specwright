@@ -45,8 +45,7 @@ test("the public demo: a visitor can click through every tab of CareSlot and not
   await page.getByRole("link", { name: "PRD" }).click();
   await expect(page.getByText("Accepted").first()).toBeVisible();
   await page.getByRole("button", { name: "M08-T034", exact: true }).first().click();
-  await expect(page.getByRole("dialog")).toContainText(/\S{20}/);
-  await page.keyboard.press("Escape");
+  await expect(page.getByRole("complementary", { name: "Evidence" })).toContainText(/\S{20}/);
 
   // Design
   await page.getByRole("link", { name: "Design" }).click();
