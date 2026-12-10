@@ -175,7 +175,7 @@ def test_screens_the_model_never_returns_is_a_502_and_nothing_is_saved(monkeypat
 from tests.test_mcp_server import server  # noqa: E402
 
 
-def test_design_screens_in_claude_desktop_needs_an_accepted_prd_then_designs(models):
+def test_design_screens_in_claude_desktop_needs_an_accepted_prd_then_designs(models, claude_project):
     with pytest.raises(ValueError, match="no accepted PRD"):
         server.design_screens()
     record = PRDS.save("claude", prd_with(reminders_feature()), [], CitationReport(), ["FT-1"])

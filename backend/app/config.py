@@ -20,6 +20,27 @@ DEFAULT_EMBED_CACHE = str(BACKEND_DIR / ".cache" / "embeddings")
 DEFAULT_CONTEXT_CACHE = str(BACKEND_DIR / ".cache" / "contexts")
 
 
+def data_dir_from_env() -> Path | None:
+    """The one folder that holds the database and both caches, or None to use the defaults above.
+
+    The Claude Desktop extension sets SPECWRIGHT_DATA_DIR. Set the same variable for the API and the web app and
+    they read what the extension wrote (Session 37, ADR 0051). A value that still looks like "${user_config...}"
+    is a placeholder Claude Desktop never filled in, so it counts as not set.
+    """
+    raw = os.getenv("SPECWRIGHT_DATA_DIR", "").strip()
+    if not raw or raw.startswith("${"):
+        return None
+    return Path(raw).expanduser().resolve()
+
+
+DATA_DIR = data_dir_from_env()
+# These three move together. The specific variables below (SPECWRIGHT_DATABASE_URL and the two cache settings) still win
+# if someone sets them, so a setup that worked before keeps working.
+DATA_DIR_DATABASE_URL = f"sqlite:///{DATA_DIR / 'specwright.db'}" if DATA_DIR else DEFAULT_DATABASE_URL
+DATA_DIR_EMBED_CACHE = str(DATA_DIR / "cache" / "embeddings") if DATA_DIR else DEFAULT_EMBED_CACHE
+DATA_DIR_CONTEXT_CACHE = str(DATA_DIR / "cache" / "contexts") if DATA_DIR else DEFAULT_CONTEXT_CACHE
+
+
 @dataclass(frozen=True)
 class Settings:
     model_fast: str = os.getenv("SPECWRIGHT_MODEL_FAST", "claude-haiku-5-5")
@@ -32,7 +53,7 @@ class Settings:
     # Where projects, evidence, problems and features are saved (Session 20, ADR 0026). SQLite is a
     # single file. To move to Postgres, set this to e.g. postgresql+psycopg://user:pw@host/db
     # and install the driver. No code changes: every table uses types both databases have.
-    database_url: str = os.getenv("SPECWRIGHT_DATABASE_URL", DEFAULT_DATABASE_URL)
+    database_url: str = os.getenv("SPECWRIGHT_DATABASE_URL", DATA_DIR_DATABASE_URL)
     # Why a custom name first? Claude Code cloud sessions don't pass
     # ANTHROPIC_API_KEY through (it's reserved for Claude Code's own auth),
     # so the app reads SPECWRIGHT_API_KEY and falls back to the standard name
@@ -47,10 +68,10 @@ class Settings:
     rerank_model: str = os.getenv("SPECWRIGHT_RERANK_MODEL", "rerank-2.5")
     # Embeddings are cached on disk so re-running an eval doesn't pay twice.
     # An absolute path inside backend/ (like the database), so it doesn't depend on where you run from. Gitignored.
-    embed_cache_dir: str = os.getenv("SPECWRIGHT_EMBED_CACHE", DEFAULT_EMBED_CACHE)
+    embed_cache_dir: str = os.getenv("SPECWRIGHT_EMBED_CACHE", DATA_DIR_EMBED_CACHE)
     # Contextual chunks (Session 15c): a one-off Haiku call per chunk. Cached on
     # disk too, so changing nothing means paying nothing. Gitignored with .cache/.
-    context_cache_dir: str = os.getenv("SPECWRIGHT_CONTEXT_CACHE", DEFAULT_CONTEXT_CACHE)
+    context_cache_dir: str = os.getenv("SPECWRIGHT_CONTEXT_CACHE", DATA_DIR_CONTEXT_CACHE)
     context_prompt: str = os.getenv("SPECWRIGHT_CONTEXT_PROMPT", "contextualize_v2")
     # What the product searches with (Session 16). These are the winners from
     # Session 15c: contextual chunks, hybrid search, reranked. Plain strings so

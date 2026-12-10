@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "specwright",
   "display_name": "Specwright",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Turn messy product inputs into a ranked problem list, features, specs, a PRD and a design, with every claim traced to evidence.",
   "long_description": "Specwright reads interview notes, SOPs, support tickets and ideas, and turns them into ranked problems, feature definitions, specs, a PRD and a design. Every sentence cites the evidence behind it. It runs on your own Anthropic and Voyage AI keys, so every call is billed to you and the author never sees your keys or your data. Use only data you are allowed to send to those accounts.\n\nThis extension has no prototype builder and no tool to review or accept a spec. Those need the full install from the repository.",
   "author": {
@@ -52,6 +52,18 @@
     }
   },
   "tools": [
+    {
+      "name": "list_projects",
+      "description": "List your projects and say which one is active"
+    },
+    {
+      "name": "create_project",
+      "description": "Start a new project and work in it"
+    },
+    {
+      "name": "use_project",
+      "description": "Switch to another project"
+    },
     {
       "name": "synthesize_tickets",
       "description": "Find the user problems in a support-ticket CSV and rank them"

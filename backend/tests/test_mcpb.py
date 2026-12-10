@@ -40,7 +40,7 @@ def bundle(tmp_path_factory) -> Path:
 
 def test_manifest_follows_the_brief():
     assert MANIFEST["manifest_version"] == "0.3"
-    assert MANIFEST["version"] == "0.2.0"
+    assert MANIFEST["version"] == "0.3.0"
     config = MANIFEST["user_config"]
     for key in ("anthropic_api_key", "voyage_api_key"):
         assert config[key]["sensitive"] is True and config[key]["required"] is True  # sensitive: Claude Desktop keeps it in the OS keychain

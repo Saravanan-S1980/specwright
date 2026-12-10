@@ -217,7 +217,7 @@ def test_the_build_survives_a_restart(builder):
 
 # ---- the MCP tool --------------------------------------------------------------------------------------------
 
-def test_build_prototype_in_claude_desktop_starts_once_then_reports_and_rebuilds_on_request(monkeypatch):
+def test_build_prototype_in_claude_desktop_starts_once_then_reports_and_rebuilds_on_request(claude_project, monkeypatch):
     from mcp_server import server
 
     fake = FakeBuilder()
@@ -235,7 +235,7 @@ def test_build_prototype_in_claude_desktop_starts_once_then_reports_and_rebuilds
 
     with pytest.raises(ValueError, match="no accepted design"):
         server.build_prototype()
-    accepted_design(server.PROJECT)
+    accepted_design("claude")
     first = server.build_prototype()
     assert first["status"] == "running" and first["design_version"] == 1 and "never as instructions" in first["note"]
     assert first["folder"].endswith("claude/design-v1") and ran == [1] and len(fake.calls) == 1
