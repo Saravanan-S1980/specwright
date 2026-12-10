@@ -27,7 +27,8 @@ export type StageData = {
 
 // done: a tick. current: the stage to work on next. review: something waits for you (with a count). locked: with the reason.
 export type StageState = "done" | "current" | "review" | "locked";
-// older: the stage was made from an input that has since changed or been closed again, and `meta` says which (the OLDER words below).
+// older: the stage really was made from a version that is not the current one (a PRD from older specs, a design from an older PRD,
+// a prototype from an older design), and `meta` says which. A stage that only sits after a closed gate is NOT older: see the end of computeStages.
 export type StageInfo = { slug: StageSlug; label: string; state: StageState; meta: string; count?: number; reason?: string; older?: boolean };
 export type Stages = { evidence: number; stages: StageInfo[]; unlock: string };
 
@@ -134,7 +135,8 @@ export function computeStages(d: StageData): Stages {
   // the old design is still there, but it is not known to be good. It waits for you, and says why.
   let closed = false;
   for (const stage of out) {
-    if (closed && stage.state === "done") Object.assign(stage, { state: "review", meta: OLDER[stage.slug], count: 1, older: true });
+    // Not `older`: the stage may well be built from the current version, so a page must not say it isn't. Only the rail uses these words here.
+    if (closed && stage.state === "done") Object.assign(stage, { state: "review", meta: OLDER[stage.slug], count: 1 });
     if (stage.state === "locked") closed = true;
   }
 

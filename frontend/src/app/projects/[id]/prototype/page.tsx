@@ -131,7 +131,9 @@ export default function PrototypePage() {
   const running = p?.status === "running";
   // Built from an older design: the rail says so, so this page says the same and not "ready".
   const stage = useStage("prototype");
-  const older = stage?.older ? stage.meta : null;
+  // Only a build that claims "ready" can be overridden. A build that is running, failed or needs review keeps its own status, even if the
+  // rail (which loads on its own schedule) has not caught up with it yet.
+  const older = p?.status === "ready" && stage?.older ? stage.meta : null;
 
   async function build() {
     setStarting(true);

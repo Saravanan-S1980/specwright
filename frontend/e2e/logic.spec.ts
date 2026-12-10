@@ -122,9 +122,14 @@ test("next action: one item is singular, and a finished project says so", () => 
   expect(nextAction(computeStages(whole()))).toBe("Every stage is done");
 });
 
-test("a stage made from an older input is flagged older, and a current one is not", () => {
-  const s = computeStages(whole({ prd: prd({ version: 2, accepted: false }) }));
-  expect(byName(s, "prototype").older).toBe(true);
-  expect(byName(s, "prd").older).toBeUndefined();
+test("a stage made from an older version is flagged older, and one that only sits after a closed gate is not", () => {
+  // A prototype built from design v1 while design v2 is accepted: really older.
+  const real = computeStages(whole({ design: design({ version: 2 }) }));
+  expect(byName(real, "prototype")).toMatchObject({ state: "review", older: true });
+  expect(byName(real, "design").older).toBeUndefined();
+  // PRD v2 not accepted: Design is locked. The prototype is still built from the current design (v1), so the rail says review but it is not older.
+  const closed = computeStages(whole({ prd: prd({ version: 2, accepted: false }) }));
+  expect(byName(closed, "prototype")).toMatchObject({ state: "review", meta: "Built from an older design" });
+  expect(byName(closed, "prototype").older).toBeUndefined();
   expect(computeStages(whole()).stages.some((x) => x.older)).toBe(false);
 });
