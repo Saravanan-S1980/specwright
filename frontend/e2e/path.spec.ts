@@ -498,6 +498,11 @@ test("5b. PRD: a flagged sentence shows in the checker panel and blocks acceptin
     await page.getByRole("button", { name: "Accept version 2" }).click();
     await expect(page.getByText(/Unresolved checker flag on summary\.3/)).toBeVisible();
     await expect(page.getByRole("button", { name: "Accept version 2" })).toBeVisible();
+    // Design is locked until this PRD is accepted, so the prototype built from the old design can't show a tick.
+    const rail = page.getByRole("navigation", { name: "Project steps" });
+    await expect(rail.getByRole("link", { name: "Design", exact: true })).toHaveAttribute("data-state", "locked");
+    await expect(rail.getByRole("link", { name: "Prototype", exact: true })).toHaveAttribute("data-state", "review");
+    await expect(rail.getByRole("link", { name: "Prototype", exact: true })).toHaveAccessibleDescription(/Built from an older design/);
     await shot("07b-prd-flagged");
   } finally {
     await page.request.post(`${API}/__replay/flag-prd`, { data: { on: false } });

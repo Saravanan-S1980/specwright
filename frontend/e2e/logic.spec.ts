@@ -57,3 +57,48 @@ test("the Spec counters count proposals by weight, and a reviewed line is done w
   ]);
   expect(c).toEqual({ decisions: { done: 2, total: 3 }, questions: { done: 1, total: 1 }, checks: { done: 0, total: 1 }, defaults: { done: 1, total: 2 } });
 });
+
+// ---- a stage can't be done on top of a stage that is closed, or made from an input that has changed ----
+// A whole project, every stage made and accepted, from the same versions. The tests below change one thing.
+const prd = (over: Record<string, unknown> = {}) => ({ version: 1, accepted: true, feature_ids: ["FT-1"], citations: { findings: [] }, prd: { functional_spec: [{ feature_id: "FT-1", spec_version: 1 }] }, ...over }) as never;
+const design = (over: Record<string, unknown> = {}) => ({ version: 1, prd_version: 1, accepted: true, review: { flagged: [] }, ...over }) as never;
+const proto = (over: Record<string, unknown> = {}) => ({ design_version: 1, status: "ready", ...over }) as never;
+const whole = (over: Partial<StageData> = {}) =>
+  data({ files: [file(20)], problems: [{ stale: false } as never], features: [feature("FT-1", "accepted")], specs: [spec("FT-1", 1)], prd: prd(), design: design(), prototype: proto(), ...over });
+
+test("everything made from the current versions is done", () => {
+  expect(computeStages(whole()).stages.map((x) => x.state)).toEqual(["done", "done", "done", "done", "done", "done", "done"]);
+});
+
+test("Design is locked because the PRD was rewritten: the prototype built from the old design is review, not a tick", () => {
+  // PRD v2 is written and not accepted, so Design is locked. Design v1 is still accepted, and a prototype was built from it.
+  const s = computeStages(whole({ prd: prd({ version: 2, accepted: false }) }));
+  expect(byName(s, "design")).toMatchObject({ state: "locked", reason: "Accept the PRD first" });
+  expect(byName(s, "prototype")).toMatchObject({ state: "review", meta: "Built from an older design", count: 1 });
+});
+
+test("a PRD written before the specs changed is review: 'written from older specs'", () => {
+  // FT-1's spec was accepted again as version 2. The PRD copied version 1.
+  const s = computeStages(whole({ specs: [spec("FT-1", 2)] }));
+  expect(byName(s, "prd")).toMatchObject({ state: "review", meta: "Written from older specs", count: 1 });
+  expect(byName(s, "spec").state).toBe("done");
+  // The design still rests on the PRD that is accepted, so it is not touched.
+  expect(byName(s, "design").state).toBe("done");
+});
+
+test("a PRD written for other features than the accepted ones is review too", () => {
+  const s = computeStages(whole({ features: [feature("FT-1", "accepted"), feature("FT-2", "accepted")], specs: [spec("FT-1", 1), spec("FT-2", 1)] }));
+  expect(byName(s, "prd")).toMatchObject({ state: "review", meta: "Written from older specs" });
+});
+
+test("a design made from an older PRD is review, and so is a prototype made from an older design", () => {
+  const a = computeStages(whole({ prd: prd({ version: 2 }) })); // PRD v2 accepted, design still from v1
+  expect(byName(a, "design")).toMatchObject({ state: "review", meta: "Built from an older PRD" });
+  const b = computeStages(whole({ design: design({ version: 2 }) })); // design v2 accepted, prototype still from v1
+  expect(byName(b, "prototype")).toMatchObject({ state: "review", meta: "Built from an older design" });
+});
+
+test("a prototype that is building, or needs review, keeps its own status when its design is current", () => {
+  expect(byName(computeStages(whole({ prototype: proto({ status: "running" }) })), "prototype").state).toBe("current");
+  expect(byName(computeStages(whole({ prototype: proto({ status: "needs_review", report: { failures: [1, 2] } }) })), "prototype")).toMatchObject({ state: "review", count: 2 });
+});
