@@ -25,7 +25,7 @@ export function Mermaid({ code }: { code: string }) {
     };
   }, [code, id]);
 
-  if (error) return <pre className="overflow-x-auto rounded border p-3 text-xs">{code}</pre>;
+  if (error) return <pre className="overflow-x-auto rounded-xl border p-3 text-xs">{code}</pre>;
   if (!svg) return <p className="text-sm text-muted-foreground">Drawing the flow...</p>;
-  return <div className="my-3 overflow-x-auto rounded border bg-white p-3" data-testid="mermaid" dangerouslySetInnerHTML={{ __html: svg }} />;
+  return <div className="my-3 overflow-x-auto rounded-xl border bg-white p-3" data-testid="mermaid" dangerouslySetInnerHTML={{ __html: svg }} />;
 }

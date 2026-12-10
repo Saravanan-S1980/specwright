@@ -3,8 +3,7 @@
 import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ErrorNote, PageTitle, Pill, when } from "@/components/ui-bits";
+import { ErrorNote, PageTitle, Panel, Pill, when } from "@/components/ui-bits";
 import { TracePanel, type Tags } from "@/components/trace-panel";
 import { api, errorText } from "@/lib/api";
 import type { BuildRound, DesignRecord, PrototypeRecord, VisionReport } from "@/lib/types";
@@ -32,7 +31,7 @@ function readTags(data: unknown): Tags | null {
 // One line per run of the agent: what the checks said after it, what it cost, and whether a repair was kept or undone.
 function RoundsTable({ rounds }: { rounds: BuildRound[] }) {
   return (
-    <table className="w-full text-left text-xs" aria-label="Build rounds">
+    <div className="overflow-x-auto"><table className="w-full min-w-[640px] text-left text-sm" aria-label="Build rounds">
       <thead className="text-muted-foreground">
         <tr>
           <th className="py-1 pr-3">Round</th>
@@ -70,7 +69,7 @@ function RoundsTable({ rounds }: { rounds: BuildRound[] }) {
           </tr>
         ))}
       </tbody>
-    </table>
+    </table></div>
   );
 }
 
@@ -78,14 +77,8 @@ function RoundsTable({ rounds }: { rounds: BuildRound[] }) {
 function VisionCard({ vision }: { vision: VisionReport }) {
   const shown = vision.flags.slice(0, 30);
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          Vision check: {vision.flags.length} flag{vision.flags.length === 1 ? "" : "s"}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-2 text-sm">
-        <p className="text-xs text-muted-foreground" aria-label="Vision check note">
+    <Panel title={`Vision check: ${vision.flags.length} flag${vision.flags.length === 1 ? "" : "s"}`} className="space-y-2 text-sm">
+        <p className="text-sm text-muted-foreground" aria-label="Vision check note">
           Advice only. A model looked at a picture of each screen in each state and could not see these items. It is not part of the status above. You decide which flags are right.
           {vision.summary.items_checked ? ` ${vision.summary.items_checked} items checked, ${vision.summary.flags_unexplained ?? 0} flags the screen's state does not explain.` : ""}
         </p>
@@ -99,13 +92,12 @@ function VisionCard({ vision }: { vision: VisionReport }) {
               <span className="ml-2">
                 {f.kind} {f.name}
               </span>
-              <p className="ml-12 text-xs text-muted-foreground">{f.reason}</p>
+              <p className="text-sm text-muted-foreground sm:ml-12">{f.reason}</p>
             </li>
           ))}
         </ul>
-        {vision.flags.length > shown.length && <p className="text-xs text-muted-foreground">and {vision.flags.length - shown.length} more</p>}
-      </CardContent>
-    </Card>
+        {vision.flags.length > shown.length && <p className="text-sm text-muted-foreground">and {vision.flags.length - shown.length} more</p>}
+    </Panel>
   );
 }
 
@@ -151,7 +143,7 @@ export default function PrototypePage() {
 
   return (
     <section className="space-y-4">
-      <PageTitle title="Prototype">
+      <PageTitle title="Prototype" lead="A clickable build of the accepted design. Click anything in it to see the story, criterion and evidence behind it.">
         <Button onClick={build} disabled={blocker !== null || starting || running} aria-describedby={blocker ? "build-blocker" : undefined}>
           {starting || running ? "Building, this takes a few minutes..." : p ? "Build again" : "Build prototype"}
         </Button>
@@ -173,13 +165,7 @@ export default function PrototypePage() {
           </div>
           {p.error && <ErrorNote error={p.error} />}
           {p.report && (
-            <Card>
-              <CardHeader>
-                <CardTitle>
-                  Code checks {p.report.checks.filter((c) => c.passed).length} of {p.report.checks.length} passed
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3 text-sm">
+            <Panel title={`Code checks ${p.report.checks.filter((c) => c.passed).length} of ${p.report.checks.length} passed`} className="space-y-3 text-sm">
                 <p aria-label="Build numbers" className="text-muted-foreground">
                   {p.report.turns} turns, ${p.report.cost_usd.toFixed(2)}, {(p.report.duration_s / 60).toFixed(1)} minutes
                 </p>
@@ -188,7 +174,7 @@ export default function PrototypePage() {
                     <li key={c.name}>
                       <Pill tone={c.passed ? "ready" : "failed"}>{c.passed ? "pass" : "fail"}</Pill> <span className="ml-1">{c.name}</span>
                       {c.problems.slice(0, 3).map((x) => (
-                        <p key={x} className="ml-12 text-xs text-muted-foreground">
+                        <p key={x} className="text-sm text-muted-foreground sm:ml-12">
                           {x}
                         </p>
                       ))}
@@ -202,38 +188,27 @@ export default function PrototypePage() {
                       : `Click-through did not run: ${p.report.click_through.error ?? "no reason given"}`}
                   </p>
                 )}
-              </CardContent>
-            </Card>
+            </Panel>
           )}
           {p.report?.rounds && p.report.rounds.length > 0 && (
-            <Card>
-              <CardHeader>
-                <CardTitle>{p.report.rounds.length > 1 ? `Repair loop: ${p.report.rounds.length - 1} round${p.report.rounds.length > 2 ? "s" : ""}` : "Repair loop: no repair was needed"}</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2 text-sm">
-                <RoundsTable rounds={p.report.rounds} />
-                {p.report.repair_skipped && <p className="text-xs text-muted-foreground">No further repair: {p.report.repair_skipped}</p>}
-              </CardContent>
-            </Card>
+            <Panel title={p.report.rounds.length > 1 ? `Repair loop: ${p.report.rounds.length - 1} round${p.report.rounds.length > 2 ? "s" : ""}` : "Repair loop: no repair was needed"} className="space-y-2 text-sm">
+              <RoundsTable rounds={p.report.rounds} />
+              {p.report.repair_skipped && <p className="text-sm text-muted-foreground">No further repair: {p.report.repair_skipped}</p>}
+            </Panel>
           )}
           {p.vision && <VisionCard vision={p.vision} />}
           {p.status === "needs_review" && p.report?.failures && p.report.failures.length > 0 && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Still wrong ({p.report.failures.length})</CardTitle>
-              </CardHeader>
-              <CardContent>
+            <Panel title={`Still wrong (${p.report.failures.length})`}>
                 <ul className="space-y-1 text-sm" aria-label="Remaining failures">
                   {p.report.failures.slice(0, 20).map((f) => (
                     <li key={f.key}>
                       <Pill tone="failed">{f.kind.replace(/_/g, " ")}</Pill> <span className="ml-1 font-mono text-xs">{f.id}</span>
-                      {f.detail && <p className="ml-12 text-xs text-muted-foreground">{f.detail}</p>}
+                      {f.detail && <p className="text-sm text-muted-foreground sm:ml-12">{f.detail}</p>}
                     </li>
                   ))}
                 </ul>
-                {p.report.failures.length > 20 && <p className="mt-2 text-xs text-muted-foreground">and {p.report.failures.length - 20} more</p>}
-              </CardContent>
-            </Card>
+                {p.report.failures.length > 20 && <p className="mt-2 text-sm text-muted-foreground">and {p.report.failures.length - 20} more</p>}
+            </Panel>
           )}
         </>
       )}
@@ -248,7 +223,7 @@ export default function PrototypePage() {
             title="Prototype"
             src={`/api${p.url}`}
             sandbox="allow-scripts"
-            className="h-[640px] w-full rounded-lg border bg-white"
+            className="h-[640px] w-full rounded-xl border bg-white"
           />
         </div>
       )}

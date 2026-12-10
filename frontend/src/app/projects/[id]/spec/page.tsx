@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useEffectEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Cites, LineProvider, useEvidencePanel, type PanelLine } from "@/components/evidence-panel";
@@ -69,6 +70,8 @@ export default function SpecPage() {
   const features = useApi<Feature[]>(`/projects/${id}/features`);
   const summaries = useApi<SpecSummary[]>(`/projects/${id}/specs`);
   const [picked, setPicked] = useState<string | null>(null);
+  // "Show only items for me": the lines that wait for a person (decisions, questions, checks, defaults). It stays on while you move between features.
+  const [onlyMine, setOnlyMine] = useState(false);
 
   const accepted = (features.data ?? []).filter((f) => f.status === "accepted");
   const current = picked ?? accepted[0]?.id ?? null;
@@ -93,12 +96,14 @@ export default function SpecPage() {
           );
         })}
       </nav>
-      {current && <FeatureSpec key={current} projectId={id} featureId={current} title={accepted.find((f) => f.id === current)?.title ?? ""} onChanged={summaries.reload} />}
+      {current && <FeatureSpec key={current} projectId={id} featureId={current} title={accepted.find((f) => f.id === current)?.title ?? ""} onChanged={summaries.reload} onlyMine={onlyMine} setOnlyMine={setOnlyMine} />}
     </section>
   );
 }
 
-function FeatureSpec({ projectId, featureId, title, onChanged }: { projectId: string; featureId: string; title: string; onChanged: () => void }) {
+type FeatureSpecProps = { projectId: string; featureId: string; title: string; onChanged: () => void; onlyMine: boolean; setOnlyMine: (on: boolean) => void };
+
+function FeatureSpec({ projectId, featureId, title, onChanged, onlyMine, setOnlyMine }: FeatureSpecProps) {
   const spec = useApi<SpecRecord>(`/projects/${projectId}/features/${featureId}/spec`);
   const panel = useEvidencePanel();
   const [busy, setBusy] = useState<string | null>(null);
@@ -127,8 +132,11 @@ function FeatureSpec({ projectId, featureId, title, onChanged }: { projectId: st
     }
   };
 
+  // With the toggle on, the lines that restate evidence or the accepted feature are hidden. A person has nothing to do on them.
+  const shown = (r?.lines ?? []).filter((l) => !onlyMine || isProposal(l));
+  const hidden = (r?.lines.length ?? 0) - shown.length;
   const sections: string[] = [];
-  for (const l of r?.lines ?? []) if (!sections.includes(l.section)) sections.push(l.section);
+  for (const l of shown) if (!sections.includes(l.section)) sections.push(l.section);
   const open = r ? openItems(r.pending) : 0;
   const flagged = r?.citations.findings.filter((f) => !f.supported) ?? [];
   const counts = r ? specCounts(r.lines) : null;
@@ -213,11 +221,17 @@ function FeatureSpec({ projectId, featureId, title, onChanged }: { projectId: st
 
           <QualityChecks r={r} flagged={flagged} />
 
+          <label className="flex min-h-9 w-fit items-center gap-2 text-sm font-medium">
+            <Checkbox checked={onlyMine} onCheckedChange={(v) => setOnlyMine(v === true)} />
+            Show only items for me
+            {onlyMine && hidden > 0 && <span className="font-normal text-muted-foreground">({plural(hidden, "line")} hidden)</span>}
+          </label>
+
           {sections.map((s) => (
             <Section
               key={s}
               section={s}
-              lines={r.lines.filter((l) => l.section === s)}
+              lines={shown.filter((l) => l.section === s)}
               record={r}
               locked={locked}
               busy={busy !== null}

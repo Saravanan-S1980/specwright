@@ -90,7 +90,11 @@ export type PrdRecord = {
   version: number;
   created_at: string;
   markdown: string;
-  prd: { evidence_appendix: { id: string }[] };
+  prd: {
+    evidence_appendix: { id: string; source_type: string; source: string | null; speaker: string | null; text: string }[];
+    // The accepted spec version each feature's part of the PRD was copied from. A PRD saved before Session 33 has none.
+    functional_spec?: { feature_id: string; spec_version: number }[];
+  };
   code_checks: CheckResult[];
   code_checks_passed: boolean;
   citations: { findings: CheckedSentence[]; unchecked: string[]; supported_share: number | null; cost_usd: number };

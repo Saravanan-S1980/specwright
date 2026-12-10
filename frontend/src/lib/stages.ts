@@ -30,6 +30,24 @@ export type StageState = "done" | "current" | "review" | "locked";
 export type StageInfo = { slug: StageSlug; label: string; state: StageState; meta: string; count?: number; reason?: string };
 export type Stages = { evidence: number; stages: StageInfo[]; unlock: string };
 
+// What a stage says when it was made from an input that has since changed or been closed again. Never a tick: the work is there, but a person has to look.
+const OLDER: Record<StageSlug, string> = {
+  inputs: "",
+  problems: "Found from older inputs",
+  features: "Defined from older problems",
+  spec: "Written from older features",
+  prd: "Written from older specs",
+  design: "Built from an older PRD",
+  prototype: "Built from an older design",
+};
+
+// A PRD is out of date when the features or the accepted spec versions it was copied from are not the ones accepted now.
+function prdOutOfDate(prd: PrdRecord, accepted: Feature[], specOf: Map<string, SpecSummary>): boolean {
+  const same = [...prd.feature_ids].sort().join() === accepted.map((f) => f.id).sort().join();
+  const specsSame = (prd.prd.functional_spec ?? []).every((fs) => specOf.get(fs.feature_id)?.accepted_version === fs.spec_version);
+  return !same || !specsSame;
+}
+
 const n = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
 export function computeStages(d: StageData): Stages {
@@ -39,7 +57,7 @@ export function computeStages(d: StageData): Stages {
   const features = d.features ?? [];
   const accepted = features.filter((f) => f.status === "accepted");
   const drafts = features.filter((f) => f.status === "draft").length;
-  const specOf = new Map((d.specs ?? []).map((s) => [s.feature_id, s]));
+  const specOf = new Map<string, SpecSummary>((d.specs ?? []).map((s) => [s.feature_id, s]));
   const specsDone = accepted.filter((f) => specOf.get(f.id)?.accepted_version != null).length;
   const specsToGo = accepted.length - specsDone;
   const staleProblems = problems.filter((p) => p.stale).length;
@@ -80,6 +98,7 @@ export function computeStages(d: StageData): Stages {
   const specsReady = accepted.length > 0 && specsToGo === 0;
   if (!specsReady) add("prd", "locked", "Waiting for specs", { reason: accepted.length === 0 ? "Accept a feature first" : `Accept ${n(specsToGo, "spec")} first` });
   else if (!prd) add("prd", "current", "Not written yet");
+  else if (prd.accepted && prdOutOfDate(prd, accepted, specOf)) add("prd", "review", OLDER.prd, { count: 1 });
   else if (prd.accepted) add("prd", "done", `v${prd.version} accepted`);
   else if (prdFlagged > 0) add("prd", "review", `v${prd.version}, not accepted`, { count: prdFlagged });
   else add("prd", "current", `v${prd.version}, not accepted`);
@@ -87,6 +106,7 @@ export function computeStages(d: StageData): Stages {
   // Design
   if (!prd?.accepted) add("design", "locked", "Waiting for the PRD", { reason: "Accept the PRD first" });
   else if (!design) add("design", "current", "Not written yet");
+  else if (design.accepted && design.prd_version !== prd.version) add("design", "review", OLDER.design, { count: 1 });
   else if (design.accepted) add("design", "done", `v${design.version} accepted`);
   else if (designFlagged > 0) add("design", "review", `v${design.version}, not accepted`, { count: designFlagged });
   else add("design", "current", `v${design.version}, not accepted`);
@@ -94,10 +114,19 @@ export function computeStages(d: StageData): Stages {
   // Prototype
   if (!design?.accepted) add("prototype", "locked", "Waiting for the design", { reason: "Accept the design first" });
   else if (!proto) add("prototype", "current", "Not built yet");
+  else if (proto.status === "ready" && proto.design_version !== design.version) add("prototype", "review", OLDER.prototype, { count: 1 });
   else if (proto.status === "ready") add("prototype", "done", "Ready");
   else if (proto.status === "needs_review") add("prototype", "review", "Built, needs review", { count: proto.report?.failures?.length ?? 1 });
   else if (proto.status === "running") add("prototype", "current", "Building");
   else add("prototype", "current", "Build failed");
+
+  // A stage after a locked stage can't show a tick. If Design is locked because the PRD was rewritten, a prototype built from
+  // the old design is still there, but it is not known to be good. It waits for you, and says why.
+  let closed = false;
+  for (const stage of out) {
+    if (closed && stage.state === "done") Object.assign(stage, { state: "review", meta: OLDER[stage.slug], count: 1 });
+    if (stage.state === "locked") closed = true;
+  }
 
   // One line about the first closed gate, in the words of what opens it.
   const first = out.find((s) => s.state === "locked");

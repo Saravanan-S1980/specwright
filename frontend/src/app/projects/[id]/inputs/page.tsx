@@ -68,14 +68,13 @@ export default function InputsPage() {
 
   return (
     <section className="space-y-4">
-      <PageTitle title="Inputs">
+      <PageTitle title="Inputs" lead="Tickets, interviews, notes, SOPs, requirements, ideas. The type of each file is detected on upload. If it is wrong, change it here.">
         <input ref={picker} type="file" multiple hidden aria-label="Choose files" onChange={(e) => upload(e.target.files)} />
         {/* In the public demo there is nothing to pick a file for: say so instead of opening the file dialog. */}
         <Button onClick={() => (demo ? setProblem(demo.message) : picker.current?.click())} disabled={uploading}>
           {uploading ? "Uploading..." : "Upload files"}
         </Button>
       </PageTitle>
-      <p className="text-sm text-muted-foreground">Tickets, interviews, notes, SOPs, requirements, ideas. The type of each file is detected on upload. If it is wrong, change it here.</p>
 
       <ErrorNote error={problem ?? files.error?.message} />
       {results.length > 0 && (
@@ -90,6 +89,7 @@ export default function InputsPage() {
 
       {files.data?.length === 0 && <p className="text-sm text-muted-foreground">No files yet.</p>}
       {!!files.data?.length && (
+        <div className="rounded-xl border bg-surface p-2">
         <Table>
           <TableHeader>
             <TableRow>
@@ -104,17 +104,17 @@ export default function InputsPage() {
           <TableBody>
             {files.data.map((f) => (
               <TableRow key={f.file_index}>
-                <TableCell>{f.file_index}</TableCell>
+                <TableCell className="font-mono text-xs text-muted-foreground">{f.file_index}</TableCell>
                 <TableCell className="font-medium">{f.filename}</TableCell>
                 <TableCell>
                   {/* A plain select: choosing a type tells the API to read the stored file again as that type. */}
-                  <select aria-label={`Type of ${f.filename}`} value={f.source_type} onChange={(e) => retype(f, e.target.value)} className="rounded-md border bg-background px-2 py-1 text-sm">
+                  <select aria-label={`Type of ${f.filename}`} value={f.source_type} onChange={(e) => retype(f, e.target.value)} className="h-9 rounded-lg border bg-surface px-2 text-sm">
                     {TYPES.map((t) => (
                       <option key={t}>{t}</option>
                     ))}
                   </select>
                 </TableCell>
-                <TableCell>{f.evidence}</TableCell>
+                <TableCell className="font-mono text-xs">{f.evidence}</TableCell>
                 <TableCell>
                   <Pill tone={f.status}>{f.status}</Pill>
                   {f.error && <span className="ml-2 text-xs text-destructive">{f.error}</span>}
@@ -132,6 +132,7 @@ export default function InputsPage() {
             ))}
           </TableBody>
         </Table>
+        </div>
       )}
 
       <Dialog open={showPairs !== null} onOpenChange={(o) => !o && setShowPairs(null)}>
@@ -142,9 +143,9 @@ export default function InputsPage() {
           </DialogHeader>
           <div className="space-y-3">
             {showPairs?.duplicates.map((d) => (
-              <div key={d.id} className="rounded-md border p-3">
-                <p className="mb-2 text-xs text-muted-foreground">Similarity {d.similarity.toFixed(2)}</p>
-                <div className="grid grid-cols-2 gap-3 text-sm">
+              <div key={d.id} className="rounded-xl border p-3">
+                <p className="mb-2 font-mono text-xs text-muted-foreground">Similarity {d.similarity.toFixed(2)}</p>
+                <div className="grid gap-3 text-sm sm:grid-cols-2">
                   <div>
                     <p className="mb-1 text-xs font-medium text-muted-foreground">
                       New: <Cite id={d.id} />
