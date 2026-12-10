@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useEffect, useEffectEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -54,6 +55,15 @@ function panelLine(l: SpecLine, r: SpecRecord): PanelLine {
   };
 }
 
+// What a feature's pill says: the state of its newest spec (the one on screen), not of the feature.
+// "49 open" is the proposals still waiting. An older accepted version does not make a newer, unreviewed one accepted.
+function specState(s: SpecSummary | undefined): string {
+  if (!s) return "no spec";
+  if (s.accepted) return "accepted";
+  const waiting = openItems(s.pending);
+  return waiting > 0 ? `${waiting} open` : "ready to accept";
+}
+
 export default function SpecPage() {
   const { id } = useParams<{ id: string }>();
   const features = useApi<Feature[]>(`/projects/${id}/features`);
@@ -65,20 +75,20 @@ export default function SpecPage() {
   const by = new Map((summaries.data ?? []).map((s) => [s.feature_id, s]));
 
   return (
-    <section className="space-y-4">
+    <section className="space-y-3">
       <PageTitle title="Spec" />
       <p className="text-sm text-muted-foreground">
-        A spec says how an accepted feature behaves. Lines that cite evidence or restate the feature need no review. Lines the writer proposed
-        are marked, and you confirm, edit or reject each one. The PRD can be written once every accepted feature has an accepted spec.
+        How each accepted feature behaves. Confirm, edit or reject the lines the writer proposed. The PRD waits for an accepted spec on every accepted feature.
       </p>
       <ErrorNote error={features.error?.message ?? summaries.error?.message} />
       {features.data && accepted.length === 0 && <p className="text-sm text-muted-foreground">No accepted features yet. Accept a feature first, then write its spec.</p>}
-      <nav aria-label="Features with a spec" className="flex flex-wrap gap-2">
+      <nav aria-label="Features with a spec" className="flex flex-wrap gap-1.5">
         {accepted.map((f) => {
           const s = by.get(f.id);
           return (
             <Button key={f.id} variant={f.id === current ? "default" : "outline"} size="sm" aria-pressed={f.id === current} onClick={() => setPicked(f.id)}>
-              <span className="font-mono text-xs">{f.id}</span> <span className="ml-1 font-normal">{!s ? "no spec" : s.accepted_version !== null ? "accepted" : `${s.proposals - s.reviewed} to review`}</span>
+              <span className="font-mono text-xs">{f.id}</span>
+              <span className="font-normal"> · {specState(s)}</span>
             </Button>
           );
         })}
@@ -120,7 +130,6 @@ function FeatureSpec({ projectId, featureId, title, onChanged }: { projectId: st
   const sections: string[] = [];
   for (const l of r?.lines ?? []) if (!sections.includes(l.section)) sections.push(l.section);
   const open = r ? openItems(r.pending) : 0;
-  const waiting = r ? Object.entries(r.pending).filter(([, n]) => n > 0) : [];
   const flagged = r?.citations.findings.filter((f) => !f.supported) ?? [];
   const counts = r ? specCounts(r.lines) : null;
   const locked = r?.accepted ?? false;
@@ -170,11 +179,15 @@ function FeatureSpec({ projectId, featureId, title, onChanged }: { projectId: st
   const acceptLabel = `Accept version ${r?.version}${open > 0 ? ` (${plural(open, "item")} open)` : !r?.code_checks_passed ? " (a code check failed)" : ""}`;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
+      <h3 className="text-lg font-bold">
+        <span className="font-mono text-sm font-medium text-muted-foreground">{featureId}</span> {title}
+      </h3>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-lg font-bold">
-          <span className="font-mono text-sm font-medium text-muted-foreground">{featureId}</span> {title}
-        </h3>
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          {r && <b>Version {r.version}</b>}
+          {r && (r.accepted ? <Pill tone="accepted">accepted by {r.accepted_by}, {when(r.accepted_at!)}</Pill> : <Pill tone="draft">not accepted</Pill>)}
+        </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => call("write", `/projects/${projectId}/features/${featureId}/spec`)} disabled={busy !== null}>
             {busy === "write" ? "Writing and checking, this takes a minute or two..." : r ? "Write a new version" : "Write spec"}
@@ -191,62 +204,14 @@ function FeatureSpec({ projectId, featureId, title, onChanged }: { projectId: st
 
       {r && counts && (
         <>
-          <div className="flex flex-wrap items-center gap-3 text-sm">
-            <b>Version {r.version}</b>
-            {r.accepted ? <Pill tone="accepted">accepted by {r.accepted_by}, {when(r.accepted_at!)}</Pill> : <Pill tone="draft">not accepted</Pill>}
-            {waiting.length > 0 ? (
-              <span data-testid="waiting">Waiting for you: {waiting.map(([w, n]) => `${n} ${w}${n === 1 ? "" : "s"}`).join(", ")}</span>
-            ) : (
-              <span className="text-muted-foreground">Every proposal is reviewed.</span>
-            )}
-            <span className="text-muted-foreground">Checker cost ${r.cost_usd.toFixed(2)}</span>
-          </div>
-
-          <div className="@container"><div role="group" aria-label="Review progress" className="grid grid-cols-2 gap-3 @lg:grid-cols-4">
+          <div className="@container"><div role="group" aria-label="Review progress" className="grid grid-cols-2 gap-2 @lg:grid-cols-4">
             <Counter kind="decision" title="Decisions done" count={counts.decisions} />
             <Counter kind="question" title="Questions answered" count={counts.questions} />
             <Counter kind="check" title="Checks verified" count={counts.checks} />
             <Counter kind="default" title="Defaults accepted" count={counts.defaults} />
           </div></div>
 
-          <div className="grid items-start gap-4 md:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle>
-                  Code checks {r.code_checks.filter((c) => c.passed).length} of {r.code_checks.length} passed
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ul className="space-y-1 text-sm" aria-label="Spec code checks">
-                  {r.code_checks.map((c) => (
-                    <li key={c.name}>
-                      <Pill tone={c.passed ? "ready" : "failed"}>{c.passed ? "pass" : "fail"}</Pill> <span className="ml-1">{c.name}</span>
-                      {c.problems.map((p) => (
-                        <p key={p} className="ml-12 text-xs text-destructive">
-                          {p}
-                        </p>
-                      ))}
-                    </li>
-                  ))}
-                </ul>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader>
-                <CardTitle>Citation checker: {flagged.length === 0 ? "no flagged lines" : `${flagged.length} flagged`}</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2 text-sm">
-                {flagged.map((f) => (
-                  <div key={f.ref} className="rounded-lg border border-check-border bg-check-card p-2">
-                    <p>{f.text}</p>
-                    <p className="text-xs text-muted-foreground">Checker: {f.reason}</p>
-                    <p className="text-xs text-muted-foreground">It was not dropped. It is now a line to verify.</p>
-                  </div>
-                ))}
-                {r.citations.unchecked.length > 0 && <p className="text-xs text-destructive">Not read by the checker: {r.citations.unchecked.join(", ")}</p>}
-              </CardContent>
-            </Card>
-          </div>
+          <QualityChecks r={r} flagged={flagged} />
 
           {sections.map((s) => (
             <Section
@@ -273,6 +238,52 @@ function FeatureSpec({ projectId, featureId, title, onChanged }: { projectId: st
   );
 }
 
+// One row for both kinds of check. Closed it says the result in a line. Open it lists the code checks and the lines the
+// citation checker would not support (they were not dropped: each is now a "check" line to verify).
+function QualityChecks({ r, flagged }: { r: SpecRecord; flagged: SpecRecord["citations"]["findings"] }) {
+  const [shown, setShown] = useState(false);
+  const passed = r.code_checks.filter((c) => c.passed).length;
+  const unread = r.citations.unchecked.length;
+  const ok = passed === r.code_checks.length && unread === 0;
+  const summary = `Quality checks: ${passed} of ${r.code_checks.length} passed${flagged.length > 0 ? `, ${plural(flagged.length, "line")} demoted` : ""}${unread > 0 ? `, ${unread} not read` : ""}`;
+  return (
+    <div className="rounded-xl border bg-surface">
+      <button type="button" aria-expanded={shown} onClick={() => setShown(!shown)} className={cn("flex min-h-10 w-full items-center justify-between gap-2 rounded-xl px-3 text-left text-sm font-medium", !ok && "text-check")}>
+        {summary}
+        <ChevronDown aria-hidden className={cn("size-4 shrink-0 transition-transform", shown && "rotate-180")} />
+      </button>
+      {shown && (
+        <div className="space-y-3 border-t p-3 text-sm">
+          <ul className="space-y-1" aria-label="Spec code checks">
+            {r.code_checks.map((c) => (
+              <li key={c.name}>
+                <Pill tone={c.passed ? "ready" : "failed"}>{c.passed ? "pass" : "fail"}</Pill> <span className="ml-1">{c.name}</span>
+                {c.problems.map((p) => (
+                  <p key={p} className="ml-12 text-xs text-destructive">
+                    {p}
+                  </p>
+                ))}
+              </li>
+            ))}
+          </ul>
+          <div className="space-y-2">
+            <p className="font-medium">Citation checker: {flagged.length === 0 ? "no flagged lines" : `${flagged.length} flagged`}</p>
+            {flagged.map((f) => (
+              <div key={f.ref} className="rounded-lg border border-check-border bg-check-card p-2">
+                <p>{f.text}</p>
+                <p className="text-xs text-muted-foreground">Checker: {f.reason}</p>
+                <p className="text-xs text-muted-foreground">It was not dropped. It is now a line to verify.</p>
+              </div>
+            ))}
+            {unread > 0 && <p className="text-xs text-destructive">Not read by the checker: {r.citations.unchecked.join(", ")}</p>}
+          </div>
+          <p className="text-xs text-muted-foreground">Checker cost ${r.cost_usd.toFixed(2)}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // One counter: "3 of 12", in the colour of the kind of line it counts.
 const COUNTER_LOOK: Record<string, string> = {
   decision: "border-decision-border bg-decision-card text-decision",
@@ -282,8 +293,8 @@ const COUNTER_LOOK: Record<string, string> = {
 };
 function Counter({ kind, title, count }: { kind: string; title: string; count: Count }) {
   return (
-    <div data-testid={`counter-${kind}`} className={cn("rounded-xl border p-3", COUNTER_LOOK[kind])}>
-      <p className="text-title font-bold">
+    <div data-testid={`counter-${kind}`} className={cn("rounded-xl border px-3 py-2", COUNTER_LOOK[kind])}>
+      <p className="text-2xl leading-tight font-bold">
         {count.done} <span className="text-base font-medium">of {count.total}</span>
       </p>
       <p className="text-sm font-medium">{title}</p>

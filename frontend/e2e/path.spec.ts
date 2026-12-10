@@ -162,10 +162,11 @@ test("4. features: define, edit Effort, reject with a reason, accept, read the h
 test("4a. rail: the PRD is locked, with its reason, until every accepted feature has an accepted spec", async () => {
   await page.goto(`${projectUrl}/spec`);
   const rail = page.getByRole("navigation", { name: "Project steps" });
-  await expect(rail.getByRole("link", { name: "Spec", exact: true })).toHaveAttribute("data-state", "current"); // nothing written yet, so nothing to review
-  await expect(rail.getByRole("link", { name: "Spec", exact: true })).toHaveAccessibleDescription(/0 of 5/);
+  // The rail counts accepted specs, not written ones, so Spec waits on you until all five are accepted.
+  await expect(rail.getByRole("link", { name: "Spec", exact: true })).toHaveAttribute("data-state", "review");
+  await expect(rail.getByRole("link", { name: "Spec", exact: true })).toHaveAccessibleDescription(/0 of 5 accepted/);
   await expect(rail.getByRole("link", { name: "PRD", exact: true })).toHaveAttribute("data-state", "locked");
-  await expect(rail.getByRole("link", { name: "PRD", exact: true })).toHaveAccessibleDescription(/5 specs to accept/);
+  await expect(rail.getByRole("link", { name: "PRD", exact: true })).toHaveAccessibleDescription(/Accept 5 specs first/);
   await expect(page.getByRole("banner")).toContainText("PRD unlocks when all 5 specs are accepted. 5 to go.");
 });
 
@@ -181,7 +182,7 @@ test("4b. spec: write, review one by one, accept defaults a section at a time, a
     await page.getByRole("navigation", { name: "Features with a spec" }).getByRole("button", { name: new RegExp(`^${id} `) }).click();
     await page.getByRole("button", { name: "Write spec" }).click();
     await expect(page.getByText("Version 1", { exact: true })).toBeVisible();
-    await expect(page.getByLabel("Spec code checks")).toContainText("pass");
+    await expect(page.getByRole("button", { name: /^Quality checks: 5 of 5 passed/ })).toBeVisible();
 
     const pending = page.locator("[data-testid^='line-'][data-status='pending']");
     // A proposed line is marked, shows why it was proposed, and offers all three choices.
@@ -196,6 +197,13 @@ test("4b. spec: write, review one by one, accept defaults a section at a time, a
 
     if (id === "FT-1") {
       await shot("07a-spec-review", { fullPage: false });
+      // The Session 34 pictures: nothing accepted yet, so the rail says "0 of 5 accepted" and the PRD is locked. One line is picked, so the panel has something in it.
+      await page.keyboard.press("j");
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await shot("34-spec-light", { fullPage: false });
+      await page.getByRole("switch", { name: "Dark theme" }).click();
+      await shot("34-spec-dark", { fullPage: false });
+      await page.getByRole("switch", { name: "Dark theme" }).click();
       // Edit the first decision in your own words, reject the second with a reason, then confirm the rest one by one.
       const decisions = page.locator("[data-weight='decision'][data-status='pending']");
       const one = decisions.first();
@@ -229,7 +237,7 @@ test("4b. spec: write, review one by one, accept defaults a section at a time, a
       await expect(defaults).toHaveCount(before - 1);
     }
     await expect(pending).toHaveCount(0);
-    await expect(page.getByTestId("waiting")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /items? open/ })).toHaveCount(0); // nothing left to review
     await page.getByRole("button", { name: "Accept version 1" }).click();
     await expect(page.getByText(/accepted by web/)).toBeVisible();
     if (id === "FT-1") await shot("07a-spec-accepted");
@@ -241,7 +249,7 @@ test("4c. spec: keyboard review (J and K move, C confirms, E edits, R rejects) a
   await page.goto(`${projectUrl}/spec`);
   const rail = page.getByRole("navigation", { name: "Project steps" });
   await expect(rail.getByRole("link", { name: "Spec", exact: true })).toHaveAttribute("data-state", "done");
-  await expect(rail.getByRole("link", { name: "Spec", exact: true })).toHaveAccessibleDescription(/5 of 5/);
+  await expect(rail.getByRole("link", { name: "Spec", exact: true })).toHaveAccessibleDescription(/5 of 5 accepted/);
   await expect(rail.getByRole("link", { name: "PRD", exact: true })).toHaveAttribute("data-state", "current");
 
   // A second version of FT-1 is a fresh spec with everything waiting. (The accepted first version still stands for the PRD.)
@@ -252,6 +260,26 @@ test("4c. spec: keyboard review (J and K move, C confirms, E edits, R rejects) a
   await expect(accept).toBeDisabled();
   const open = async () => Number((await accept.textContent())!.match(/\((\d+) items? open\)/)![1]);
   const before = await open(); // "Accept version 2 (24 items open)": the button says how many are left
+
+  // Each feature's pill shows its spec's state. FT-1's newest spec has everything waiting, the other four are accepted.
+  const pills = page.getByRole("navigation", { name: "Features with a spec" });
+  await expect(pills.getByRole("button", { name: /^FT-1 · \d+ open$/ })).toBeVisible();
+  await expect(pills.getByRole("button", { name: "FT-4 · accepted" })).toBeVisible();
+  // The main view has no "waiting" line and no cost. One row sums up the checks, and opens to the detail.
+  await expect(page.getByText(/Waiting for you|Checker cost/)).toHaveCount(0);
+  const quality = page.getByRole("button", { name: /^Quality checks: 5 of 5 passed, \d+ lines? demoted$/ });
+  await expect(quality).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByLabel("Spec code checks")).toHaveCount(0);
+  await quality.click();
+  await expect(page.getByLabel("Spec code checks")).toContainText("pass");
+  await expect(page.getByText(/Checker cost \$/)).toBeVisible(); // the cost lives inside the detail
+  await quality.click();
+  await expect(page.getByLabel("Spec code checks")).toHaveCount(0);
+  // At 1280 by 900 the first spec lines are on screen without scrolling.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const firstLines = page.locator("[data-testid^='line-']");
+  await expect(firstLines.nth(0)).toBeInViewport({ ratio: 1 });
+  await expect(firstLines.nth(1)).toBeInViewport({ ratio: 1 });
 
   // The four counters are on the page, one for each kind of line.
   for (const kind of ["decision", "question", "check", "default"]) await expect(page.getByTestId(`counter-${kind}`)).toBeVisible();
@@ -322,8 +350,6 @@ test("4c. spec: keyboard review (J and K move, C confirms, E edits, R rejects) a
 
   // Pick a line to leave the panel showing something, then take the light picture.
   await page.keyboard.press("j");
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await shot("34-spec-light", { fullPage: false });
 });
 
 test("4d. theme: light by default, the toggle switches to dark, and the choice is kept in this browser", async () => {
@@ -343,8 +369,6 @@ test("4d. theme: light by default, the toggle switches to dark, and the choice i
   await expect(toggle).toHaveAttribute("aria-checked", "true");
   expect(await background()).toBe("rgb(14, 17, 22)"); // --bg, dark
   expect(await page.evaluate(() => localStorage.getItem("specwright-theme"))).toBe("dark");
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await shot("34-spec-dark", { fullPage: false });
 
   // The choice stays across a reload, and on another page, with no white flash first (the script in <head> sets it).
   await page.reload();

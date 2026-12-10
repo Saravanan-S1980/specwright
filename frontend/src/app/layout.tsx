@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import { DemoBanner, DemoProvider } from "@/lib/demo";
 import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
-// Inter for everything, JetBrains Mono for evidence IDs and small labels. next/font downloads them when the app is built
-// and serves them from our own host, so the browser never calls Google.
-const inter = Inter({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-inter", display: "swap" });
-const mono = JetBrains_Mono({ subsets: ["latin"], weight: "500", variable: "--font-jetbrains-mono", display: "swap" });
+// Inter for everything, JetBrains Mono for evidence IDs and small labels. Both files live in src/fonts (SIL Open Font
+// License, copies next to them), so a build never calls Google. Latin letters only, which is all the app's text uses.
+// Inter is one variable file that covers every weight from 100 to 900, so 400, 500, 600 and 700 need no more files.
+const inter = localFont({ src: "../fonts/inter-latin-wght-normal.woff2", weight: "100 900", variable: "--font-inter", display: "swap" });
+const mono = localFont({ src: "../fonts/jetbrains-mono-latin-500-normal.woff2", weight: "500", variable: "--font-jetbrains-mono", display: "swap" });
 
 export const metadata: Metadata = {
   title: "Specwright",

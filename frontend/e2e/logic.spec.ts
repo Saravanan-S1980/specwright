@@ -22,9 +22,24 @@ test("a new project: only Inputs is open, and every later stage says why it is l
 test("PRD unlocks when every accepted feature has an accepted spec, and says how many are left", () => {
   const features = ["FT-1", "FT-2", "FT-3", "FT-4", "FT-5"].map((id) => feature(id, "accepted"));
   const s = computeStages(data({ files: [file(20)], problems: [{ stale: false } as never], features, specs: [spec("FT-1", 1), spec("FT-2", 1), spec("FT-3", null, { decision: 4 })] }));
-  expect(byName(s, "spec")).toMatchObject({ state: "review", count: 4, meta: "2 of 5" });
-  expect(byName(s, "prd")).toMatchObject({ state: "locked", reason: "3 specs to accept" });
+  // Accepted, not written: 3 specs exist, 2 are accepted, so Spec waits on you with 3 to go and the PRD says so.
+  expect(byName(s, "spec")).toMatchObject({ state: "review", count: 3, meta: "2 of 5 accepted" });
+  expect(byName(s, "prd")).toMatchObject({ state: "locked", reason: "Accept 3 specs first" });
   expect(s.unlock).toBe("PRD unlocks when all 5 specs are accepted. 3 to go.");
+});
+
+test("nothing written yet: Spec is still 0 of 5 accepted and waits on you, and the PRD says to accept all 5", () => {
+  const features = ["FT-1", "FT-2", "FT-3", "FT-4", "FT-5"].map((id) => feature(id, "accepted"));
+  const s = computeStages(data({ files: [file(20)], problems: [{ stale: false } as never], features, specs: [] }));
+  expect(byName(s, "spec")).toMatchObject({ state: "review", count: 5, meta: "0 of 5 accepted" });
+  expect(byName(s, "prd")).toMatchObject({ state: "locked", reason: "Accept 5 specs first" });
+});
+
+test("a newer unaccepted version does not undo an accepted one: the API gate counts the accepted version", () => {
+  const features = [feature("FT-1", "accepted")];
+  const s = computeStages(data({ files: [file(20)], problems: [{ stale: false } as never], features, specs: [{ ...spec("FT-1", 1, { decision: 9 }), accepted: false } as SpecSummary] }));
+  expect(byName(s, "spec")).toMatchObject({ state: "done", meta: "1 of 1 accepted" });
+  expect(byName(s, "prd").state).toBe("current");
 });
 
 test("drafts waiting on Features show as a count, and a rejected feature is not counted as accepted", () => {

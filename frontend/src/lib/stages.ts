@@ -42,12 +42,6 @@ export function computeStages(d: StageData): Stages {
   const specOf = new Map((d.specs ?? []).map((s) => [s.feature_id, s]));
   const specsDone = accepted.filter((f) => specOf.get(f.id)?.accepted_version != null).length;
   const specsToGo = accepted.length - specsDone;
-  // Proposals still waiting, on the newest spec of each accepted feature that isn't accepted yet.
-  const proposalsOpen = accepted.reduce((sum, f) => {
-    const s = specOf.get(f.id);
-    return s && s.accepted_version == null ? sum + Object.values(s.pending).reduce((a, b) => a + b, 0) : sum;
-  }, 0);
-
   const staleProblems = problems.filter((p) => p.stale).length;
   const prd = d.prd;
   const prdFlagged = prd ? prd.citations.findings.filter((f) => !f.supported).length : 0;
@@ -77,13 +71,14 @@ export function computeStages(d: StageData): Stages {
 
   // Spec
   if (accepted.length === 0) add("spec", "locked", "Waiting for features", { reason: "Accept a feature first" });
-  else if (specsToGo === 0) add("spec", "done", `${specsDone} of ${accepted.length}`);
-  else if (proposalsOpen > 0) add("spec", "review", `${specsDone} of ${accepted.length}`, { count: proposalsOpen });
-  else add("spec", "current", `${specsDone} of ${accepted.length}`);
+  // Accepted, not written: a spec counts once the PM accepts it, which is also what the PRD gate counts.
+  // Until every one is accepted the stage waits on you, and the count is the specs still to accept.
+  else if (specsToGo === 0) add("spec", "done", `${specsDone} of ${accepted.length} accepted`);
+  else add("spec", "review", `${specsDone} of ${accepted.length} accepted`, { count: specsToGo });
 
   // PRD
   const specsReady = accepted.length > 0 && specsToGo === 0;
-  if (!specsReady) add("prd", "locked", "Waiting for specs", { reason: accepted.length === 0 ? "Accept a feature first" : `${n(specsToGo, "spec")} to accept` });
+  if (!specsReady) add("prd", "locked", "Waiting for specs", { reason: accepted.length === 0 ? "Accept a feature first" : `Accept ${n(specsToGo, "spec")} first` });
   else if (!prd) add("prd", "current", "Not written yet");
   else if (prd.accepted) add("prd", "done", `v${prd.version} accepted`);
   else if (prdFlagged > 0) add("prd", "review", `v${prd.version}, not accepted`, { count: prdFlagged });
