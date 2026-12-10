@@ -19,12 +19,17 @@ calls the same backend functions the FastAPI routes call.
   accept_prd          accept a PRD version once its checks pass
   design_screens      design the product from the accepted PRD: screens, components and a flow per story
   accept_design       accept a design version once its checks pass and the critic has no flags
-  build_prototype     build the clickable prototype from the accepted design (an agent in the Agent SDK harness)
+  build_prototype     build the clickable prototype from the accepted design (an agent in the Agent SDK harness). Only listed when
+                      claude-agent-sdk and playwright are installed: the Claude Desktop extension leaves them out (ADR 0050)
   list_decisions      show the project's decisions log: rejections, hand edits, accepted PRDs
 
-Run it:  python -m mcp_server.server   (talks over stdin/stdout, "stdio")
+Run it:  python -m mcp_server.server   (talks over stdin/stdout, "stdio"). It refuses to start without both API keys.
+
+Accepting is a person's decision. The tools that accept something (review_feature, accept_prd, accept_design) say in
+their descriptions that Claude calls them only when the user asks. There is no tool to review or accept a spec.
 """
 
+import importlib.util
 import json
 import logging
 import os
@@ -38,6 +43,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 # Must run before any `mcp` import: works around Windows blocking pywin32.
 from mcp_server import win32_shim  # noqa: E402
+from mcp_server.keys import require_keys  # noqa: E402
 
 win32_shim.install()
 
@@ -309,6 +315,8 @@ def review_feature(fid: str, status: str, reason: str | None = None, effort: flo
 
     fid: a feature ID from list_features, e.g. "FT-3".
     status: draft, accepted or rejected. Pass the current status to change only the effort.
+    Accepting and rejecting are the user's decisions: call this with accepted or rejected only when the user has asked you
+    to, for that feature. Never accept or reject on your own to move the work along.
     reason: one line, required when status is rejected, refused otherwise.
     effort: person-months, above 0. The RICE score is computed from it and comes back in the answer.
     Only accepted features go into the PRD.
@@ -427,6 +435,8 @@ def design_screens() -> dict:
 def accept_design(version: int | None = None) -> dict:
     """Accept a design version as your sign-off. It is recorded in the project's decisions log.
 
+    Only call this when the user has asked you to accept the design. Accepting is their sign-off, never a step you take to
+    keep going. Show them the design and the critic's flags first.
     version: the version number from design_screens. Leave it out to accept the latest.
     It refuses, and says which, if the version has a failed code check or a criterion the design critic flagged
     (or never read). In that case call design_screens again for a new version. build_prototype needs an accepted design.
@@ -444,7 +454,6 @@ def accept_design(version: int | None = None) -> dict:
     }
 
 
-@mcp.tool()
 def build_prototype(rebuild: bool = False) -> dict:
     """Build the clickable prototype from the latest accepted design, or say how the last build is going.
 
@@ -478,6 +487,17 @@ def build_prototype(rebuild: bool = False) -> dict:
     }
 
 
+# The prototype builder needs the Claude Agent SDK (it ships its own Claude Code CLI) and Playwright (a real browser for the
+# click-through). The Claude Desktop extension leaves both out to stay small (ADR 0050), so the tool is only listed when both are
+# installed. A tool that is listed but can only fail would waste a turn and confuse Claude.
+def prototype_builder_installed() -> bool:
+    return all(importlib.util.find_spec(name) is not None for name in ("claude_agent_sdk", "playwright"))
+
+
+if prototype_builder_installed():
+    mcp.tool()(build_prototype)
+
+
 @mcp.tool()
 def list_decisions() -> dict:
     """List the project's decisions log: every feature rejection with its reason, every hand edit, every accepted PRD.
@@ -496,6 +516,8 @@ def list_decisions() -> dict:
 def accept_prd(version: int | None = None) -> dict:
     """Accept a PRD version as your sign-off. It is recorded in the project's decisions log.
 
+    Only call this when the user has asked you to accept the PRD. Accepting is their sign-off, never a step you take to
+    keep going. Show them the PRD and the checker's flags first.
     version: the version number from write_prd. Leave it out to accept the latest.
     It refuses, and says which, if the version has a failed code check or a sentence the checker flagged
     that the fix loop didn't resolve. In that case call write_prd again for a new version.
@@ -514,6 +536,8 @@ def accept_prd(version: int | None = None) -> dict:
 
 
 if __name__ == "__main__":
+    # Both keys, or no start. This runs before anything else so the message names the missing key. (Not at import: the tests import this file.)
+    require_keys()
     # The search index is in memory, so rebuild it from the saved evidence (disk caches make this cheap).
     threading.Thread(target=SEARCH.sync_all_quietly, daemon=True).start()
     # stdio is the default: Claude Desktop starts this file and talks over stdin/stdout. docker compose has nobody to start it that way,

@@ -618,6 +618,30 @@ The three flags above were a design gap: the design never said which components 
 
 **Define backlog: where the 92% to 83% drop came in.** `define_v3` scored 89 of 100 criteria testable, so the past-decisions change is not the cause. The drop starts with `define_v4`, which added the `surface` rule: 7 of its 24 `system` criteria were below 2 (29%) against 8 of 65 `screen` criteria (12%). `define_v6` (v5 plus one rule for `system` criteria) is written, not run: the four eval runs (v5 twice, v6 twice) all failed at once on the API usage limit ("regain access on 2027-01-01"), so there is no v6 number. The default is still `define_v5`.
 
+## Install Specwright in Claude Desktop
+
+**Use only data you're allowed to send to these accounts, so no employer or client documents on personal keys.** Your documents go to Anthropic and Voyage AI under your keys, and every call is billed to you. I never see your keys or your data.
+
+1. Install [Python 3.12](https://www.python.org/downloads/) or newer. On Windows, tick "Add python.exe to PATH" in the installer.
+2. Download `specwright.mcpb` from the [latest release](https://github.com/Saravanan-S1980/specwright/releases/latest).
+3. Double-click it, then enter your [Anthropic API key](https://console.anthropic.com/), your [Voyage AI API key](https://www.voyageai.com/) and a data folder (the default is `Specwright` in your home folder). Claude Desktop keeps both keys in your computer's keychain.
+
+The first start installs Specwright's packages into your data folder. It needs the internet and takes a few minutes, and Claude Desktop may say the extension is disconnected until it finishes. Later starts take a few seconds. Then ask: "Use Specwright to load clinic_mixed_v1.1, then find the problems."
+
+Your projects, evidence, caches and installed packages stay in that data folder. Nothing is written anywhere else. The server refuses to start without both keys and says which one is missing.
+
+**What the extension leaves out.** It has no prototype builder, so there is no `build_prototype` tool. To get it, use the full install below (it needs `claude-agent-sdk` and Playwright). It has no tool to review or accept a spec: a person does that in the web app, so `write_prd` needs the full install too. Claude only accepts a feature, a PRD or a design when you ask it to.
+
+**If you set Specwright up by hand before (the `claude_desktop_config.json` entry), remove it so the server doesn't run twice:**
+
+1. Open `claude_desktop_config.json` (Settings, Developer, Edit Config; on a Windows install from claude.ai/download it is `%LOCALAPPDATA%\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Roaming\Claude\claude_desktop_config.json`).
+2. Delete the `"specwright": { ... }` block under `mcpServers` and save. Keep the other servers and the commas valid.
+3. Quit Claude Desktop from the system tray, end every `python.exe` in Task Manager (Details tab), and reopen it. Under Settings, Extensions you should see Specwright once.
+
+The old setup kept its projects in `backend/.data/specwright.db`. The extension starts with an empty data folder. To keep the old projects, copy that file into your data folder as `specwright.db` while Claude Desktop is closed.
+
+How the extension is built, and why it installs its packages on first start: [ADR 0050](docs/decisions/0050-claude-desktop-extension-installs-its-packages-on-first-start.md). Steps to check it on your own laptop: [docs/mcpb-laptop-check.md](docs/mcpb-laptop-check.md). To build it yourself: `python scripts/build_mcpb.py` (needs Node).
+
 ## Use Specwright from Claude (MCP server)
 
 **What MCP is.** The Model Context Protocol is a standard plug for AI tools. A client such as Claude Desktop or Claude Code asks a server "what tools do you have?", shows them to Claude, and runs one when Claude picks it. Think USB-C for tools: write the server once and every MCP client can use it.
@@ -645,7 +669,7 @@ Fifteen tools:
 
 Evidence you load through the MCP server is saved in the same database the API uses, so it is still there when Claude Desktop restarts. Loading the same text again is refused as a repeat.
 
-Search needs `VOYAGE_API_KEY` as well as `SPECWRIGHT_API_KEY` in the server's `env`. Try: "Load clinic_mixed_v1.1 with specwright, then what did the receptionist say about insurance?" or "Find the problems, then define features for the top two."
+The server refuses to start without both `SPECWRIGHT_API_KEY` and `VOYAGE_API_KEY` in its `env`, and says which is missing. Try: "Load clinic_mixed_v1.1 with specwright, then what did the receptionist say about insurance?" or "Find the problems, then define features for the top two."
 
 Install it once (Python 3.12). Use a virtual environment so the path in the config is stable:
 
@@ -658,7 +682,7 @@ python -m venv .venv
 **Claude Code** (one command, from the repo root):
 
 ```bash
-claude mcp add specwright --env SPECWRIGHT_API_KEY=sk-ant-... -- backend/.venv/bin/python mcp_server/server.py
+claude mcp add specwright --env SPECWRIGHT_API_KEY=sk-ant-... --env VOYAGE_API_KEY=pa-... -- backend/.venv/bin/python mcp_server/server.py
 ```
 
 **Claude Desktop** (Windows): open Settings, Developer, Edit Config, and add this to `claude_desktop_config.json`. Use your own paths and double the backslashes:
@@ -669,13 +693,13 @@ claude mcp add specwright --env SPECWRIGHT_API_KEY=sk-ant-... -- backend/.venv/b
     "specwright": {
       "command": "C:\\Users\\you\\specwright\\backend\\.venv\\Scripts\\python.exe",
       "args": ["C:\\Users\\you\\specwright\\mcp_server\\server.py"],
-      "env": { "SPECWRIGHT_API_KEY": "sk-ant-..." }
+      "env": { "SPECWRIGHT_API_KEY": "sk-ant-...", "VOYAGE_API_KEY": "pa-..." }
     }
   }
 }
 ```
 
-Quit Claude Desktop from the system tray and reopen it. Then ask: "Use specwright to find the problems in this CSV," and paste your tickets. Add `"VOYAGE_API_KEY": "pa-..."` to `env` to use the search tools.
+Quit Claude Desktop from the system tray and reopen it. Then ask: "Use specwright to find the problems in this CSV," and paste your tickets.
 
 **Windows gotchas we hit**
 

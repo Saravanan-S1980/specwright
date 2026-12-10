@@ -55,6 +55,8 @@ backend/app/
   llm.py         the only place that calls the Anthropic API
   demo/          scripted models that replay saved eval runs (replay.py, fakes.py), the scripted server for browser tests, and the public demo (server.py: the real API answering from saved runs, locked and read only; Render runs it). Nothing in the product imports it
   builder_service.py  the prototype builder as its own small web service (runs in the builder container, ADR 0044)
+mcp_server/      the MCP server (server.py), its key check (keys.py) and the Windows pywin32 stand-in
+extension/       the Claude Desktop extension: manifest.json and launcher.py (ADR 0050). scripts/build_mcpb.py builds specwright.mcpb into dist/
 backend/tests/   pytest. Every module in app/ has a test here
 docker/          Dockerfiles and the egress proxy for `docker compose up` (docker-compose.yml, render.yaml sit at the root)
 frontend/        the web app (Next.js). e2e/ holds the Playwright tests; they write docs/screenshots/

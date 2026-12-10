@@ -1,0 +1,148 @@
+{
+  "manifest_version": "0.3",
+  "name": "specwright",
+  "display_name": "Specwright",
+  "version": "0.2.0",
+  "description": "Turn messy product inputs into a ranked problem list, features, specs, a PRD and a design, with every claim traced to evidence.",
+  "long_description": "Specwright reads interview notes, SOPs, support tickets and ideas, and turns them into ranked problems, feature definitions, specs, a PRD and a design. Every sentence cites the evidence behind it. It runs on your own Anthropic and Voyage AI keys, so every call is billed to you and the author never sees your keys or your data. Use only data you are allowed to send to those accounts.\n\nThis extension has no prototype builder and no tool to review or accept a spec. Those need the full install from the repository.",
+  "author": {
+    "name": "Saravanan Sadasivan",
+    "url": "https://github.com/Saravanan-S1980"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Saravanan-S1980/specwright.git"
+  },
+  "homepage": "https://github.com/Saravanan-S1980/specwright",
+  "documentation": "https://github.com/Saravanan-S1980/specwright#install-specwright-in-claude-desktop",
+  "support": "https://github.com/Saravanan-S1980/specwright/issues",
+  "license": "MIT",
+  "keywords": [
+    "product management",
+    "prd",
+    "requirements",
+    "evidence",
+    "rag"
+  ],
+  "privacy_policies": [
+    "https://www.anthropic.com/legal/privacy"
+  ],
+  "server": {
+    "type": "python",
+    "entry_point": "server/launcher.py",
+    "mcp_config": {
+      "command": "python3",
+      "args": [
+        "${__dirname}/server/launcher.py"
+      ],
+      "env": {
+        "SPECWRIGHT_API_KEY": "${user_config.anthropic_api_key}",
+        "VOYAGE_API_KEY": "${user_config.voyage_api_key}",
+        "SPECWRIGHT_DATA_DIR": "${user_config.data_dir}",
+        "SPECWRIGHT_DATABASE_URL": "sqlite:///${user_config.data_dir}/specwright.db",
+        "SPECWRIGHT_EMBED_CACHE": "${user_config.data_dir}/cache/embeddings",
+        "SPECWRIGHT_CONTEXT_CACHE": "${user_config.data_dir}/cache/contexts"
+      },
+      "platform_overrides": {
+        "win32": {
+          "command": "python"
+        }
+      }
+    }
+  },
+  "tools": [
+    {
+      "name": "synthesize_tickets",
+      "description": "Find the user problems in a support-ticket CSV and rank them"
+    },
+    {
+      "name": "list_datasets",
+      "description": "List the built-in practice datasets"
+    },
+    {
+      "name": "load_text",
+      "description": "Load pasted text (an interview, SOP, tickets) as evidence"
+    },
+    {
+      "name": "load_dataset",
+      "description": "Load a built-in practice dataset as evidence"
+    },
+    {
+      "name": "search_evidence",
+      "description": "Search the loaded evidence and cite the matching items by ID"
+    },
+    {
+      "name": "find_problems",
+      "description": "Find the problems in the loaded evidence"
+    },
+    {
+      "name": "define_features",
+      "description": "Turn chosen problems into features with stories, criteria and RICE"
+    },
+    {
+      "name": "list_features",
+      "description": "Show the saved features with their status"
+    },
+    {
+      "name": "review_feature",
+      "description": "Accept or reject a feature when you ask"
+    },
+    {
+      "name": "specify_feature",
+      "description": "Write the spec of one accepted feature"
+    },
+    {
+      "name": "write_prd",
+      "description": "Write the PRD from the accepted features, every sentence cited"
+    },
+    {
+      "name": "accept_prd",
+      "description": "Accept a PRD version when you ask"
+    },
+    {
+      "name": "design_screens",
+      "description": "Design screens, messages and flows from the accepted PRD"
+    },
+    {
+      "name": "accept_design",
+      "description": "Accept a design version when you ask"
+    },
+    {
+      "name": "list_decisions",
+      "description": "Show the project's decisions log"
+    }
+  ],
+  "compatibility": {
+    "platforms": [
+      "darwin",
+      "win32",
+      "linux"
+    ],
+    "runtimes": {
+      "python": ">=3.12"
+    }
+  },
+  "user_config": {
+    "anthropic_api_key": {
+      "type": "string",
+      "title": "Anthropic API key",
+      "description": "Your own key from console.anthropic.com. Every model call is billed to it. Claude Desktop keeps it in your computer's keychain.",
+      "sensitive": true,
+      "required": true
+    },
+    "voyage_api_key": {
+      "type": "string",
+      "title": "Voyage AI API key",
+      "description": "Your own key from voyageai.com. Search and duplicate checks use it. Claude Desktop keeps it in your computer's keychain.",
+      "sensitive": true,
+      "required": true
+    },
+    "data_dir": {
+      "type": "directory",
+      "title": "Data folder",
+      "description": "Where Specwright keeps your projects, evidence, caches and its installed packages. Nothing is written anywhere else.",
+      "default": "${HOME}/Specwright",
+      "required": true
+    }
+  }
+}
