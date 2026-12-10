@@ -32,12 +32,9 @@ export type StageState = "done" | "current" | "review" | "locked";
 export type StageInfo = { slug: StageSlug; label: string; state: StageState; meta: string; count?: number; reason?: string; older?: boolean };
 export type Stages = { evidence: number; stages: StageInfo[]; unlock: string };
 
-// What a stage says when it was made from an input that has since changed or been closed again. Never a tick: the work is there, but a person has to look.
-const OLDER: Record<StageSlug, string> = {
-  inputs: "",
-  problems: "Found from older inputs",
-  features: "Defined from older problems",
-  spec: "Written from older features",
+// What a stage says when it was made from a version that is not the current one. Never a tick: the work is there, but a person has to look.
+// Only these three can happen for real: each is checked against the version it was made from, above.
+const OLDER = {
   prd: "Written from older specs",
   design: "Built from an older PRD",
   prototype: "Built from an older design",
@@ -132,13 +129,14 @@ export function computeStages(d: StageData): Stages {
   else add("prototype", "current", "Build failed");
 
   // A stage after a locked stage can't show a tick. If Design is locked because the PRD was rewritten, a prototype built from
-  // the old design is still there, but it is not known to be good. It waits for you, and says why.
-  let closed = false;
-  for (const stage of out) {
-    // Not `older`: the stage may well be built from the current version, so a page must not say it isn't. Only the rail uses these words here.
-    if (closed && stage.state === "done") Object.assign(stage, { state: "review", meta: OLDER[stage.slug], count: 1 });
-    if (stage.state === "locked") closed = true;
-  }
+  // the old design is still there, but it is not known to be good. It waits for you, and says what it is waiting on: the stage
+  // just before the locked one, which is what the locked stage itself is waiting for. It is not "older": it may well be made from
+  // the current version, and a page must not say it isn't. Only a real version mismatch (above) says "older".
+  let waitingOn: string | null = null;
+  out.forEach((stage, i) => {
+    if (waitingOn && stage.state === "done") Object.assign(stage, { state: "review", meta: `Waiting on the ${waitingOn}`, count: 1 });
+    if (!waitingOn && stage.state === "locked") waitingOn = out[i - 1].label;
+  });
 
   // One line about the first closed gate, in the words of what opens it.
   const first = out.find((s) => s.state === "locked");

@@ -678,10 +678,10 @@ test("9. screenshots: every tab in both themes", async () => {
         const rail = page.getByRole("navigation", { name: "Project steps" });
         await expect(rail.getByRole("link", { name: "Design", exact: true })).toHaveAttribute("data-state", "locked");
         await expect(rail.getByRole("link", { name: "Prototype", exact: true })).toHaveAttribute("data-state", "review");
-        await expect(rail.getByRole("link", { name: "Prototype", exact: true })).toHaveAccessibleDescription(/Built from an older design/);
+        await expect(rail.getByRole("link", { name: "Prototype", exact: true })).toHaveAccessibleDescription(/Waiting on the PRD/);
       }
       // Design is locked here only because the PRD was rewritten. Every stage was still made from the current version of its input,
-      // so no page says "older", and the Prototype page keeps its own status (the rail's own wording was asserted above).
+      // so no page says "older", and the Prototype page keeps its own status (the rail says what it waits on, asserted above).
       await expect(page.getByTestId("stale-note")).toHaveCount(0);
       if (tab === "prototype") await expect(page.getByText("ready", { exact: true })).toBeVisible();
       await shot(`35-${tab}-${theme}`, { fullPage: false });
