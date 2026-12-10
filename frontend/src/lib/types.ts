@@ -90,7 +90,7 @@ export type PrdRecord = {
   version: number;
   created_at: string;
   markdown: string;
-  prd: { evidence_appendix: { id: string }[] };
+  prd: { evidence_appendix: { id: string; source_type: string; source: string | null; speaker: string | null; text: string }[] };
   code_checks: CheckResult[];
   code_checks_passed: boolean;
   citations: { findings: CheckedSentence[]; unchecked: string[]; supported_share: number | null; cost_usd: number };

@@ -3,15 +3,15 @@
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Cites } from "@/components/evidence-panel";
+import { Cites, LineProvider, useEvidencePanel, type PanelLine } from "@/components/evidence-panel";
 import { ErrorNote, PageTitle, Pill, when } from "@/components/ui-bits";
 import { api, errorText } from "@/lib/api";
 import type { Criterion, Feature, FeatureResult, HistoryEntry, Story } from "@/lib/types";
 import { useSelection } from "@/lib/selection";
 import { useApi } from "@/lib/use-api";
+import { cn } from "@/lib/utils";
 
 const WHO = "web";
 
@@ -40,7 +40,7 @@ export default function FeaturesPage() {
   const list = features.data ?? [];
   return (
     <section className="space-y-4">
-      <PageTitle title="Features">
+      <PageTitle title="Features" lead="Features, user stories and acceptance criteria for the problems you ticked. Pick a story to see the evidence behind it.">
         <Button onClick={define} disabled={defining || selected.length === 0}>
           {defining ? "Writing features..." : `Define features for ${selected.length} selected ${selected.length === 1 ? "problem" : "problems"}`}
         </Button>
@@ -57,7 +57,24 @@ export default function FeaturesPage() {
   );
 }
 
+// What the evidence panel shows for a story. A story with evidence says so. One without it is the writer's assumption.
+function storyLine(f: Feature, s: Story, n: number): PanelLine {
+  const assumed = s.evidence_ids.length === 0;
+  return {
+    ref: `${f.id}.S${n + 1}`,
+    tag: `${f.id} · story ${n + 1}`,
+    kind: assumed ? "default" : "evidence",
+    text: s.story,
+    basis: assumed ? "proposed" : "evidence",
+    note: assumed ? undefined : "Evidence. The story cites the items below.",
+    reason: assumed ? (s.assumption ?? "No evidence cited.") : null,
+    evidenceIds: s.evidence_ids,
+    featureRefs: [],
+  };
+}
+
 function FeatureCard({ projectId, feature: f, onChanged }: { projectId: string; feature: Feature; onChanged: () => void }) {
+  const panel = useEvidencePanel();
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(f.title);
   const [stories, setStories] = useState<Story[]>(f.user_stories);
@@ -99,19 +116,19 @@ function FeatureCard({ projectId, feature: f, onChanged }: { projectId: string; 
   }
 
   return (
-    <Card data-testid={`feature-${f.id}`}>
-      <CardHeader>
-        <CardTitle className="flex flex-wrap items-start gap-2">
-          <span className="font-mono text-xs text-muted-foreground">{f.id}</span>
-          <span className="flex-1">{f.title}</span>
+    <article data-testid={`feature-${f.id}`} className="space-y-4 rounded-xl border bg-surface p-4 text-base">
+      <header className="space-y-1">
+        <h3 className="flex flex-wrap items-start gap-2 text-lg font-bold">
+          <span className="font-mono text-xs font-medium text-muted-foreground">{f.id}</span>
+          <span className="min-w-0 flex-1 basis-48">{f.title}</span>
           <Pill tone={f.status}>{f.status}</Pill>
           {f.stale && <Pill tone="destructive">stale</Pill>}
-        </CardTitle>
+        </h3>
         {f.reject_reason && <p className="text-sm text-muted-foreground">Rejected: {f.reject_reason}</p>}
-        {f.stale && <p className="text-sm text-destructive">{f.stale_reason}</p>}
-      </CardHeader>
-      <CardContent className="space-y-4 text-sm">
-        <dl className="grid grid-cols-5 gap-2 rounded-md bg-muted/50 p-3 text-center" aria-label="RICE">
+        {f.stale && <p className="text-sm text-check">{f.stale_reason}</p>}
+      </header>
+      <div className="space-y-4">
+        <dl className="grid grid-cols-2 gap-2 rounded-xl bg-background p-3 text-center sm:grid-cols-5" aria-label="RICE">
           {[
             ["Reach", f.rice.reach],
             ["Impact", f.rice.impact],
@@ -120,8 +137,8 @@ function FeatureCard({ projectId, feature: f, onChanged }: { projectId: string; 
             ["RICE score", f.rice.score ?? "needs Effort"],
           ].map(([k, v]) => (
             <div key={String(k)}>
-              <dt className="text-xs text-muted-foreground">{k}</dt>
-              <dd className="font-medium">{String(v)}</dd>
+              <dt className="text-sm text-muted-foreground">{k}</dt>
+              <dd className="font-mono text-sm">{String(v)}</dd>
             </div>
           ))}
         </dl>
@@ -129,18 +146,24 @@ function FeatureCard({ projectId, feature: f, onChanged }: { projectId: string; 
         {!editing ? (
           <>
             <div>
-              <h4 className="mb-1 font-medium">User stories</h4>
+              <h4 className="mb-1 font-bold">User stories</h4>
               <ul className="space-y-2">
-                {f.user_stories.map((s, n) => (
-                  <li key={n}>
-                    {s.story} <Cites ids={s.evidence_ids} />
-                    {s.assumption && <p className="text-xs text-muted-foreground">Assumed: {s.assumption}</p>}
-                  </li>
-                ))}
+                {f.user_stories.map((s, n) => {
+                  const line = storyLine(f, s, n);
+                  const picked = panel.selection?.line?.ref === line.ref;
+                  return (
+                    <li key={n} data-testid={`story-${line.ref}`} onClick={() => panel.select(line)} className={cn("rounded-xl border p-3", picked && "ring-2 ring-evidence")}>
+                      <LineProvider line={line}>
+                        {s.story} <Cites ids={s.evidence_ids} />
+                        {s.assumption && <p className="text-sm text-muted-foreground">Assumed: {s.assumption}</p>}
+                      </LineProvider>
+                    </li>
+                  );
+                })}
               </ul>
             </div>
             <div>
-              <h4 className="mb-1 font-medium">Acceptance criteria</h4>
+              <h4 className="mb-1 font-bold">Acceptance criteria</h4>
               <ol className="list-decimal space-y-1 pl-5">
                 {f.acceptance_criteria.map((c, n) => (
                   <li key={n}>
@@ -151,7 +174,7 @@ function FeatureCard({ projectId, feature: f, onChanged }: { projectId: string; 
             </div>
             {f.edge_cases.length > 0 && (
               <div>
-                <h4 className="mb-1 font-medium">Edge cases</h4>
+                <h4 className="mb-1 font-bold">Edge cases</h4>
                 <ul className="list-disc space-y-1 pl-5">
                   {f.edge_cases.map((e, n) => (
                     <li key={n}>{e}</li>
@@ -159,30 +182,30 @@ function FeatureCard({ projectId, feature: f, onChanged }: { projectId: string; 
                 </ul>
               </div>
             )}
-            {f.warnings.length > 0 && <p className="text-xs text-muted-foreground">Warnings: {f.warnings.join(" ")}</p>}
+            {f.warnings.length > 0 && <p className="text-sm text-muted-foreground">Warnings: {f.warnings.join(" ")}</p>}
           </>
         ) : (
           <div className="space-y-3">
             <label className="block">
-              <span className="text-xs font-medium">Title</span>
+              <span className="text-sm font-medium">Title</span>
               <Input value={title} onChange={(e) => setTitle(e.target.value)} />
             </label>
             {stories.map((s, n) => (
               <label key={n} className="block">
-                <span className="text-xs font-medium">Story {n + 1} (its evidence stays attached)</span>
+                <span className="text-sm font-medium">Story {n + 1} (its evidence stays attached)</span>
                 <Textarea value={s.story} onChange={(e) => setStories(stories.map((x, i) => (i === n ? { ...x, story: e.target.value } : x)))} />
               </label>
             ))}
             {criteria.map((c, n) => (
-              <fieldset key={n} className="grid grid-cols-3 gap-2">
-                <legend className="text-xs font-medium">Criterion {n + 1}</legend>
+              <fieldset key={n} className="grid gap-2 sm:grid-cols-3">
+                <legend className="text-sm font-medium">Criterion {n + 1}</legend>
                 {(["given", "when", "then"] as const).map((k) => (
                   <Textarea key={k} aria-label={`Criterion ${n + 1} ${k}`} value={c[k]} onChange={(e) => setCriteria(criteria.map((x, i) => (i === n ? { ...x, [k]: e.target.value } : x)))} />
                 ))}
               </fieldset>
             ))}
             <label className="block max-w-xs">
-              <span className="text-xs font-medium">Effort (person-months)</span>
+              <span className="text-sm font-medium">Effort (person-months)</span>
               <Input type="number" min="0" step="0.5" value={effort} onChange={(e) => setEffort(e.target.value)} />
             </label>
           </div>
@@ -226,8 +249,8 @@ function FeatureCard({ projectId, feature: f, onChanged }: { projectId: string; 
           </Button>
         </div>
         {showHistory && <History projectId={projectId} featureId={f.id} version={`${f.status}-${f.title}-${f.rice.effort}`} />}
-      </CardContent>
-    </Card>
+      </div>
+    </article>
   );
 }
 
@@ -236,13 +259,13 @@ function History({ projectId, featureId, version }: { projectId: string; feature
   const { data, error } = useApi<HistoryEntry[]>(`/projects/${projectId}/features/${featureId}/history?after=${encodeURIComponent(version)}`);
   const show = (v: unknown) => (typeof v === "string" ? v : JSON.stringify(v));
   return (
-    <div className="rounded-md border p-3" aria-label="Edit history">
+    <div className="rounded-xl border p-3" aria-label="Edit history">
       <ErrorNote error={error?.message} />
       {data?.length === 0 && <p className="text-muted-foreground">No changes yet.</p>}
-      <ul className="space-y-2 text-xs">
+      <ul className="space-y-2 text-sm">
         {data?.map((h) => (
           <li key={h.seq}>
-            <span className="text-muted-foreground">{when(h.changed_at)}, {h.changed_by}:</span> <b>{h.field}</b> {h.old_value !== null && <>from <code>{show(h.old_value).slice(0, 120)}</code> </>}to <code>{show(h.new_value).slice(0, 120)}</code>
+            <span className="text-muted-foreground">{when(h.changed_at)}, {h.changed_by}:</span> <b>{h.field}</b> {h.old_value !== null && <>from <code className="font-mono text-xs">{show(h.old_value).slice(0, 120)}</code> </>}to <code className="font-mono text-xs">{show(h.new_value).slice(0, 120)}</code>
           </li>
         ))}
       </ul>

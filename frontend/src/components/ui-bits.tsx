@@ -1,20 +1,30 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useDemo } from "@/lib/demo";
+import { cn } from "@/lib/utils";
 
 // Small display helpers used on several screens. They only choose a colour. They never decide anything.
-const TONE: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
-  critical: "destructive", high: "destructive", medium: "secondary", low: "outline",
-  accepted: "default", rejected: "destructive", draft: "outline",
-  confirmed: "default", edited: "secondary", pending: "outline",
-  ready: "default", failed: "destructive", indexing: "secondary", needs_review: "secondary",
+// A pill is one of the design's tokens: evidence (good, accepted), decision (waiting, medium), check (failed, severe),
+// question (in progress), or the dashed "default" look for anything neutral.
+const TONE_CLASS = {
+  evidence: "bg-evidence-bg text-evidence",
+  decision: "bg-decision-bg text-decision",
+  check: "bg-check-bg text-check",
+  question: "bg-question-bg text-question",
+  neutral: "border border-dashed border-default text-default",
+} as const;
+const TONE: Record<string, keyof typeof TONE_CLASS> = {
+  critical: "check", high: "check", medium: "decision", low: "neutral",
+  accepted: "evidence", rejected: "check", draft: "neutral", destructive: "check", outline: "neutral",
+  confirmed: "evidence", edited: "decision", pending: "neutral",
+  ready: "evidence", failed: "check", indexing: "question", needs_review: "decision",
 };
 
 export function Pill({ children, tone }: { children: ReactNode; tone?: string }) {
-  return <Badge variant={TONE[tone ?? String(children)] ?? "outline"}>{children}</Badge>;
+  const look = TONE_CLASS[TONE[tone ?? String(children)] ?? "neutral"];
+  return <span className={cn("inline-flex h-6 w-fit shrink-0 items-center rounded-lg px-2 text-xs font-medium whitespace-nowrap", look)}>{children}</span>;
 }
 
 export function ErrorNote({ error }: { error: string | null | undefined }) {
@@ -39,12 +49,31 @@ export function ErrorNote({ error }: { error: string | null | undefined }) {
   );
 }
 
-export function PageTitle({ title, children }: { title: string; children?: ReactNode }) {
+// Every page starts the same way: the 28px title, buttons on the right, and one line saying what the page is for.
+export function PageTitle({ title, lead, children }: { title: string; lead?: string; children?: ReactNode }) {
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <h2 className="text-title font-bold">{title}</h2>
-      <div className="flex flex-wrap items-center gap-2">{children}</div>
-    </div>
+    <header className="mb-4 space-y-1">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-title font-bold">{title}</h2>
+        <div className="flex flex-wrap items-center gap-2">{children}</div>
+      </div>
+      {lead && <p className="text-sm text-muted-foreground">{lead}</p>}
+    </header>
+  );
+}
+
+// A section on a page: a surface card with a 17px title. The look every tab shares.
+export function Panel({ title, aside, children, className, label }: { title?: ReactNode; aside?: ReactNode; children: ReactNode; className?: string; label?: string }) {
+  return (
+    <section aria-label={label} className={cn("rounded-xl border bg-surface p-4", className)}>
+      {(title || aside) && (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          {title && <h3 className="text-lg font-bold">{title}</h3>}
+          {aside}
+        </div>
+      )}
+      {children}
+    </section>
   );
 }
 

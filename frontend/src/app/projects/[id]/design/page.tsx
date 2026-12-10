@@ -3,9 +3,8 @@
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Markdown } from "@/components/markdown";
-import { ErrorNote, PageTitle, Pill, when } from "@/components/ui-bits";
+import { ErrorNote, PageTitle, Panel, Pill, when } from "@/components/ui-bits";
 import { api, errorText } from "@/lib/api";
 import type { DesignRecord } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
@@ -36,7 +35,7 @@ export default function DesignPage() {
   const none = design.error?.status === 404;
   return (
     <section className="space-y-4">
-      <PageTitle title="Design">
+      <PageTitle title="Design" lead="Screens, states and one flow per user story, written from the accepted PRD.">
         <Button variant="outline" onClick={() => run("write")} disabled={busy !== null}>
           {busy === "write" ? "Designing and reviewing, this takes a few minutes..." : d ? "Write a new version" : "Generate design"}
         </Button>
@@ -61,39 +60,27 @@ export default function DesignPage() {
             <span className="text-muted-foreground">Cost ${d.cost_usd.toFixed(2)}</span>
           </div>
           <div className="grid gap-4 md:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle>
-                  Code checks {d.code_checks.filter((c) => c.passed).length} of {d.code_checks.length} passed
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ul className="space-y-1 text-sm" aria-label="Design code checks">
-                  {d.code_checks.map((c) => (
-                    <li key={c.name}>
-                      <Pill tone={c.passed ? "ready" : "failed"}>{c.passed ? "pass" : "fail"}</Pill> <span className="ml-1">{c.name}</span>
-                    </li>
-                  ))}
-                </ul>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader>
-                <CardTitle>Design critic: {d.review.flagged.length} flagged</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2 text-sm">
-                {d.review.flagged.length === 0 && <p>Every reviewed criterion can be satisfied by its flow.</p>}
-                {d.review.flagged.map((f) => (
-                  <div key={f.criterion} className="rounded-md border border-destructive/40 p-2">
-                    <p className="text-xs font-medium">{f.criterion}</p>
-                    {f.text && <p>{f.text}</p>}
-                    <p className="text-xs text-muted-foreground">Critic: {f.reason}</p>
-                  </div>
+            <Panel title={`Code checks ${d.code_checks.filter((c) => c.passed).length} of ${d.code_checks.length} passed`}>
+              <ul className="space-y-1 text-sm" aria-label="Design code checks">
+                {d.code_checks.map((c) => (
+                  <li key={c.name}>
+                    <Pill tone={c.passed ? "ready" : "failed"}>{c.passed ? "pass" : "fail"}</Pill> <span className="ml-1">{c.name}</span>
+                  </li>
                 ))}
-              </CardContent>
-            </Card>
+              </ul>
+            </Panel>
+            <Panel title={`Design critic: ${d.review.flagged.length} flagged`} className="space-y-2 text-sm">
+              {d.review.flagged.length === 0 && <p>Every reviewed criterion can be satisfied by its flow.</p>}
+              {d.review.flagged.map((f) => (
+                <div key={f.criterion} className="rounded-xl border border-check-border bg-check-card p-3">
+                  <p className="font-mono text-xs text-muted-foreground">{f.criterion}</p>
+                  {f.text && <p>{f.text}</p>}
+                  <p className="text-muted-foreground">Critic: {f.reason}</p>
+                </div>
+              ))}
+            </Panel>
           </div>
-          <article aria-label="Rendered design" className="rounded-lg border p-6">
+          <article aria-label="Rendered design" className="rounded-xl border bg-surface p-4 min-[900px]:p-6">
             <Markdown source={d.markdown} />
           </article>
         </>

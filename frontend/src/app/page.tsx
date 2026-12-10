@@ -34,7 +34,7 @@ export default function ProjectsPage() {
   return (
     <main className="mx-auto max-w-3xl space-y-6 p-6">
       <header>
-        <h1 className="text-2xl font-semibold">Specwright</h1>
+        <h1 className="text-title font-bold">Specwright</h1>
         <p className="text-sm text-muted-foreground">Messy inputs in, a traced PRD and design out.</p>
       </header>
 
@@ -56,16 +56,16 @@ export default function ProjectsPage() {
       </Card>
 
       <section aria-label="Projects" className="space-y-2">
-        <h2 className="text-lg font-semibold">Projects</h2>
+        <h2 className="text-lg font-bold">Projects</h2>
         <ErrorNote error={error?.message} />
         {loading && <p className="text-sm text-muted-foreground">Loading</p>}
         {projects?.length === 0 && <p className="text-sm text-muted-foreground">No projects yet. Make one above.</p>}
         <ul className="space-y-2">
           {projects?.map((p) => (
             <li key={p.id}>
-              <Link href={`/projects/${p.id}/inputs`} className="block rounded-lg border p-3 hover:bg-accent">
+              <Link href={`/projects/${p.id}/inputs`} className="block rounded-xl border bg-surface p-4 hover:bg-accent">
                 <div className="flex items-baseline justify-between gap-3">
-                  <span className="font-medium">{p.name}</span>
+                  <span className="font-bold">{p.name}</span>
                   <span className="text-xs text-muted-foreground">Updated {when(p.updated_at)}</span>
                 </div>
                 <div className="text-sm text-muted-foreground">

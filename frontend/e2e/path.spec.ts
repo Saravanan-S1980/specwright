@@ -413,6 +413,34 @@ test("4e. narrow screen: the rail becomes a top bar and the evidence panel a dra
   }
 });
 
+test("4f. spec: 'Show only items for me' hides the evidence and feature lines and nothing else", async () => {
+  await page.goto(`${projectUrl}/spec`);
+  await page.getByRole("navigation", { name: "Features with a spec" }).getByRole("button", { name: /^FT-1 / }).click();
+  const evidence = page.locator("[data-testid^='line-'][data-status='none']");
+  await expect(evidence.first()).toBeVisible(); // this spec has evidence lines
+  const proposals = page.locator("[data-testid^='line-'][data-weight='decision'], [data-testid^='line-'][data-weight='question'], [data-testid^='line-'][data-weight='check']");
+  const before = await proposals.count();
+  const counter = await page.getByTestId("counter-decision").textContent();
+
+  const toggle = page.getByRole("checkbox", { name: /Show only items for me/ });
+  await expect(toggle).not.toBeChecked();
+  await toggle.click();
+  await expect(toggle).toBeChecked();
+  await expect(evidence).toHaveCount(0);
+  await expect(page.getByText(/lines? hidden/)).toBeVisible();
+  // What a person acts on is all still there, and so are the counters.
+  await expect(proposals).toHaveCount(before);
+  await expect(page.getByTestId("counter-decision")).toHaveText(counter!);
+  await expect(proposals.first()).toBeVisible();
+  // It stays on when you move to another feature.
+  await page.getByRole("navigation", { name: "Features with a spec" }).getByRole("button", { name: /^FT-4 / }).click();
+  await expect(toggle).toBeChecked();
+  await expect(evidence).toHaveCount(0);
+
+  await toggle.click();
+  await expect(evidence.first()).toBeVisible();
+});
+
 test("5. PRD: generate, open a citation, read the checks, accept", async () => {
   await page.goto(`${projectUrl}/prd`);
   await expect(page.getByText("No PRD yet")).toBeVisible();
@@ -423,16 +451,29 @@ test("5. PRD: generate, open a citation, read the checks, accept", async () => {
   await expect(doc).toContainText("Functional specification");
   await expect(doc).toContainText("Cancelling inside two hours keeps the slot for the clinic.");
   await expect(doc).not.toContainText("Not for the first release");
-  await expect(page.getByText("Code checks 8 of 8 passed")).toBeVisible();
+  await expect(page.getByText(/8 of 8 code checks passed/)).toBeVisible();
+  await page.getByText(/^Checks:/).click(); // the checks sit in one row that is closed while all is well
   await expect(page.getByText("No flagged sentences")).toBeVisible();
+
+  // The document view (Session 35): a citation is a number, numbered in reading order, and the margin lists the items in that order.
+  const panel = page.getByRole("complementary", { name: "Evidence" });
+  const list = panel.getByLabel("Cited items").getByRole("listitem");
+  const firstCite = doc.locator("[data-cite]").first();
+  await expect(firstCite).toHaveText("1");
+  await expect(list.first()).toContainText((await firstCite.getAttribute("data-cite"))!);
+  const distinct = await doc.locator("[data-cite]").evaluateAll((els) => new Set(els.map((e) => e.getAttribute("data-cite"))).size);
+  await expect(list).toHaveCount(distinct);
+  expect((await doc.evaluate((el) => el.querySelector(".prose-doc")!.getBoundingClientRect().width))).toBeLessThanOrEqual(720); // a reading column
+  await expect(doc.getByText("PM decision", { exact: true }).first()).toBeVisible(); // lines the PM confirmed are marked
 
   // A citation opens the evidence behind it. An answer comes with the question asked just before it.
   await doc.getByRole("button", { name: "M08-T034", exact: true }).first().click();
   // On the PRD tab the panel sits beside the page (a drawer only on a narrow screen).
-  const panel = page.getByRole("complementary", { name: "Evidence" });
   await expect(panel).toContainText("M08-T034");
   await expect(panel).toContainText("Question asked just before this answer");
   await shot("06-prd-citation", { fullPage: false });
+  await panel.getByRole("button", { name: "Back to the list of cited items" }).click();
+  await expect(list.first()).toBeVisible();
 
   await page.getByRole("button", { name: "Accept version 1" }).click();
   await expect(page.getByText(/accepted by web/)).toBeVisible();
@@ -446,11 +487,12 @@ test("5b. PRD: a flagged sentence shows in the checker panel and blocks acceptin
     await page.goto(`${projectUrl}/prd`);
     await page.getByRole("button", { name: "Write a new version" }).click();
     await expect(page.getByText("Version 2", { exact: true })).toBeVisible();
-    const panel = page.locator("[data-slot='card']").filter({ hasText: "Citation checker" });
+    // A flagged sentence opens the checks row by itself, so it can't be missed.
+    const panel = page.getByRole("region", { name: "Citation checker" });
     await expect(panel).toContainText("one in five reminders going out more than an hour after");
     await expect(panel).toContainText("SMS provider logs, not a support log");
     await expect(panel).toContainText("summary.3");
-    await expect(page.getByText("Code checks 8 of 8 passed")).toBeVisible();
+    await expect(page.getByText(/8 of 8 code checks passed/)).toBeVisible();
 
     // The API refuses to accept a version that still has an unresolved flag, and the page says why.
     await page.getByRole("button", { name: "Accept version 2" }).click();
@@ -568,4 +610,43 @@ test("7b. prototype: a build that needs review shows its repair rounds, an undon
   await expect(page.getByLabel("Remaining failures")).toContainText("FT-1.S1:3");
   await expect(page.getByLabel("Remaining failures")).toContainText("something covers it");
   await page.unroute("**/api/projects/inputs-demo/prototype");
+});
+
+
+// Session 35: every tab, in both themes, at desktop width and at 390px. The pages must fit the screen, and the pictures go in the PR.
+const TABS = ["inputs", "problems", "features", "spec", "prd", "design", "prototype"];
+
+test("8. every tab fits a 390px screen, light and dark", async () => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  try {
+    for (const theme of ["light", "dark"]) {
+      await page.evaluate((t) => localStorage.setItem("specwright-theme", t), theme);
+      for (const url of ["/", ...TABS.map((t) => `${projectUrl}/${t}`)]) {
+        await page.goto(url);
+        await page.waitForLoadState("networkidle");
+        const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        expect(over, `${url} (${theme}) is wider than the screen by ${over}px`).toBeLessThanOrEqual(0);
+      }
+    }
+  } finally {
+    await page.evaluate(() => localStorage.setItem("specwright-theme", "light"));
+    await page.setViewportSize({ width: 1280, height: 900 });
+  }
+});
+
+test("9. screenshots: every tab in both themes", async () => {
+  for (const theme of ["light", "dark"]) {
+    await page.evaluate((t) => localStorage.setItem("specwright-theme", t), theme);
+    for (const tab of TABS) {
+      await page.goto(`${projectUrl}/${tab}`);
+      await expect(page.getByRole("heading", { level: 2 }).first()).toBeVisible();
+      await page.waitForLoadState("networkidle");
+      // Pick one line where there is one, so the evidence panel has something in it.
+      if (tab === "problems") await page.getByTestId("problem-PR-1").getByRole("heading").click();
+      if (tab === "features") await page.locator("[data-testid^='story-']").first().click();
+      if (tab === "spec") await page.keyboard.press("j");
+      await shot(`35-${tab}-${theme}`, { fullPage: false });
+    }
+  }
+  await page.evaluate(() => localStorage.setItem("specwright-theme", "light"));
 });

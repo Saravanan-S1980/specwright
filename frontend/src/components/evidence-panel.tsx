@@ -21,19 +21,25 @@ export type PanelLine = {
   kind: Kind;
   text: string;
   basis: "evidence" | "feature" | "proposed" | "demoted";
+  note?: string; // replaces the basis sentence where the generic one would say something untrue on this screen
   reason: string | null; // proposed: the writer's reason. demoted: the checker's reason.
   evidenceIds: string[];
   featureRefs: string[];
 };
 
 type Selection = { path: string; line: PanelLine | null; evidenceId: string | null };
+// A page that is a document (the PRD) can hand the panel the list of everything it cites, numbered in reading order.
+// The panel shows that list, in its margin, until you pick something.
+export type CitedItem = { n: number; id: string; source: string; text: string };
 type Api = {
   selection: Selection | null;
   select: (line: PanelLine | null) => void;
   open: (evidenceId: string, line?: PanelLine | null) => void;
+  index: CitedItem[];
+  setIndex: (items: CitedItem[]) => void;
 };
 
-const Ctx = createContext<Api>({ selection: null, select: () => {}, open: () => {} });
+const Ctx = createContext<Api>({ selection: null, select: () => {}, open: () => {}, index: [], setIndex: () => {} });
 export const useEvidencePanel = () => useContext(Ctx);
 // Kept for screens that only open an item by its ID.
 export const useOpenEvidence = () => useContext(Ctx).open;
@@ -56,6 +62,7 @@ const isWide = () => window.matchMedia(WIDE).matches;
 export function EvidenceProvider({ projectId, children }: { projectId: string; children: ReactNode }) {
   const path = usePathname();
   const [raw, setRaw] = useState<Selection | null>(null);
+  const [index, setIndex] = useState<CitedItem[]>([]);
   const wide = useSyncExternalStore(subscribeWide, isWide, () => false);
   // A pick belongs to the page it was made on. Going to another page shows nothing picked.
   const selection = raw && raw.path === path ? raw : null;
@@ -63,7 +70,7 @@ export function EvidenceProvider({ projectId, children }: { projectId: string; c
 
   const select = useCallback((line: PanelLine | null) => setRaw({ path, line, evidenceId: null }), [path]);
   const open = useCallback((evidenceId: string, line?: PanelLine | null) => setRaw((old) => ({ path, line: line ?? (old?.path === path ? old.line : null), evidenceId })), [path]);
-  const value = useMemo(() => ({ selection, select, open }), [selection, select, open]);
+  const value = useMemo(() => ({ selection, select, open, index, setIndex }), [selection, select, open, index]);
 
   const drawerOpen = !docked && selection !== null && (selection.line !== null || selection.evidenceId !== null);
   return (
@@ -107,14 +114,21 @@ const SHORTCUTS: [string, string][] = [
 
 function PanelBody({ projectId, selection }: { projectId: string; selection: Selection | null }) {
   const path = usePathname();
+  const { index, open, select } = useEvidencePanel();
   const line = selection?.line ?? null;
   const focus = selection?.evidenceId ?? null;
   // The picked chip first, then the rest of the line's items.
   const ids = [...new Set([...(focus ? [focus] : []), ...(line?.evidenceIds ?? [])])];
   return (
     <div className="space-y-4">
-      {!line && !focus && <p className="text-sm text-muted-foreground">Pick a line or a citation chip to see what stands behind it.</p>}
+      {!line && !focus && index.length === 0 && <p className="text-sm text-muted-foreground">Pick a line or a citation chip to see what stands behind it.</p>}
+      {!line && !focus && index.length > 0 && <CitedList items={index} onPick={open} />}
       {line && <LineCard line={line} />}
+      {!line && focus && index.length > 0 && (
+        <button type="button" onClick={() => select(null)} className="text-sm text-evidence underline">
+          Back to the list of cited items
+        </button>
+      )}
       {ids.map((id) => (
         <CitedItem key={id} projectId={projectId} id={id} focused={id === focus} />
       ))}
@@ -138,6 +152,30 @@ function PanelBody({ projectId, selection }: { projectId: string; selection: Sel
   );
 }
 
+// The margin of a document: every item it cites, in the order the reader meets them. The number matches the one in the text.
+function CitedList({ items, onPick }: { items: CitedItem[]; onPick: (id: string) => void }) {
+  return (
+    <section aria-label="Cited items" className="space-y-2">
+      <p className="text-sm text-muted-foreground">
+        {items.length} items are cited, in reading order. Pick a number in the text, or an item here, to read it in full.
+      </p>
+      <ol className="space-y-2">
+        {items.map((c) => (
+          <li key={c.id}>
+            <button type="button" onClick={() => onPick(c.id)} className="block min-h-9 w-full rounded-xl border p-2 text-left hover:bg-accent">
+              <span className="flex items-center gap-2">
+                <span className="inline-flex min-w-6 items-center justify-center rounded-md bg-evidence-bg px-1 font-mono text-xs text-evidence">{c.n}</span>
+                <span className="font-mono text-xs text-muted-foreground">{c.id}</span>
+              </span>
+              <span className="mt-1 line-clamp-2 block text-sm">{c.text}</span>
+            </button>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 const BASIS: Record<PanelLine["basis"], string> = {
   evidence: "Evidence. The items below back this line, and the citation checker read it clause by clause.",
   feature: "Restates the accepted feature. You approved it there, so it needs no review here.",
@@ -153,7 +191,7 @@ function LineCard({ line }: { line: PanelLine }) {
         <KindTag kind={line.kind} />
       </p>
       <p className="text-base">{line.text}</p>
-      <p className="mt-2 text-sm font-medium">{BASIS[line.basis]}</p>
+      <p className="mt-2 text-sm font-medium">{line.note ?? BASIS[line.basis]}</p>
       {line.reason && (
         <p className="mt-1 text-sm text-muted-foreground">
           {line.basis === "demoted" ? "Checker" : "Reason"}: {line.reason}

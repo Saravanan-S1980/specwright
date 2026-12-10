@@ -45,24 +45,24 @@ function Chain({ projectId, trace }: { projectId: string; trace: Trace }) {
       {nothing && <p className="text-sm text-muted-foreground">This element has no story or criterion tag, so there is nothing behind it to show.</p>}
       {trace.stories.length > 0 && (
         <section aria-label="Stories" className="space-y-2">
-          <h3 className="text-sm font-semibold">Story</h3>
+          <h3 className="text-lg font-bold">Story</h3>
           {trace.stories.map((s) => (
-            <div key={s.id} className="rounded-md border p-3 text-sm">
-              <p className="mb-1 text-xs font-medium text-muted-foreground">
+            <div key={s.id} className="rounded-xl border p-3 text-sm">
+              <p className="mb-1 font-mono text-xs text-muted-foreground">
                 {s.id}, {s.feature_title}
               </p>
               <p>{s.text}</p>
-              {s.assumption && <p className="mt-1 text-xs text-muted-foreground">Assumes: {s.assumption}</p>}
+              {s.assumption && <p className="mt-1 text-sm text-muted-foreground">Assumes: {s.assumption}</p>}
             </div>
           ))}
         </section>
       )}
       {trace.criteria.length > 0 && (
         <section aria-label="Acceptance criteria" className="space-y-2">
-          <h3 className="text-sm font-semibold">Acceptance criterion</h3>
+          <h3 className="text-lg font-bold">Acceptance criterion</h3>
           {trace.criteria.map((c) => (
-            <div key={c.id} className="rounded-md border p-3 text-sm">
-              <p className="mb-1 text-xs font-medium text-muted-foreground">
+            <div key={c.id} className="rounded-xl border p-3 text-sm">
+              <p className="mb-1 font-mono text-xs text-muted-foreground">
                 {c.id}, {c.surface}
               </p>
               <p>
@@ -78,11 +78,11 @@ function Chain({ projectId, trace }: { projectId: string; trace: Trace }) {
           ))}
         </section>
       )}
-      {trace.unknown.length > 0 && <p className="text-xs text-destructive">Not in this design: {trace.unknown.join(", ")}. The prototype may be older than the design.</p>}
+      {trace.unknown.length > 0 && <p className="text-sm text-check">Not in this design: {trace.unknown.join(", ")}. The prototype may be older than the design.</p>}
       {trace.evidence_ids.length > 0 && (
         <section aria-label="Evidence behind it" className="space-y-3">
-          <h3 className="text-sm font-semibold">Evidence behind it</h3>
-          {trace.evidence_note && <p className="text-xs text-muted-foreground">{trace.evidence_note}</p>}
+          <h3 className="text-lg font-bold">Evidence behind it</h3>
+          {trace.evidence_note && <p className="text-sm text-muted-foreground">{trace.evidence_note}</p>}
           {trace.evidence_ids.map((id) => (
             <EvidenceById key={id} projectId={projectId} id={id} onOpen={open} />
           ))}

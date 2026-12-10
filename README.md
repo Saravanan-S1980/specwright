@@ -19,7 +19,7 @@ flowchart LR
 
 ## What it looks like
 
-These are screenshots of the live demo, taken 2026-12-09.
+These are screenshots of the live demo, taken 2026-12-10.
 
 | | |
 | --- | --- |
