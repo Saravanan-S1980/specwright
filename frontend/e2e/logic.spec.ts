@@ -156,3 +156,9 @@ test("a review made in chat reads 'Confirmed in chat', never 'confirmed by via c
   // Only the exact words "via chat" count, so a person who happens to be called "chat" isn't rewritten.
   expect(reviewLabel({ action: "edited", reviewed_by: "chat" })).toBe("edited by chat");
 });
+
+test("a spec accepted in chat reads 'Accepted in chat'; accepted by a person or the web app reads as before", () => {
+  expect(reviewLabel({ action: "accepted", reviewed_by: "via chat" })).toBe("Accepted in chat");
+  expect(reviewLabel({ action: "accepted", reviewed_by: "web" })).toBe("accepted by web");
+  expect(reviewLabel({ action: "accepted", reviewed_by: "asha" })).toBe("accepted by asha");
+});

@@ -195,7 +195,7 @@ function FeatureSpec({ projectId, featureId, title, onChanged, onlyMine, setOnly
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2 text-sm">
           {r && <b>Version {r.version}</b>}
-          {r && (r.accepted ? <Pill tone="accepted">accepted by {r.accepted_by}, {when(r.accepted_at!)}</Pill> : <Pill tone="draft">not accepted</Pill>)}
+          {r && (r.accepted ? <Pill tone="accepted">{reviewLabel({ action: "accepted", reviewed_by: r.accepted_by! })}, {when(r.accepted_at!)}</Pill> : <Pill tone="draft">not accepted</Pill>)}
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => call("write", `/projects/${projectId}/features/${featureId}/spec`)} disabled={busy !== null}>
