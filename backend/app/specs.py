@@ -192,14 +192,20 @@ class SpecRecord(BaseModel):
         return specify.render_markdown(self.spec)
 
     @property
-    def blockers(self) -> list[str]:
-        """Why this version can't be accepted, one line each. Empty means it can."""
+    def check_blockers(self) -> list[str]:
+        """Failed code checks and unread evidence lines, one line each. Nothing a person can fix by reviewing (Session 38 splits these out)."""
         out = []
         for c in self.code_checks:
             if not c.passed:
                 out.append(f"Code check {c.name} failed: " + " | ".join(c.problems[:5]) + (f" (and {len(c.problems) - 5} more)" if len(c.problems) > 5 else ""))
         # An evidence line nobody read is a fact nobody checked (its batch ran out of steps or money). Same rule as the PRD's.
         out += [f"Unread evidence line {ref}: the citation checker never read it. Write the spec again." for ref in self.citations.unchecked]
+        return out
+
+    @property
+    def blockers(self) -> list[str]:
+        """Why this version can't be accepted, one line each. Empty means it can."""
+        out = self.check_blockers
         waiting = self.pending
         total = sum(waiting.values())
         if total:

@@ -80,7 +80,9 @@ def test_tools_are_registered():
     assert {t.name for t in tools} == {
         "list_projects", "create_project", "use_project",
         "synthesize_tickets", "list_datasets", "load_text", "load_dataset", "search_evidence",
-        "find_problems", "define_features", "list_features", "review_feature", "specify_feature", "write_prd", "accept_prd", "list_decisions", "design_screens", "accept_design", "build_prototype"}
+        "find_problems", "define_features", "list_features", "review_feature", "specify_feature", "write_prd", "accept_prd", "list_decisions", "design_screens", "accept_design", "build_prototype",
+        # Session 38: review a spec in chat or in Word, export the PRD, and the brief for a prototype built in chat
+        "get_spec_review", "export_spec", "import_spec_review", "review_spec_line", "accept_section_defaults", "accept_spec", "export_prd", "get_build_brief"}
 
 
 # ---- search_evidence and the tools that load its evidence ----
@@ -353,10 +355,11 @@ def test_build_prototype_is_not_listed_without_the_builder_packages():
     assert "build_prototype" not in done.stdout and "design_screens" in done.stdout
 
 
-def test_there_is_no_tool_to_review_or_accept_a_spec_and_accept_tools_say_to_ask_first():
+def test_the_accept_tools_say_to_ask_first():
+    # Session 36 had a second assertion here: no tool to review or accept a spec. Session 38 reverses that on purpose (ADR 0052). The spec tools'
+    # own guardrails (acts only on what the user says in this conversation, asks by name first) are tested in tests/test_mcp_spec_review.py.
     import asyncio
     tools = {t.name: t for t in asyncio.run(server.mcp.list_tools())}
-    assert not [n for n in tools if "spec" in n and n != "specify_feature"]
     for name in ("review_feature", "accept_prd", "accept_design"):
         assert "user has asked" in tools[name].description, name
 

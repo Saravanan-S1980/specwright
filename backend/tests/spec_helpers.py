@@ -20,3 +20,17 @@ def accept_spec(store: SpecStore, project_id: str, feature, *, by: str = "test")
         if line.status == "pending":
             store.review(project_id, feature.id, record.version, line.ref, "confirm", by=by)
     return store.accept(project_id, feature.id, record.version, by).version
+
+
+def save_spec(store: SpecStore, project_id: str, feature=None, draft=None, extra_checks=()):
+    """Save a spec WITHOUT reviewing it (Session 38). Every code check passes unless `extra_checks` adds a failing one.
+
+    tests/test_specs.py has its own `save` for the demo project. This one takes the project, so the MCP tools' active project ("claude") works.
+    """
+    from tests.test_prd import make_feature
+    from tests.test_specify import make_draft
+
+    feature = feature or make_feature()
+    spec = sp.assemble(draft or make_draft(), feature, prompt="specify_v3", model="test")
+    checks = sp.run_code_checks(spec, feature, {}, None)[:1] + [sp.check_basis(spec, feature), sp.check_flowchart(spec), sp.check_criteria(spec, feature)]
+    return store.save(project_id, spec, checks + list(extra_checks), CitationReport())
