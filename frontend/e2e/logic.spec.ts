@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { reviewLabel } from "../src/lib/review-label";
 import { specCounts } from "../src/lib/spec-counts";
 import { computeStages, nextAction, type StageData } from "../src/lib/stages";
 import type { Feature, SpecLine, SpecSummary } from "../src/lib/types";
@@ -143,4 +144,15 @@ test("waiting on: the stage just before the first locked stage is named, whichev
   expect(byName(s, "prototype")).toMatchObject({ state: "review", meta: "Waiting on the Spec" });
   // Nothing is locked: no stage waits on anything.
   expect(computeStages(whole()).stages.some((x) => x.meta.startsWith("Waiting on"))).toBe(false);
+});
+
+test("a review made in chat reads 'Confirmed in chat', never 'confirmed by via chat'", () => {
+  expect(reviewLabel({ action: "confirmed", reviewed_by: "via chat" })).toBe("Confirmed in chat");
+  expect(reviewLabel({ action: "edited", reviewed_by: "via chat" })).toBe("Edited in chat");
+  expect(reviewLabel({ action: "rejected", reviewed_by: "via chat" })).toBe("Rejected in chat");
+  // Anyone else reads as before: a click in the web app, or a person's name.
+  expect(reviewLabel({ action: "confirmed", reviewed_by: "web" })).toBe("confirmed by web");
+  expect(reviewLabel({ action: "rejected", reviewed_by: "asha" })).toBe("rejected by asha");
+  // Only the exact words "via chat" count, so a person who happens to be called "chat" isn't rewritten.
+  expect(reviewLabel({ action: "edited", reviewed_by: "chat" })).toBe("edited by chat");
 });

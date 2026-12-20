@@ -14,6 +14,7 @@ import { Mermaid } from "@/components/mermaid";
 import { ErrorNote, PageTitle, Pill, plural, when } from "@/components/ui-bits";
 import { api, errorText } from "@/lib/api";
 import { openItems, specCounts, type Count } from "@/lib/spec-counts";
+import { reviewLabel } from "@/lib/review-label";
 import type { Feature, SpecLine, SpecRecord, SpecSummary } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
 import { cn } from "@/lib/utils";
@@ -433,7 +434,7 @@ function Line({ line: l, record, locked, busy, selected, mode, setMode, pick, re
             {l.status === "rejected" && l.review?.reason && <p className="text-sm text-muted-foreground">Rejected: {l.review.reason}</p>}
             {l.review && (
               <p className="text-sm text-muted-foreground">
-                {l.review.action} by {l.review.reviewed_by}, {when(l.review.reviewed_at)}
+                {reviewLabel(l.review)}, {when(l.review.reviewed_at)}
                 {l.review.bulk ? " (with the other defaults of its section)" : ""}
               </p>
             )}
