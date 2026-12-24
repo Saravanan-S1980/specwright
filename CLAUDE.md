@@ -41,6 +41,10 @@ backend/app/
   features.py    editable features: status, edit history, stale, the approval gate
   specs.py       saved specs, their reviews, accepting one, and the functional specification code copies into the PRD
   prds.py        saved PRD versions, the write-check-fix pipeline, and accepting a version
+  spec_review.py reviewing a spec from chat: one line number for the Word table and the tools, "via chat", one section of defaults at a time, an accept that names what is open
+  spec_word.py   a spec as a .docx with a Review table, and the table read back. It never guesses at a row it can't read
+  word.py        Word copies: the exports/<project>/ folder in the data folder, a hidden stamp, the PRD as .docx
+  build_brief.py what Claude in chat needs to build a prototype as an artifact: the accepted design and the tagging rule
   decisions.py   project memory: the decisions log (rejections, hand edits, spec reviews, accepted PRDs and specs, problem selections) read from history
   projects.py    project names, file counts and last-changed times (GET/POST /projects)
   active_project.py  which project the MCP tools work on (saved in the database), and the old "claude" data becoming "default"

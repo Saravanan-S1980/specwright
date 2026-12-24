@@ -1,6 +1,6 @@
 [project]
 name = "specwright"
-version = "0.3.0"
+version = "0.4.0"
 description = "Messy product inputs to specs to clickable prototypes"
 requires-python = ">=3.12"
 dependencies = [

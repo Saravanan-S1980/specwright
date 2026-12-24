@@ -14,6 +14,7 @@ import { Mermaid } from "@/components/mermaid";
 import { ErrorNote, PageTitle, Pill, plural, when } from "@/components/ui-bits";
 import { api, errorText } from "@/lib/api";
 import { openItems, specCounts, type Count } from "@/lib/spec-counts";
+import { reviewLabel } from "@/lib/review-label";
 import type { Feature, SpecLine, SpecRecord, SpecSummary } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
 import { cn } from "@/lib/utils";
@@ -194,7 +195,7 @@ function FeatureSpec({ projectId, featureId, title, onChanged, onlyMine, setOnly
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2 text-sm">
           {r && <b>Version {r.version}</b>}
-          {r && (r.accepted ? <Pill tone="accepted">accepted by {r.accepted_by}, {when(r.accepted_at!)}</Pill> : <Pill tone="draft">not accepted</Pill>)}
+          {r && (r.accepted ? <Pill tone="accepted">{reviewLabel({ action: "accepted", reviewed_by: r.accepted_by! })}, {when(r.accepted_at!)}</Pill> : <Pill tone="draft">not accepted</Pill>)}
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => call("write", `/projects/${projectId}/features/${featureId}/spec`)} disabled={busy !== null}>
@@ -433,7 +434,7 @@ function Line({ line: l, record, locked, busy, selected, mode, setMode, pick, re
             {l.status === "rejected" && l.review?.reason && <p className="text-sm text-muted-foreground">Rejected: {l.review.reason}</p>}
             {l.review && (
               <p className="text-sm text-muted-foreground">
-                {l.review.action} by {l.review.reviewed_by}, {when(l.review.reviewed_at)}
+                {reviewLabel(l.review)}, {when(l.review.reviewed_at)}
                 {l.review.bulk ? " (with the other defaults of its section)" : ""}
               </p>
             )}

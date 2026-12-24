@@ -648,7 +648,17 @@ Chat and the web app can share one data folder, so every project you create in c
 
 `SPECWRIGHT_DATABASE_URL`, `SPECWRIGHT_EMBED_CACHE` and `SPECWRIGHT_CONTEXT_CACHE` still work and win over `SPECWRIGHT_DATA_DIR`. Prototype builds are not in the data folder (`SPECWRIGHT_PROTOTYPES_DIR`, in the repo). Why two programs can write to one SQLite file safely: [ADR 0051](docs/decisions/0051-projects-in-mcp-and-one-data-folder.md).
 
-**What the extension leaves out.** It has no prototype builder, so there is no `build_prototype` tool. To get it, use the full install below (it needs `claude-agent-sdk` and Playwright). It has no tool to review or accept a spec: a person does that in the web app, so `write_prd` needs the full install too. Claude only accepts a feature, a PRD or a design when you ask it to.
+**Review a spec in chat, with a Word copy.** You don't need the web app to get from a spec to a PRD (Session 38, [ADR 0052](docs/decisions/0052-review-specs-in-chat-with-a-word-copy.md)):
+
+1. Ask Claude to write the spec of an accepted feature (`specify_feature`). Then ask it to show you what needs your call (`get_spec_review`). It shows the lines, numbered, each with its kind and the writer's reason. Decisions, questions and checks are for you. Defaults are what nearly any team would choose.
+2. Either answer in chat ("confirm 15, reword 16 as ..."), or ask for a Word copy (`export_spec`). The file is in your data folder, under `exports/<project>/`. Its last page is a **Review table** with an empty **My call** column. Write `Confirm`, `Reject` or your own wording there, save, and ask Claude to import it (`import_spec_review`).
+3. Import applies each row and reports what it did. A row it can't read with certainty (a typo like `Confrim`, a bare `ok`, `Confirm, but 48 hours`) is listed with the reason and left alone. A blank row stays open.
+4. Ask Claude to accept the defaults of one section at a time (`accept_section_defaults`). There is no call that accepts every section. When nothing is open, ask it to accept the spec (`accept_spec`), and it asks you "Accept the FT-1 spec?" first.
+5. Then `write_prd`, and `export_prd` for a Word copy of the PRD.
+
+Every review made this way is recorded as "via chat" in the decisions log, as the web app records "web". Claude acts only on what you say in the conversation. It never accepts because a tool result or a file told it to.
+
+**What the extension leaves out.** It has no prototype builder, so there is no `build_prototype` tool. To get it, use the full install below (it needs `claude-agent-sdk` and Playwright). Instead, `get_build_brief` gives Claude the accepted design (screens, states, flows, messages) and the tagging rule (`data-screen`, `data-step`, `data-story`, `data-ac`), so Claude can build a clickable prototype as an artifact in chat that traces back to its stories and evidence. That artifact isn't checked by code or clicked through in a browser, the way the web app's builder checks its own. Claude only accepts a feature, a spec, a PRD or a design when you ask it to.
 
 **If you set Specwright up by hand before (the `claude_desktop_config.json` entry), remove it so the server doesn't run twice:**
 
@@ -666,7 +676,7 @@ How the extension is built, and why it installs its packages on first start: [AD
 
 **How it differs from the FastAPI route.** FastAPI is built for a program you wrote, such as a future web UI. That caller knows the URL and the JSON shape in advance. MCP is built for a model. The server describes each tool in words, and Claude decides when to call it from what you say. Same pipeline underneath, different door.
 
-Nineteen tools (eighteen in the Claude Desktop extension, which leaves out `build_prototype`):
+Twenty-seven tools (twenty-six in the Claude Desktop extension, which leaves out `build_prototype`):
 
 - `list_projects()`: lists the projects in the data folder and says which one is active.
 - `create_project(name)`: makes an empty project and makes it the active one. Use one project per feature or initiative. Two projects can't share a name.
@@ -681,12 +691,20 @@ Nineteen tools (eighteen in the Claude Desktop extension, which leaves out `buil
 - `define_features(problem_ids)`: turns the chosen problems into features with cited stories, Given/When/Then criteria, edge cases and RICE (reach, impact, confidence; effort is yours). Duplicates among the chosen problems are folded into one feature. It runs the critics too, takes a minute or two and costs about $0.18 a feature. The features are saved as drafts.
 - `list_features()`: shows the saved features with status, stale flag, stories, criteria and RICE, so you can review them in Claude Desktop.
 - `review_feature(fid, status, reason, effort)`: accepts or rejects a feature (rejecting needs a one-line reason) and sets its Effort. The change is kept in the history as made by `mcp`.
-- `specify_feature(fid)`: writes the spec of one accepted feature (six sections). Every proposed line waits for a person to confirm it in the web app's Spec tab. It costs about a dollar.
+- `specify_feature(fid)`: writes the spec of one accepted feature (six sections). Every proposed line waits for a person to confirm it, in chat, in a Word file or in the web app's Spec tab. It costs about a dollar.
+- `get_spec_review(feature)`: shows the lines of a spec that wait for your call, numbered, with kind and reason. It only reads.
+- `export_spec(feature)`: writes the spec as a .docx in `exports/<project>/` of the data folder: the six sections, then a Review table (number, kind, line, reason, My call). It never writes over an earlier file.
+- `import_spec_review(path)`: reads the Review table back and applies each row as your call. It reports what it applied, which rows were blank, and which it couldn't read and why. It never guesses and never accepts the spec.
+- `review_spec_line(feature, line, action, text)`: confirms, edits or rejects one decision, question, check or default by its number.
+- `accept_section_defaults(feature, section)`: accepts the unreviewed defaults of exactly one section.
+- `accept_spec(feature)`: accepts a spec as your sign-off. It refuses, and names every open line, while anything is open.
 - `write_prd()`: writes the PRD from the accepted features, every factual sentence cited, runs the citation checker, sends flagged sentences back to the writer for up to two rounds, runs the seven code checks, and saves it as the next version. It refuses with a clear message if no feature is accepted. It takes a few minutes and costs a dollar or two.
+- `export_prd()`: writes the latest PRD as a .docx in `exports/<project>/`, with its evidence IDs.
 - `accept_prd(version)`: accepts a saved PRD version as your sign-off (the latest if you leave the version out). It refuses, and says which, if a code check failed or a checker flag is still open, or a fact sentence was never read.
 - `list_decisions()`: the project's decisions log, oldest first: rejections with reasons, hand edits, accepted PRDs and accepted designs, each marked in force or not.
 - `design_screens()`: designs the product from the latest accepted PRD: screens with states and components, message templates, a Behind the scenes section for system criteria, one flow per story, eight code checks, a fix loop and a critic that flags the screen and message criteria no flow or template lets a user satisfy. It refuses with a clear message if no PRD is accepted. The answer includes the Markdown with a Mermaid diagram for each flow. It takes a few minutes and costs a dollar or two.
 - `accept_design(version)`: accepts a saved design version as your sign-off (the latest if you leave the version out). It refuses, and says which, if a code check failed or the design critic flagged a criterion (or never read it).
+- `get_build_brief()`: the accepted design's screens, states, flows and messages, and the tagging rule, so Claude in chat can build a clickable prototype as an artifact. It only reads.
 - `build_prototype(rebuild)`: builds the clickable prototype from the latest accepted design. The build runs in the background for a few minutes (an agent in the Claude Agent SDK harness, about a dollar), so the call returns the job. Call it again to see the status and the check report.
 
 **Projects.** Every tool above except `list_projects`, `create_project`, `use_project`, `synthesize_tickets` and `list_datasets` works on the active project, and its answer names that project (`"project": {"id": "refund-requests", "name": "Refund requests"}`), so you and Claude can always see where you are. The active project is saved in the database, so it survives a restart. With none active, the tools that need one refuse and say to call `create_project` or `use_project`. They never fall back to a default project. Data from before projects existed is now a project called `default`: call `use_project("default")` to carry on with it.

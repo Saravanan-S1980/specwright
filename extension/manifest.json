@@ -2,9 +2,9 @@
   "manifest_version": "0.3",
   "name": "specwright",
   "display_name": "Specwright",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Turn messy product inputs into a ranked problem list, features, specs, a PRD and a design, with every claim traced to evidence.",
-  "long_description": "Specwright reads interview notes, SOPs, support tickets and ideas, and turns them into ranked problems, feature definitions, specs, a PRD and a design. Every sentence cites the evidence behind it. It runs on your own Anthropic and Voyage AI keys, so every call is billed to you and the author never sees your keys or your data. Use only data you are allowed to send to those accounts.\n\nThis extension has no prototype builder and no tool to review or accept a spec. Those need the full install from the repository.",
+  "long_description": "Specwright reads interview notes, SOPs, support tickets and ideas, and turns them into ranked problems, feature definitions, specs, a PRD and a design. Every sentence cites the evidence behind it. It runs on your own Anthropic and Voyage AI keys, so every call is billed to you and the author never sees your keys or your data. Use only data you are allowed to send to those accounts.\n\nYou can review a spec in chat or in a Word copy, accept it, write the PRD and export it as a Word file, all from Claude Desktop. This extension has no prototype builder: Claude builds the prototype in chat from a brief the extension gives it.",
   "author": {
     "name": "Saravanan Sadasivan",
     "url": "https://github.com/Saravanan-S1980"
@@ -105,8 +105,36 @@
       "description": "Write the spec of one accepted feature"
     },
     {
+      "name": "get_spec_review",
+      "description": "Show the numbered lines of a spec that wait for your call"
+    },
+    {
+      "name": "export_spec",
+      "description": "Write a spec as a Word file with a review table"
+    },
+    {
+      "name": "import_spec_review",
+      "description": "Apply the calls you wrote in the Word review table"
+    },
+    {
+      "name": "review_spec_line",
+      "description": "Confirm, edit or reject one spec line when you decide"
+    },
+    {
+      "name": "accept_section_defaults",
+      "description": "Accept one section's default lines when you ask"
+    },
+    {
+      "name": "accept_spec",
+      "description": "Accept a spec when you say so and every line is reviewed"
+    },
+    {
       "name": "write_prd",
       "description": "Write the PRD from the accepted features, every sentence cited"
+    },
+    {
+      "name": "export_prd",
+      "description": "Write the latest PRD as a Word file"
     },
     {
       "name": "accept_prd",
@@ -119,6 +147,10 @@
     {
       "name": "accept_design",
       "description": "Accept a design version when you ask"
+    },
+    {
+      "name": "get_build_brief",
+      "description": "Get the accepted design and tagging rule so Claude can build a prototype in chat"
     },
     {
       "name": "list_decisions",
